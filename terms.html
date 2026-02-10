@@ -5,17 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>이용약관 - ChaekMate</title>
     <link rel="stylesheet" href="/src/styles/terms.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
 <body>
     <!-- 상단 헤더 -->
     <header class="main-header">
         <div class="top-bar">
             <div class="container">
-                <div class="top-menu">
-                    <a href="/login.html">로그인</a>
-                    <a href="/signup.html">회원가입</a>
-                    <a href="#order">주문배송</a>
-                    <a href="/cs.html">고객센터</a>
+                <div class="top-menu" id="topMenu">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
         </div>
@@ -31,15 +30,8 @@
                     <button class="search-btn" id="searchBtn">🔍</button>
                 </div>
 
-                <div class="header-icons">
-                    <a href="/mypage.html" class="icon-link">
-                        <span class="icon">👤</span>
-                        <span>마이페이지</span>
-                    </a>
-                    <a href="/cart.html" class="icon-link">
-                        <span class="icon">🛒</span>
-                        <span>장바구니</span>
-                    </a>
+                <div class="header-icons" id="headerIcons">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
         </div>
@@ -379,38 +371,8 @@
             </div>
         </div>
     </main>
-
-    <!-- 푸터 -->
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>ChaekMate</h3>
-                    <p>AI 기반 도서 추천 플랫폼</p>
-                </div>
-                <div class="footer-section">
-                    <h4>서비스</h4>
-                    <a href="#">도서 검색</a>
-                    <a href="/ai-recommend.html">AI 추천</a>
-                    <a href="#">문장 SNS</a>
-                </div>
-                <div class="footer-section">
-                    <h4>고객 지원</h4>
-                    <a href="/cs.html">FAQ</a>
-                    <a href="/cs.html#inquiry">문의하기</a>
-                </div>
-                <div class="footer-section">
-                    <h4>정보</h4>
-                    <a href="/terms.html">이용약관</a>
-                    <a href="/privacy.html">개인정보처리방침</a>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2025 ChaekMate. All rights reserved.</p>
-            </div>
-        </div>
-    </footer>
-
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
     <script type="module" src="/src/scripts/terms.ts"></script>
 </body>
 </html>
