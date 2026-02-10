@@ -1,5 +1,34 @@
-/* sentence-sns.css */
-@import url('new-books.css');
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    line-height: 1.6;
+    color: #000;
+    background-color: #fff;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+}
+
+/* 컨테이너 */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 30px;
+}
 
 /* ==================== 변수 ==================== */
 :root {
@@ -10,6 +39,11 @@
     --sns-accent: #ff0066;
     --sns-text: #333;
     --sns-text-light: #666;
+}
+
+/* ==================== 메인 ==================== */
+.main {
+    padding: 60px 0 80px;
 }
 
 /* ==================== 페이지 헤더 ==================== */
@@ -510,416 +544,7 @@
     color: var(--sns-bg);
 }
 
-/* ==================== 작성 페이지 ==================== */
-.write-container {
-    max-width: 800px;
-    margin: 0 auto;
-}
-
-.write-form {
-    background-color: var(--sns-bg);
-    border: 3px solid var(--sns-primary);
-    padding: 40px;
-}
-
-.form-section {
-    margin-bottom: 32px;
-}
-
-.form-label {
-    display: block;
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 12px;
-}
-
-.required {
-    color: var(--sns-accent);
-}
-
-.optional {
-    color: var(--sns-text-light);
-    font-weight: 400;
-}
-
-.book-search-box {
-    display: flex;
-    gap: 8px;
-}
-
-.btn-search-book {
-    padding: 12px 24px;
-    border: 2px solid var(--sns-primary);
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.selected-book {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px;
-    background-color: var(--sns-hover);
-    border: 2px solid var(--sns-primary);
-    margin-top: 12px;
-}
-
-.btn-remove {
-    margin-left: auto;
-    background: none;
-    border: none;
-    font-size: 24px;
-    cursor: pointer;
-}
-
-.form-input,
-.form-textarea {
-    width: 100%;
-    padding: 14px 16px;
-    border: 2px solid var(--sns-primary);
-    font-size: 16px;
-    font-family: inherit;
-    transition: all 0.2s;
-}
-
-.form-input:focus,
-.form-textarea:focus {
-    outline: none;
-    border-color: var(--sns-accent);
-}
-
-.form-input.short {
-    max-width: 200px;
-}
-
-.form-textarea {
-    resize: vertical;
-    line-height: 1.6;
-}
-
-.sentence-input {
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.char-count {
-    text-align: right;
-    font-size: 13px;
-    color: var(--sns-text-light);
-    margin-top: 8px;
-}
-
-.hashtag-input-wrapper {
-    display: flex;
-    gap: 8px;
-}
-
-.btn-add-tag {
-    padding: 12px 24px;
-    border: 2px solid var(--sns-primary);
-    background-color: var(--sns-bg);
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.hashtag-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.hashtag-suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.suggestion-tag {
-    padding: 6px 12px;
-    border: 2px solid var(--sns-border);
-    background-color: var(--sns-bg);
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.suggestion-tag:hover {
-    border-color: var(--sns-primary);
-    background-color: var(--sns-hover);
-}
-
-.radio-group {
-    display: flex;
-    gap: 24px;
-}
-
-.radio-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.radio-label input[type="radio"] {
-    width: 18px;
-    height: 18px;
-}
-
-.preview-section {
-    margin-bottom: 32px;
-}
-
-.preview-section h3 {
-    font-size: 18px;
-    font-weight: 700;
-    margin-bottom: 16px;
-}
-
-.preview-card {
-    margin-bottom: 0;
-}
-
-.preview-card:hover {
-    transform: none;
-    box-shadow: none;
-}
-
-.button-group {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-}
-
-.btn-primary,
-.btn-secondary {
-    padding: 16px 48px;
-    font-size: 16px;
-    font-weight: 700;
-    border: 3px solid var(--sns-primary);
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.btn-primary {
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-}
-
-.btn-primary:hover {
-    background-color: var(--sns-bg);
-    color: var(--sns-primary);
-}
-
-.btn-secondary {
-    background-color: var(--sns-bg);
-    color: var(--sns-primary);
-}
-
-.btn-secondary:hover {
-    background-color: var(--sns-hover);
-}
-
-/* ==================== 상세 페이지 ==================== */
-.detail-container {
-    max-width: 900px;
-    margin: 0 auto;
-}
-
-.btn-back {
-    display: inline-block;
-    padding: 12px 24px;
-    border: 2px solid var(--sns-primary);
-    font-weight: 600;
-    margin-bottom: 24px;
-    transition: all 0.2s;
-}
-
-.btn-back:hover {
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-}
-
-.detail-card {
-    margin-bottom: 40px;
-}
-
-.detail-card:hover {
-    transform: none;
-    box-shadow: none;
-}
-
-/* 댓글 섹션 */
-.comments-section {
-    background-color: var(--sns-bg);
-    border: 3px solid var(--sns-primary);
-    padding: 32px;
-    margin-bottom: 40px;
-}
-
-.comments-title {
-    font-size: 20px;
-    font-weight: 900;
-    margin-bottom: 24px;
-}
-
-.comments-title .count {
-    color: var(--sns-text-light);
-}
-
-.comment-form {
-    margin-bottom: 32px;
-}
-
-.comment-input {
-    width: 100%;
-    padding: 14px 16px;
-    border: 2px solid var(--sns-primary);
-    font-size: 15px;
-    font-family: inherit;
-    resize: vertical;
-    margin-bottom: 12px;
-}
-
-.comment-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.btn-submit-comment {
-    padding: 10px 24px;
-    border: 2px solid var(--sns-primary);
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.comments-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.comment-item {
-    display: flex;
-    gap: 12px;
-}
-
-.comment-avatar {
-    width: 40px;
-    height: 40px;
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    flex-shrink: 0;
-}
-
-.comment-content {
-    flex: 1;
-}
-
-.comment-header {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-
-.comment-username {
-    font-weight: 700;
-    font-size: 14px;
-}
-
-.comment-time {
-    font-size: 13px;
-    color: var(--sns-text-light);
-}
-
-.comment-text {
-    font-size: 15px;
-    line-height: 1.6;
-    margin-bottom: 8px;
-}
-
-.comment-actions {
-    display: flex;
-    gap: 16px;
-}
-
-.btn-comment-like,
-.btn-comment-reply {
-    background: none;
-    border: none;
-    font-size: 13px;
-    color: var(--sns-text-light);
-    cursor: pointer;
-}
-
-.btn-comment-like:hover,
-.btn-comment-reply:hover {
-    color: var(--sns-primary);
-}
-
-.btn-load-more-comments {
-    width: 100%;
-    padding: 12px;
-    border: 2px solid var(--sns-border);
-    background-color: var(--sns-bg);
-    font-weight: 600;
-    margin-top: 20px;
-    cursor: pointer;
-}
-
-/* 관련 문장 */
-.related-sentences {
-    background-color: var(--sns-bg);
-    border: 3px solid var(--sns-primary);
-    padding: 32px;
-}
-
-.related-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-}
-
-.related-card {
-    padding: 20px;
-    border: 2px solid var(--sns-border);
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.related-card:hover {
-    border-color: var(--sns-primary);
-    background-color: var(--sns-hover);
-}
-
-.related-card blockquote {
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.6;
-    margin-bottom: 12px;
-}
-
-.related-info {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: var(--sns-text-light);
-}
-
-/* ==================== 반응형 ==================== */
+/* ==================== 반응형 디자인 ==================== */
 @media (max-width: 1024px) {
     .sns-layout {
         grid-template-columns: 1fr;
@@ -959,10 +584,6 @@
     .sidebar {
         grid-template-columns: 1fr;
     }
-
-    .related-grid {
-        grid-template-columns: 1fr;
-    }
 }
 
 @media (max-width: 480px) {
@@ -973,18 +594,5 @@
     .sentence-text {
         font-size: 16px;
         padding: 16px;
-    }
-
-    .write-form {
-        padding: 24px;
-    }
-
-    .button-group {
-        flex-direction: column;
-    }
-
-    .btn-primary,
-    .btn-secondary {
-        width: 100%;
     }
 }

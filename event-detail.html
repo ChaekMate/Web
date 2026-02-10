@@ -4,35 +4,40 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>이벤트 상세 - ChaekMate</title>
+    <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/event-detail.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
 <body>
+    <!-- 상단 헤더 -->
     <header class="main-header">
         <div class="top-bar">
             <div class="container">
-                <div class="top-menu">
-                    <a href="/login.html">로그인</a>
-                    <a href="/signup.html">회원가입</a>
-                    <a href="#order">주문배송</a>
-                    <a href="/cs.html">고객센터</a>
+                <div class="top-menu" id="topMenu">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
         </div>
 
         <div class="header-main">
             <div class="container">
-                <h1 class="logo"><a href="/home.html">ChaekMate</a></h1>
+                <h1 class="logo">
+                    <a href="/home.html">ChaekMate</a>
+                </h1>
+
                 <div class="search-area">
                     <input type="text" class="search-input" placeholder="검색어를 입력하세요" id="searchInput">
                     <button class="search-btn" id="searchBtn">🔍</button>
                 </div>
-                <div class="header-icons">
-                    <a href="/mypage.html" class="icon-link"><span class="icon">👤</span><span>마이페이지</span></a>
-                    <a href="/cart.html" class="icon-link"><span class="icon">🛒</span><span>장바구니</span></a>
+
+                <div class="header-icons" id="headerIcons">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
         </div>
 
+        <!-- 🔥 네비게이션 바 -->
         <nav class="main-nav">
             <div class="container">
                 <ul class="nav-menu">
@@ -47,6 +52,7 @@
         </nav>
     </header>
 
+    <!-- 메인 컨텐츠 -->
     <main class="main">
         <div class="container">
             <div class="breadcrumb">
@@ -91,15 +97,9 @@
         </div>
     </main>
 
-    <footer class="main-footer">
-        <div class="container">
-            <div class="footer-info">
-                <p class="company-name">ChaekMate (주)책메이트</p>
-                <p>COPYRIGHT © ChaekMate Inc. ALL RIGHTS RESERVED.</p>
-            </div>
-        </div>
-    </footer>
-
+    <!-- 스크립트 -->
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
     <script type="module" src="/src/scripts/event-detail.js"></script>
 </body>
 </html>

@@ -1,7 +1,3 @@
-/* recommend.css - 블랙&화이트 모던 디자인 */
-@import url('new-books.css');
-
-/* ==================== 전역 변수 ==================== */
 :root {
     --primary-black: #000;
     --primary-white: #fff;
@@ -257,7 +253,7 @@
     color: var(--primary-black);
 }
 
-/* ==================== 큐레이터 추천 - 고정 높이 ==================== */
+/* ==================== 큐레이터 추천 ==================== */
 .curator-picks {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
@@ -368,6 +364,7 @@
     flex-direction: column;
     justify-content: space-between;
     min-height: 112px;
+    overflow: hidden;
 }
 
 .book-info-small h4 {
@@ -470,9 +467,9 @@
 
 .book-info {
     padding: 20px;
+    overflow: hidden;
 }
 
-/* 일반 책 카드의 제목 (연령별 추천 등) */
 .book-info h3 {
     font-size: 16px;
     font-weight: 900;
@@ -555,6 +552,7 @@
 
 .trending-info {
     flex: 1;
+    overflow: hidden;
 }
 
 .trending-info h4 {
@@ -707,12 +705,6 @@
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-.book-info-small,
-.book-info,
-.trending-info {
-    overflow: hidden;  /* ✅ 부모도 overflow 제한 */
 }
 
 .theme-card,

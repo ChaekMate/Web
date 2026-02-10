@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>검색 결과 - ChaekMate</title>
+    <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/search.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
 <body>
     <!-- 상단 헤더 -->
     <header class="main-header">
         <div class="top-bar">
             <div class="container">
-                <div class="top-menu">
-                    <a href="/login.html">로그인</a>
-                    <a href="/signup.html">회원가입</a>
-                    <a href="#order">주문배송</a>
-                    <a href="#customer">고객센터</a>
+                <div class="top-menu" id="topMenu">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
         </div>
@@ -31,18 +31,13 @@
                     <button class="search-btn" id="searchBtn">🔍</button>
                 </div>
 
-                <div class="header-icons">
-                    <a href="/mypage.html" class="icon-link">
-                        <span class="icon">👤</span>
-                        <span>마이페이지</span>
-                    </a>
-                    <a href="/cart.html" class="icon-link">
-                        <span class="icon">🛒</span>
-                        <span>장바구니</span>
-                    </a>
+                <div class="header-icons" id="headerIcons">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
         </div>
+
+        <!-- 🔥 네비게이션 바 -->
         <nav class="main-nav">
             <div class="container">
                 <ul class="nav-menu">
@@ -60,116 +55,75 @@
     <!-- 메인 컨텐츠 -->
     <main class="main">
         <div class="container">
-            <!-- 검색 결과 헤더 -->
+            <!-- 검색 헤더 -->
             <div class="search-header">
-                <h1 class="search-title">
-                    "<span id="searchKeyword"></span>" 검색 결과
-                </h1>
+                <h1 class="search-title">'<span id="searchKeyword"></span>' 검색 결과</h1>
                 <p class="search-count">총 <strong id="resultCount">0</strong>개의 결과</p>
             </div>
 
-            <!-- 필터 & 정렬 -->
+            <!-- 필터 바 -->
             <div class="filter-bar">
                 <div class="filter-tabs">
-                    <button class="filter-tab active" data-filter="all">전체 (<span id="filterAllCount">0</span>)</button>
-                    <button class="filter-tab" data-filter="book">도서 (<span id="filterBookCount">0</span>)</button>
-                    <button class="filter-tab" data-filter="author">저자 (0)</button>
-                    <button class="filter-tab" data-filter="publisher">출판사 (0)</button>
+                    <button class="filter-tab active" data-type="all">전체</button>
+                    <button class="filter-tab" data-type="book">도서</button>
+                    <button class="filter-tab" data-type="author">저자</button>
+                    <button class="filter-tab" data-type="publisher">출판사</button>
                 </div>
-
-                <div class="sort-area">
-                    <select class="sort-select" id="sortSelect">
-                        <option value="relevance">관련도순</option>
-                        <option value="popular">인기순</option>
-                        <option value="latest">최신순</option>
-                        <option value="price-low">낮은 가격순</option>
-                        <option value="price-high">높은 가격순</option>
-                        <option value="rating">평점순</option>
-                    </select>
-                </div>
+                <select class="sort-select" id="sortSelect">
+                    <option value="relevance">관련도순</option>
+                    <option value="recent">최신순</option>
+                    <option value="popular">인기순</option>
+                    <option value="price-low">낮은 가격순</option>
+                    <option value="price-high">높은 가격순</option>
+                </select>
             </div>
 
-            <!-- 로딩 상태 -->
-            <div class="loading-state" id="loadingState" style="display: none; text-align: center; padding: 100px 0;">
-                <p style="font-size: 24px; font-weight: 700;">검색 중...</p>
-            </div>
-
-            <!-- 검색 결과 없을 때 -->
+            <!-- 검색 결과 없음 -->
             <div class="no-results" id="noResults" style="display: none;">
                 <div class="no-results-icon">🔍</div>
                 <h2>검색 결과가 없습니다</h2>
-                <p>다른 검색어로 다시 시도해보세요</p>
+                <p>다른 검색어를 입력해보세요</p>
                 <div class="search-suggestions">
-                    <p class="suggestions-title">추천 검색어:</p>
+                    <p class="suggestions-title">추천 검색어</p>
                     <div class="suggestion-tags">
                         <a href="#" class="suggestion-tag">베스트셀러</a>
                         <a href="#" class="suggestion-tag">신간</a>
-                        <a href="#" class="suggestion-tag">소설</a>
                         <a href="#" class="suggestion-tag">자기계발</a>
+                        <a href="#" class="suggestion-tag">소설</a>
                     </div>
                 </div>
             </div>
 
-            <!-- 검색 결과 리스트 (동적 생성) -->
-            <div class="search-results" id="searchResults"></div>
+            <!-- 검색 결과 리스트 -->
+            <div class="search-results" id="searchResults">
+                <!-- JavaScript로 동적 생성 -->
+            </div>
 
             <!-- 페이지네이션 -->
-            <div class="pagination">
-                <button class="page-btn prev" disabled>이전</button>
+            <div class="pagination" id="pagination">
+                <button class="page-btn" id="prevBtn">이전</button>
                 <button class="page-num active">1</button>
                 <button class="page-num">2</button>
                 <button class="page-num">3</button>
-                <button class="page-num">4</button>
-                <button class="page-num">5</button>
-                <button class="page-btn next">다음</button>
+                <button class="page-btn" id="nextBtn">다음</button>
             </div>
 
-            <!-- 추천 검색어 -->
-            <section class="related-search">
+            <!-- 연관 검색어 -->
+            <div class="related-search">
                 <h2 class="section-title">연관 검색어</h2>
                 <div class="related-tags">
-                    <a href="#" class="related-tag">한강 소설</a>
-                    <a href="#" class="related-tag">맨부커상</a>
-                    <a href="#" class="related-tag">한국 소설</a>
-                    <a href="#" class="related-tag">채식 레시피</a>
-                    <a href="#" class="related-tag">비건</a>
-                    <a href="#" class="related-tag">건강 식단</a>
+                    <a href="#" class="related-tag">자기계발서</a>
+                    <a href="#" class="related-tag">성공</a>
+                    <a href="#" class="related-tag">동기부여</a>
+                    <a href="#" class="related-tag">목표달성</a>
                 </div>
-            </section>
+            </div>
         </div>
     </main>
 
-    <!-- 푸터 -->
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>ChaekMate</h3>
-                    <p>AI 기반 도서 추천 플랫폼</p>
-                </div>
-                <div class="footer-section">
-                    <h4>서비스</h4>
-                    <a href="#">도서 검색</a>
-                    <a href="/ai-recommend.html">AI 추천</a>
-                    <a href="#">문장 SNS</a>
-                </div>
-                <div class="footer-section">
-                    <h4>고객 지원</h4>
-                    <a href="#">FAQ</a>
-                    <a href="#">문의하기</a>
-                </div>
-                <div class="footer-section">
-                    <h4>정보</h4>
-                    <a href="#">이용약관</a>
-                    <a href="#">개인정보처리방침</a>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2025 ChaekMate. All rights reserved.</p>
-            </div>
-        </div>
-    </footer>
-
-    <script src="/src/scripts/search.js"></script>
+    <!-- 스크립트 -->
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/search.js"></script>
 </body>
 </html>

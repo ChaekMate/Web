@@ -1,11 +1,41 @@
-@import url('new-books.css');
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-/* 메인 */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    line-height: 1.6;
+    color: #000;
+    background-color: #fff;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+}
+
+/* 컨테이너 */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 30px;
+}
+
+/* ==================== 메인 ==================== */
 .main {
     padding: 40px 0 80px;
 }
 
-/* 페이지 헤더 */
+/* ==================== 페이지 헤더 ==================== */
 .page-header {
     text-align: center;
     margin-bottom: 40px;
@@ -17,7 +47,7 @@
     margin-bottom: 12px;
 }
 
-/* 도서 정보 카드 */
+/* ==================== 도서 정보 카드 ==================== */
 .book-info-card {
     display: flex;
     gap: 24px;
@@ -61,7 +91,7 @@
     color: #999;
 }
 
-/* 리뷰 폼 */
+/* ==================== 리뷰 폼 ==================== */
 .review-form {
     max-width: 800px;
     margin: 0 auto;
@@ -88,7 +118,7 @@
     font-weight: 400;
 }
 
-/* 별점 입력 */
+/* ==================== 별점 입력 ==================== */
 .rating-input {
     display: flex;
     align-items: center;
@@ -120,7 +150,7 @@
     color: #666;
 }
 
-/* 폼 입력 */
+/* ==================== 폼 입력 ==================== */
 .form-input,
 .form-textarea {
     width: 100%;
@@ -162,7 +192,7 @@
     color: #ff0000;
 }
 
-/* 체크박스 그룹 */
+/* ==================== 체크박스 그룹 ==================== */
 .checkbox-group {
     display: flex;
     flex-wrap: wrap;
@@ -193,7 +223,7 @@
     font-weight: 600;
 }
 
-/* 라디오 그룹 */
+/* ==================== 라디오 그룹 ==================== */
 .radio-group {
     display: flex;
     gap: 24px;
@@ -213,7 +243,7 @@
     cursor: pointer;
 }
 
-/* 가이드라인 */
+/* ==================== 가이드라인 ==================== */
 .guidelines {
     padding: 24px;
     background-color: #f9f9f9;
@@ -237,7 +267,7 @@
     color: #666;
 }
 
-/* 버튼 그룹 */
+/* ==================== 버튼 그룹 ==================== */
 .button-group {
     display: flex;
     justify-content: center;
@@ -283,7 +313,7 @@
     background-color: #f0f0f0;
 }
 
-/* 모달 */
+/* ==================== 모달 ==================== */
 .modal {
     display: none;
     position: fixed;
@@ -344,7 +374,7 @@
     text-align: center;
 }
 
-/* 미리보기 스타일 */
+/* ==================== 미리보기 스타일 ==================== */
 .preview-rating {
     font-size: 24px;
     margin-bottom: 16px;
@@ -402,7 +432,7 @@
     margin-bottom: 16px;
 }
 
-/* 반응형 */
+/* ==================== 반응형 디자인 ==================== */
 @media (max-width: 768px) {
     .page-title {
         font-size: 28px;
