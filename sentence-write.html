@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>문장 공유하기 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/sentence-write.css">
     <link rel="stylesheet" href="/src/styles/header.css">
@@ -11,227 +13,218 @@
 </head>
 <body>
     <!-- 상단 헤더 -->
-    <header class="main-header">
-        <div class="top-bar">
-            <div class="container">
-                <div class="top-menu" id="topMenu">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
         </div>
-
-        <div class="header-main">
-            <div class="container">
-                <h1 class="logo">
-                    <a href="/home.html">ChaekMate</a>
-                </h1>
-
-                <div class="search-area">
-                    <input type="text" class="search-input" placeholder="검색어를 입력하세요" id="searchInput">
-                    <button class="search-btn" id="searchBtn">🔍</button>
-                </div>
-
-                <div class="header-icons" id="headerIcons">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
-            </div>
-        </div>
-
-        <!-- 🔥 네비게이션 바 -->
-        <nav class="main-nav">
-            <div class="container">
-                <ul class="nav-menu">
-                    <li><a href="/bestseller.html">베스트셀러</a></li>
-                    <li><a href="/new-books.html">신간</a></li>
-                    <li><a href="/recommend.html">추천</a></li>
-                    <li><a href="/compare.html">도서 비교</a></li>
-                    <li><a href="/discuss.html">AI 책토론</a></li>
-                    <li><a href="/event.html">이벤트</a></li>
-                </ul>
-            </div>
-        </nav>
     </header>
 
     <!-- 메인 컨텐츠 -->
-    <main class="main">
-        <div class="container write-container">
-            <!-- 페이지 헤더 -->
-            <div class="page-header">
-                <h1 class="page-title">✍️ 문장 공유하기</h1>
-                <p class="page-desc">책에서 발견한 울림을 나눠주세요</p>
-            </div>
+    <main class="write-main">
+        <form id="sentenceForm" class="write-form">
+            <!-- Left Sidebar: 도서 선택 -->
+            <section class="sidebar-left">
+                <div class="step-header">
+                    <h2 class="step-label">STEP 01</h2>
+                    <h3 class="step-title">영감을 준 책을<br>선택하세요</h3>
+                </div>
 
-            <!-- 작성 폼 -->
-            <form class="write-form" id="sentenceForm">
-                <!-- 도서 선택 -->
-                <div class="form-section">
-                    <label class="form-label">
-                        책 선택 <span class="required">*</span>
-                    </label>
-                    <div class="book-search-box">
+                <div class="book-search-wrapper">
+                    <div class="search-input-wrapper">
                         <input 
                             type="text" 
-                            class="form-input" 
-                            placeholder="책 제목이나 저자를 검색하세요"
+                            placeholder="책 제목 또는 저자 검색" 
+                            class="book-search-input"
                             id="bookSearch"
                         >
-                        <button type="button" class="btn-search-book">🔍 검색</button>
+                        <i class="fa-solid fa-search"></i>
                     </div>
-                    <div class="selected-book" id="selectedBook" style="display: none;">
-                        <div class="book-mini-cover">📕</div>
-                        <div class="book-mini-info">
+                    <button type="button" class="btn-search-book">
+                        <i class="fa-solid fa-magnifying-glass"></i> 검색
+                    </button>
+                </div>
+
+                <div class="selected-book-card" id="selectedBook">
+                    <div class="book-placeholder">
+                        <i class="fa-solid fa-plus"></i>
+                        <p>도서 정보 불러오기</p>
+                    </div>
+                    <div class="book-info-display" style="display: none;">
+                        <div class="book-cover-display">📕</div>
+                        <div class="book-details">
                             <h4 id="selectedBookTitle">선택된 책</h4>
                             <p id="selectedBookAuthor">저자</p>
                         </div>
-                        <button type="button" class="btn-remove">×</button>
+                        <button type="button" class="btn-remove-book">
+                            <i class="fa-solid fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Center: 문장 작성 -->
+            <section class="editor-main">
+                <div class="editor-header">
+                    <div class="step-header">
+                        <h2 class="step-label">STEP 02</h2>
+                        <h3 class="step-title">문장을 기록하세요</h3>
+                    </div>
+                    <div class="alignment-controls">
+                        <button type="button" class="align-btn" data-align="left">
+                            <i class="fa-solid fa-align-left"></i>
+                        </button>
+                        <button type="button" class="align-btn active" data-align="center">
+                            <i class="fa-solid fa-align-center"></i>
+                        </button>
+                        <button type="button" class="align-btn" data-align="right">
+                            <i class="fa-solid fa-align-right"></i>
+                        </button>
                     </div>
                 </div>
 
-                <!-- 문장 입력 -->
-                <div class="form-section">
-                    <label class="form-label">
-                        인상 깊은 문장 <span class="required">*</span>
-                    </label>
+                <div class="editor-content">
                     <textarea 
-                        class="form-textarea sentence-input" 
-                        placeholder="책에서 가장 인상 깊었던 문장을 입력해주세요"
-                        maxlength="500"
-                        rows="6"
+                        class="sentence-editor" 
+                        placeholder="이곳에 당신을 움직인 문장을 적어보세요."
                         id="sentenceText"
+                        maxlength="500"
                         required
                     ></textarea>
-                    <div class="char-count">
-                        <span id="sentenceCount">0</span> / 500
+
+                    <div class="editor-footer">
+                        <div class="hashtag-display" id="hashtagList">
+                            <!-- 해시태그가 여기에 표시됩니다 -->
+                        </div>
+                        <div class="editor-meta">
+                            <div class="char-count">
+                                <span id="sentenceCount">0</span> / 500
+                            </div>
+                            <div class="date-display">
+                                <i class="fa-regular fa-calendar"></i>
+                                <span id="currentDate">2025.02.12</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- 페이지 번호 (선택) -->
-                <div class="form-section">
-                    <label class="form-label">
-                        페이지 번호 <span class="optional">(선택)</span>
-                    </label>
-                    <input 
-                        type="number" 
-                        class="form-input short" 
-                        placeholder="예: 42"
-                        id="pageNumber"
-                        min="1"
-                    >
-                </div>
-
-                <!-- 나의 감상 (선택) -->
-                <div class="form-section">
-                    <label class="form-label">
-                        나의 감상 <span class="optional">(선택)</span>
-                    </label>
-                    <textarea 
-                        class="form-textarea" 
-                        placeholder="이 문장이 내게 남긴 울림을 자유롭게 작성해주세요"
-                        maxlength="300"
-                        rows="4"
-                        id="myThoughts"
-                    ></textarea>
-                    <div class="char-count">
-                        <span id="thoughtsCount">0</span> / 300
+            <!-- Right Sidebar: 추가 옵션 -->
+            <section class="sidebar-right">
+                <div class="sidebar-section">
+                    <div class="step-header">
+                        <h2 class="step-label">STEP 03</h2>
+                        <h3 class="step-title">추가 정보</h3>
                     </div>
-                </div>
 
-                <!-- 해시태그 -->
-                <div class="form-section">
-                    <label class="form-label">
-                        해시태그 <span class="optional">(선택, 최대 5개)</span>
-                    </label>
-                    <div class="hashtag-input-wrapper">
+                    <!-- 페이지 번호 -->
+                    <div class="form-group">
+                        <label class="form-label">페이지 번호</label>
                         <input 
-                            type="text" 
+                            type="number" 
                             class="form-input" 
-                            placeholder="#위로 #감동 #인생"
-                            id="hashtagInput"
+                            placeholder="42"
+                            id="pageNumber"
+                            min="1"
                         >
-                        <button type="button" class="btn-add-tag">추가</button>
                     </div>
-                    <div class="hashtag-list" id="hashtagList"></div>
-                    <div class="hashtag-suggestions">
-                        <span class="suggestion-tag">#위로</span>
-                        <span class="suggestion-tag">#감동</span>
-                        <span class="suggestion-tag">#인생</span>
-                        <span class="suggestion-tag">#사랑</span>
-                        <span class="suggestion-tag">#힐링</span>
-                        <span class="suggestion-tag">#동기부여</span>
-                    </div>
-                </div>
 
-                <!-- 공개 설정 -->
-                <div class="form-section">
-                    <label class="form-label">공개 설정</label>
-                    <div class="radio-group">
-                        <label class="radio-label">
-                            <input type="radio" name="visibility" value="public" checked>
-                            <span>🌍 전체 공개</span>
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" name="visibility" value="followers">
-                            <span>👥 팔로워만</span>
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" name="visibility" value="private">
-                            <span>🔒 나만 보기</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- 미리보기 -->
-                <div class="preview-section">
-                    <h3>미리보기</h3>
-                    <article class="sentence-card preview-card">
-                        <div class="card-header">
-                            <div class="user-info">
-                                <div class="user-avatar">U</div>
-                                <div class="user-details">
-                                    <span class="username">@나</span>
-                                    <span class="post-time">방금 전</span>
-                                </div>
-                            </div>
+                    <!-- 나의 감상 -->
+                    <div class="form-group">
+                        <label class="form-label">나의 감상 <span class="optional">(선택)</span></label>
+                        <textarea 
+                            class="form-textarea" 
+                            placeholder="이 문장이 내게 남긴 울림을 작성해주세요"
+                            id="myThoughts"
+                            maxlength="300"
+                            rows="4"
+                        ></textarea>
+                        <div class="char-count-small">
+                            <span id="thoughtsCount">0</span> / 300
                         </div>
+                    </div>
 
-                        <div class="card-body">
-                            <blockquote class="sentence-text" id="previewSentence">
-                                문장을 입력하면 여기에 미리보기가 표시됩니다
-                            </blockquote>
-                            <div class="book-reference" id="previewBook" style="display: none;">
-                                <div class="book-mini-cover">📕</div>
-                                <div class="book-mini-info">
-                                    <h4 id="previewBookTitle">책 제목</h4>
-                                    <p id="previewBookAuthor">저자</p>
-                                </div>
-                            </div>
-                            <div class="sentence-tags" id="previewTags"></div>
-                        </div>
-
-                        <div class="card-footer">
-                            <button type="button" class="action-btn like-btn">
-                                <span class="icon">❤️</span>
-                                <span class="count">0</span>
-                            </button>
-                            <button type="button" class="action-btn comment-btn">
-                                <span class="icon">💬</span>
-                                <span class="count">0</span>
-                            </button>
-                            <button type="button" class="action-btn bookmark-btn">
-                                <span class="icon">🔖</span>
-                                <span class="count">0</span>
+                    <!-- 해시태그 입력 -->
+                    <div class="form-group">
+                        <label class="form-label">해시태그 <span class="optional">(최대 5개)</span></label>
+                        <div class="hashtag-input-wrapper">
+                            <input 
+                                type="text" 
+                                class="form-input" 
+                                placeholder="#인생문장"
+                                id="hashtagInput"
+                            >
+                            <button type="button" class="btn-add-tag">
+                                <i class="fa-solid fa-plus"></i>
                             </button>
                         </div>
-                    </article>
+                        <div class="hashtag-suggestions">
+                            <span class="suggestion-tag">#인생문장</span>
+                            <span class="suggestion-tag">#오늘의기록</span>
+                            <span class="suggestion-tag">#위로</span>
+                            <span class="suggestion-tag">#감동</span>
+                        </div>
+                    </div>
+
+                    <!-- 공개 설정 -->
+                    <div class="form-group">
+                        <label class="form-label">공개 설정</label>
+                        <div class="visibility-options">
+                            <label class="visibility-option">
+                                <input type="radio" name="visibility" value="public" checked>
+                                <span><i class="fa-solid fa-globe"></i> 전체 공개</span>
+                            </label>
+                            <label class="visibility-option">
+                                <input type="radio" name="visibility" value="followers">
+                                <span><i class="fa-solid fa-user-group"></i> 팔로워</span>
+                            </label>
+                            <label class="visibility-option">
+                                <input type="radio" name="visibility" value="private">
+                                <span><i class="fa-solid fa-lock"></i> 비공개</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- 버튼 그룹 -->
-                <div class="button-group">
-                    <button type="button" class="btn-secondary" id="cancelBtn">취소</button>
-                    <button type="submit" class="btn-primary" id="submitBtn">공유하기</button>
+                <!-- AI 분석 & 버튼 -->
+                <div class="sidebar-footer">
+                    <div class="ai-analysis">
+                        <div class="ai-badge">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>AI ANALYSIS</span>
+                        </div>
+                        <p class="ai-result">
+                            AI가 분석한 당신의 문장은<br>
+                            <strong>'내면의 성장'</strong> 테마에 가깝습니다.
+                        </p>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button type="button" class="btn-cancel" id="cancelBtn">
+                            <i class="fa-solid fa-times"></i> 취소
+                        </button>
+                        <button type="submit" class="btn-submit" id="submitBtn">
+                            공유하기
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
                 </div>
-            </form>
-        </div>
+            </section>
+        </form>
     </main>
 
     <script type="module" src="/src/scripts/header.js"></script>

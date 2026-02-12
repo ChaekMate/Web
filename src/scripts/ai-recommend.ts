@@ -19,85 +19,243 @@ interface RecommendResponse {
   books: Book[];
 }
 
-// 메시지 추가 함수
-const addMessage = (type: 'user' | 'ai', text: string, books?: Book[]): void => {
-  const chatMessages = document.getElementById('chatMessages');
-  if (!chatMessages) return;
+// 현재 시간 포맷팅 (ES5 호환)
+const getCurrentTimestamp = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = ('0' + (now.getMonth() + 1)).slice(-2);
+  const day = ('0' + now.getDate()).slice(-2);
+  const hours = ('0' + now.getHours()).slice(-2);
+  const minutes = ('0' + now.getMinutes()).slice(-2);
+  return `READ ${year}.${month}.${day} ${hours}:${minutes}`;
+};
 
-  const messageDiv = document.createElement('div');
-  messageDiv.className = `message ${type}-message`;
-
-  if (type === 'user') {
-    messageDiv.innerHTML = `
-      <div class="message-content">
-        <div class="message-text">
-          <p>${text}</p>
-        </div>
-      </div>
-    `;
-  } else {
-    let booksHTML = '';
-    if (books && books.length > 0) {
-      booksHTML = `
-        <div class="book-recommendations">
-          ${books.map(book => `
-            <div class="book-card">
-              <div class="book-cover">
-                <img src="${book.cover_image}" alt="${book.title}">
-              </div>
-              <div class="book-info">
-                <h4 class="book-title">${book.title}</h4>
-                <p class="book-author">${book.author}</p>
-                <p class="book-price">${book.price.toLocaleString()}원</p>
-                <p class="book-reason">${book.reason}</p>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    messageDiv.innerHTML = `
-      <div class="message-avatar">🤖</div>
-      <div class="message-content">
-        <div class="message-text">
-          <p>${text}</p>
-        </div>
-        ${booksHTML}
-      </div>
-    `;
+// 사용자 메시지 추가
+const addUserMessage = (text: string): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) {
+    console.error('Chat content element not found');
+    return;
   }
 
-  chatMessages.appendChild(messageDiv);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'message user-message';
+  messageDiv.innerHTML = `
+    <div class="message-avatar">ME</div>
+    <div class="message-content">
+      <p class="message-text user-text">${escapeHtml(text)}</p>
+      <span class="message-timestamp">${getCurrentTimestamp()}</span>
+    </div>
+  `;
 
-  // 추천 질문 카드 제거
-  const suggestionCards = document.querySelector('.suggestion-cards');
-  if (suggestionCards) {
-    suggestionCards.remove();
+  chatContent.appendChild(messageDiv);
+  scrollToBottom();
+};
+
+// AI 메시지 추가 (텍스트만)
+const addAIMessage = (text: string): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) {
+    console.error('Chat content element not found');
+    return;
+  }
+
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'message ai-message';
+  messageDiv.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content">
+      <p class="message-text">${escapeHtml(text)}</p>
+    </div>
+  `;
+
+  chatContent.appendChild(messageDiv);
+  scrollToBottom();
+};
+
+// 최근 읽은 책 업데이트
+const updateRecentReads = (books: Book[]): void => {
+  const recentReadsContainer = document.getElementById('recentReadsContainer');
+  if (!recentReadsContainer || !books || books.length === 0) return;
+
+  // 플레이스홀더 제거
+  const placeholder = recentReadsContainer.querySelector('.recent-placeholder');
+  if (placeholder) {
+    placeholder.remove();
+  }
+
+  // 최대 5개까지만 표시
+  const recentBooks = books.slice(0, 5);
+  
+  recentBooks.forEach(book => {
+    const recentItem = document.createElement('div');
+    recentItem.className = 'recent-item';
+    recentItem.innerHTML = `
+      <div class="recent-thumbnail">
+        <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}">
+      </div>
+      <div class="recent-info">
+        <h4>${escapeHtml(book.title)}</h4>
+        <p>${escapeHtml(book.author)}</p>
+      </div>
+    `;
+    
+    // 클릭 시 책 상세 페이지로 이동
+    recentItem.addEventListener('click', () => {
+      location.href = `/src/pages/book-detail.html?id=${book.id}`;
+    });
+    
+    recentReadsContainer.appendChild(recentItem);
+  });
+
+  // 5개 이상이면 오래된 항목 제거
+  while (recentReadsContainer.children.length > 5) {
+    recentReadsContainer.removeChild(recentReadsContainer.lastChild!);
   }
 };
 
-// 로딩 메시지 추가
-const addLoadingMessage = (): HTMLElement => {
-  const chatMessages = document.getElementById('chatMessages');
-  if (!chatMessages) return document.createElement('div');
+// 사용자 취향 분석 업데이트
+const updateUserAnalysis = (theme: string): void => {
+  const analysisContainer = document.getElementById('analysisContainer');
+  if (!analysisContainer) return;
 
-  const loadingDiv = document.createElement('div');
-  loadingDiv.className = 'message ai-message loading';
-  loadingDiv.innerHTML = `
-    <div class="message-avatar">🤖</div>
-    <div class="message-content">
-      <div class="message-text">
-        <p>책을 찾고 있습니다...</p>
+  // 플레이스홀더 제거
+  const placeholder = analysisContainer.querySelector('.analysis-placeholder');
+  if (placeholder) {
+    placeholder.remove();
+  }
+
+  // 테마별 가중치 매핑
+  const themeWeights: { [key: string]: string[] } = {
+    'minimalism': ['미니멀리즘', '철학', '디자인'],
+    'self-development': ['자기계발', '비즈니스', '리더십'],
+    'healing': ['힐링', '에세이', '감성'],
+    'fantasy': ['SF', '판타지', '상상력']
+  };
+
+  const themes = themeWeights[theme] || ['일반', '소설', '에세이'];
+  
+  // 기존 분석 바가 있으면 업데이트, 없으면 생성
+  let analysisBars = analysisContainer.querySelector('.analysis-bars');
+  if (!analysisBars) {
+    analysisBars = document.createElement('div');
+    analysisBars.className = 'analysis-bars';
+    analysisContainer.appendChild(analysisBars);
+  }
+
+  // 분석 항목 생성
+  const analysisHTML = themes.map((themeName, index) => {
+    const percentage = 90 - (index * 15); // 90%, 75%, 60%
+    return `
+      <div class="analysis-item">
+        <div class="analysis-header">
+          <span>${themeName}</span>
+          <span>${percentage}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: ${percentage}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  analysisBars.innerHTML = analysisHTML;
+};
+
+// AI 메시지 + 도서 추천 추가
+const addAIMessageWithBooks = (text: string, books: Book[]): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) return;
+
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'message ai-message';
+
+  // 도서 카드 HTML 생성
+  const booksHTML = books.map(book => `
+    <div class="book-card">
+      <div class="book-cover">
+        <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}">
+      </div>
+      <h3 class="book-title">${escapeHtml(book.title)}</h3>
+      <p class="book-author">${escapeHtml(book.author)}</p>
+      <div class="book-footer">
+        <span class="book-price">₩${book.price.toLocaleString()}</span>
+        <button class="btn-add" data-book-id="${book.id}">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  messageDiv.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content full-width">
+      <p class="message-text">${escapeHtml(text)}</p>
+      <div id="recommendation-grid">
+        ${booksHTML}
       </div>
     </div>
   `;
 
-  chatMessages.appendChild(loadingDiv);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  chatContent.appendChild(messageDiv);
+  scrollToBottom();
+
+  // 사이드바 업데이트
+  if (books.length > 0) {
+    updateRecentReads(books);
+    // 첫 번째 책의 테마로 분석 업데이트
+    if (books[0].theme) {
+      updateUserAnalysis(books[0].theme);
+    }
+  }
+
+  // 도서 추가 버튼 이벤트 바인딩
+  attachBookAddListeners();
+};
+
+// 로딩 메시지 추가
+const addLoadingMessage = (): HTMLElement => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) return document.createElement('div');
+
+  const loadingDiv = document.createElement('div');
+  loadingDiv.className = 'message ai-message loading-message';
+  loadingDiv.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content">
+      <p class="message-text">
+        <i class="fa-solid fa-spinner fa-spin"></i> 책을 찾고 있습니다...
+      </p>
+    </div>
+  `;
+
+  chatContent.appendChild(loadingDiv);
+  scrollToBottom();
 
   return loadingDiv;
+};
+
+// HTML 이스케이프
+const escapeHtml = (text: string): string => {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+};
+
+// 스크롤 최하단으로
+const scrollToBottom = (): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (chatContent) {
+    chatContent.scrollTop = chatContent.scrollHeight;
+  }
+};
+
+// 환영 메시지 숨기기
+const hideWelcomeMessage = (): void => {
+  const welcomeContainer = document.querySelector('.welcome-container');
+  if (welcomeContainer) {
+    welcomeContainer.remove();
+  }
 };
 
 // AI 추천 API 호출
@@ -134,13 +292,17 @@ const getRecommendation = async (message: string): Promise<RecommendResponse | n
 const handleSendMessage = async (message: string): Promise<void> => {
   if (!message.trim()) return;
 
+  // 환영 메시지 숨기기
+  hideWelcomeMessage();
+
   // 사용자 메시지 추가
-  addMessage('user', message);
+  addUserMessage(message);
 
   // 입력창 초기화
   const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
   if (chatInput) {
     chatInput.value = '';
+    chatInput.style.height = 'auto';
   }
 
   // 로딩 메시지 표시
@@ -154,10 +316,14 @@ const handleSendMessage = async (message: string): Promise<void> => {
 
   if (result && result.success) {
     // AI 응답 추가
-    addMessage('ai', result.message, result.books);
+    if (result.books && result.books.length > 0) {
+      addAIMessageWithBooks(result.message, result.books);
+    } else {
+      addAIMessage(result.message);
+    }
   } else {
     // 에러 메시지
-    addMessage('ai', '죄송합니다. 추천을 가져오는 중 문제가 발생했습니다. 다시 시도해주세요.');
+    addAIMessage('죄송합니다. 추천을 가져오는 중 문제가 발생했습니다. 다시 시도해주세요.');
   }
 };
 
@@ -166,24 +332,66 @@ const initChatForm = (): void => {
   const chatForm = document.getElementById('chatForm') as HTMLFormElement;
   const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
 
-  if (chatForm) {
-    chatForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const message = chatInput.value.trim();
-      handleSendMessage(message);
-    });
+  if (!chatForm) {
+    console.error('Chat form not found');
+    return;
   }
 
-  // Enter 키 처리
-  if (chatInput) {
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        const message = chatInput.value.trim();
+  if (!chatInput) {
+    console.error('Chat input not found');
+    return;
+  }
+
+  // 한글 입력 중 여부 추적
+  let isComposing = false;
+
+  // 한글 조합 시작
+  chatInput.addEventListener('compositionstart', () => {
+    isComposing = true;
+  });
+
+  // 한글 조합 종료
+  chatInput.addEventListener('compositionend', () => {
+    isComposing = false;
+  });
+
+  // 폼 제출
+  chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    // 한글 조합 중이면 제출하지 않음
+    if (isComposing) {
+      return;
+    }
+    
+    const message = chatInput.value.trim();
+    if (message) {
+      handleSendMessage(message);
+    }
+  });
+
+  // Textarea 자동 높이 조절
+  chatInput.addEventListener('input', () => {
+    chatInput.style.height = 'auto';
+    chatInput.style.height = chatInput.scrollHeight + 'px';
+  });
+
+  // Enter 키 처리 (Shift+Enter는 줄바꿈)
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      
+      // 한글 조합 중이면 Enter 키 무시
+      if (isComposing) {
+        return;
+      }
+      
+      const message = chatInput.value.trim();
+      if (message) {
         handleSendMessage(message);
       }
-    });
-  }
+    }
+  });
 };
 
 // 추천 질문 카드 클릭
@@ -200,11 +408,93 @@ const initSuggestionCards = (): void => {
   });
 };
 
+// 도서 추가 버튼 이벤트
+const attachBookAddListeners = (): void => {
+  const addButtons = document.querySelectorAll('.btn-add');
+  
+  addButtons.forEach(button => {
+    // 이미 이벤트가 등록되어 있으면 스킵
+    if (button.hasAttribute('data-listener-attached')) return;
+    
+    button.setAttribute('data-listener-attached', 'true');
+    button.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const bookId = (e.currentTarget as HTMLElement).getAttribute('data-book-id');
+      
+      if (bookId) {
+        // 북마크 추가 API 호출 (추후 구현)
+        console.log('Add bookmark:', bookId);
+        alert('관심 도서로 추가되었습니다!');
+        
+        // 버튼 비활성화
+        const btn = e.currentTarget as HTMLButtonElement;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+        btn.style.backgroundColor = '#000000';
+        btn.style.color = '#ffffff';
+      }
+    });
+  });
+};
+
+// New Session 버튼
+const initNewSessionButton = (): void => {
+  const newSessionBtn = document.querySelector('.btn-outline');
+  if (newSessionBtn) {
+    newSessionBtn.addEventListener('click', () => {
+      if (confirm('새로운 세션을 시작하시겠습니까? 현재 대화 내용이 초기화됩니다.')) {
+        location.reload();
+      }
+    });
+  }
+};
+
+// Share Insight 버튼
+const initShareButton = (): void => {
+  const shareBtn = document.querySelector('.btn-filled');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', () => {
+      alert('인사이트 공유 기능은 준비 중입니다.');
+    });
+  }
+};
+
+// 사이드바 네비게이션
+const initSidebarNavigation = (): void => {
+  const navButtons = document.querySelectorAll('.nav-btn');
+  const routes = ['/', '/ai-recommend', '/bookmarks', '/search'];
+  
+  navButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      // 현재 페이지가 아닌 경우에만 이동
+      if (!button.classList.contains('active')) {
+        location.href = routes[index] + '.html';
+      }
+    });
+  });
+};
+
+// 프로필 클릭
+const initProfileButton = (): void => {
+  const profileImg = document.querySelector('#profile img');
+  if (profileImg) {
+    profileImg.addEventListener('click', () => {
+      location.href = '/src/pages/mypage.html';
+    });
+    (profileImg as HTMLElement).style.cursor = 'pointer';
+  }
+};
+
 // 초기화
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('DOM Ready');
+  console.log('DOM Ready - AI Recommend Page');
+  
   initChatForm();
   initSuggestionCards();
+  initNewSessionButton();
+  initShareButton();
+  initSidebarNavigation();
+  initProfileButton();
 });
 
 console.log('AI Recommend End');

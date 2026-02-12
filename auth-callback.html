@@ -122,7 +122,15 @@
             localStorage.setItem('access_token', accessToken);
             localStorage.setItem('refresh_token', refreshToken);
             
-            console.log('✅ 토큰 저장 완료');
+            // ✅ 헤더바 업데이트를 위한 localStorage 설정 추가
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('userInfo', JSON.stringify({
+                username: '사용자님',
+                profileImage: 'https://vinsign.app/resources/avatars/avatar-1.png',
+                isPremium: false
+            }));
+            
+            console.log('✅ 토큰 및 사용자 정보 저장 완료');
             
             statusMessage.textContent = '로그인 성공! 홈으로 이동합니다...';
             

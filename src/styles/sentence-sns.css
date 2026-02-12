@@ -1,3 +1,4 @@
+/* ==================== 전역 스타일 ==================== */
 * {
     margin: 0;
     padding: 0;
@@ -5,7 +6,7 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     line-height: 1.6;
     color: #000;
     background-color: #fff;
@@ -23,576 +24,532 @@ button {
     font-family: inherit;
 }
 
-/* 컨테이너 */
-.container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 30px;
+/* ==================== Hero Section ==================== */
+.hero-section {
+    display: flex;
+    border-bottom: 2px solid #000;
 }
 
-/* ==================== 변수 ==================== */
-:root {
-    --sns-primary: #000;
-    --sns-bg: #fff;
-    --sns-border: #e0e0e0;
-    --sns-hover: #f5f5f5;
-    --sns-accent: #ff0066;
-    --sns-text: #333;
-    --sns-text-light: #666;
+.hero-content {
+    flex: 2;
+    padding: 60px 50px;
+    border-right: 2px solid #000;
 }
 
-/* ==================== 메인 ==================== */
-.main {
-    padding: 60px 0 80px;
-}
-
-/* ==================== 페이지 헤더 ==================== */
-.page-header {
-    text-align: center;
-    padding: 40px 0;
-    border-bottom: 3px solid var(--sns-primary);
-    margin-bottom: 40px;
-}
-
-.page-title {
-    font-size: 42px;
+.hero-title {
+    font-size: 64px;
     font-weight: 900;
-    margin-bottom: 12px;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    margin-bottom: 32px;
 }
 
-.page-desc {
-    font-size: 18px;
-    color: var(--sns-text-light);
+.hero-desc {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.6;
+    max-width: 450px;
 }
 
-/* ==================== 액션 바 ==================== */
-.action-bar {
+.hero-feature {
+    flex: 1;
+    padding: 50px 32px;
+    background-color: #f5f5f5;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 40px;
-    padding: 20px;
-    background-color: var(--sns-hover);
-    border: 2px solid var(--sns-primary);
 }
 
-.btn-write-sentence {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 14px 32px;
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    border: 3px solid var(--sns-primary);
+.feature-badge {
+    display: inline-block;
+    background-color: #000;
+    color: #fff;
+    padding: 5px 12px;
+    font-size: 10px;
     font-weight: 700;
-    font-size: 16px;
-    transition: all 0.2s;
-    cursor: pointer;
-}
-
-.btn-write-sentence:hover {
-    background-color: var(--sns-bg);
-    color: var(--sns-primary);
-}
-
-.filter-tabs {
-    display: flex;
-    gap: 8px;
-}
-
-.filter-tab {
-    padding: 10px 24px;
-    border: 2px solid var(--sns-primary);
-    background-color: var(--sns-bg);
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.filter-tab:hover {
-    background-color: var(--sns-hover);
-}
-
-.filter-tab.active {
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-}
-
-/* ==================== SNS 레이아웃 ==================== */
-.sns-layout {
-    display: grid;
-    grid-template-columns: 1fr 350px;
-    gap: 40px;
-}
-
-.feed-section {
-    min-height: 100vh;
-}
-
-/* ==================== 문장 카드 ==================== */
-.sentence-card {
-    background-color: var(--sns-bg);
-    border: 3px solid var(--sns-primary);
-    padding: 24px;
-    margin-bottom: 24px;
-    transition: all 0.2s;
-}
-
-.sentence-card:hover {
-    box-shadow: 8px 8px 0 var(--sns-primary);
-    transform: translate(-4px, -4px);
-}
-
-/* 카드 헤더 */
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
     margin-bottom: 20px;
 }
 
-.user-info {
+.feature-quote {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 12px;
+}
+
+.feature-source {
+    font-size: 12px;
+    color: #666;
+}
+
+.feature-stats {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-top: 32px;
 }
 
-.user-avatar {
-    width: 48px;
-    height: 48px;
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    border-radius: 50%;
+.user-avatars {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    margin-left: -6px;
+}
+
+.user-avatars img {
+    width: 28px;
+    height: 28px;
+    border: 2px solid #000;
+    margin-left: -6px;
+}
+
+.stats-text {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ==================== Main Grid Container ==================== */
+.main-grid-container {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    border-bottom: 2px solid #000;
+}
+
+/* ==================== Sidebar Filter ==================== */
+.sidebar-filter {
+    border-right: 2px solid #000;
+    padding: 50px 32px;
+}
+
+.filter-section {
+    margin-bottom: 50px;
+}
+
+.filter-title {
+    font-size: 10px;
     font-weight: 900;
-    font-size: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 24px;
 }
 
-.user-avatar.large {
-    width: 64px;
-    height: 64px;
-    font-size: 28px;
+.filter-list {
+    list-style: none;
 }
 
-.user-details {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.filter-item {
+    margin-bottom: 3px;
 }
 
-.username {
-    font-weight: 700;
-    font-size: 15px;
-}
-
-.post-time {
-    font-size: 13px;
-    color: var(--sns-text-light);
-}
-
-.btn-more {
-    background: none;
-    border: none;
-    font-size: 24px;
-    cursor: pointer;
-    padding: 4px 8px;
-}
-
-/* 카드 본문 */
-.card-body {
-    margin-bottom: 20px;
-}
-
-.sentence-text {
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.8;
-    margin-bottom: 20px;
-    padding: 20px;
-    background-color: var(--sns-hover);
-    border-left: 4px solid var(--sns-primary);
-}
-
-.sentence-text.large {
-    font-size: 28px;
-    padding: 32px;
-}
-
-.sentence-meta {
-    margin-bottom: 16px;
-}
-
-.page-number {
-    font-size: 14px;
-    color: var(--sns-text-light);
-}
-
-.book-reference {
-    display: flex;
-    gap: 16px;
-    padding: 16px;
-    background-color: var(--sns-hover);
-    border: 2px solid var(--sns-border);
-    margin-bottom: 16px;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.book-reference:hover {
-    border-color: var(--sns-primary);
-}
-
-.book-reference.large {
-    padding: 24px;
-}
-
-.book-mini-cover {
-    width: 48px;
-    height: 48px;
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    flex-shrink: 0;
-}
-
-.book-cover-medium {
-    width: 120px;
-    height: 170px;
-    border: 2px solid var(--sns-primary);
-    flex-shrink: 0;
-}
-
-.book-cover-medium img {
+.filter-tab {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.book-mini-info h4 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
     font-size: 15px;
     font-weight: 700;
-    margin-bottom: 4px;
-}
-
-.book-mini-info p {
-    font-size: 13px;
-    color: var(--sns-text-light);
-}
-
-.book-info-medium {
-    flex: 1;
-}
-
-.book-info-medium h3 {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 8px;
-}
-
-.book-info-medium .author {
-    font-size: 16px;
-    color: var(--sns-text);
-    margin-bottom: 4px;
-}
-
-.book-info-medium .publisher {
-    font-size: 14px;
-    color: var(--sns-text-light);
-    margin-bottom: 8px;
-}
-
-.book-info-medium .rating {
-    font-size: 14px;
-    margin-bottom: 12px;
-}
-
-.btn-view-book {
-    display: inline-block;
-    padding: 8px 16px;
-    border: 2px solid var(--sns-primary);
-    font-weight: 600;
-    font-size: 14px;
+    color: #999;
     transition: all 0.2s;
+    text-align: left;
 }
 
-.btn-view-book:hover {
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
+.filter-tab:hover {
+    color: #000;
 }
 
-.user-thoughts {
-    padding: 20px;
-    background-color: #fffaf0;
-    border: 2px solid #ffd700;
-    margin-bottom: 16px;
+.filter-tab.active {
+    color: #000;
 }
 
-.user-thoughts h4 {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 12px;
+.trending-section {
+    margin-top: 50px;
 }
 
-.user-thoughts p {
-    font-size: 15px;
-    line-height: 1.6;
-    color: var(--sns-text);
-}
-
-.sentence-tags {
+.trending-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
 }
 
 .tag {
     padding: 6px 12px;
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    font-size: 13px;
-    font-weight: 600;
+    border: 2px solid #000;
+    font-size: 11px;
+    font-weight: 700;
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .tag:hover {
-    background-color: var(--sns-accent);
+    background-color: #000;
+    color: #fff;
 }
 
-/* 카드 푸터 */
+/* ==================== Feed Grid ==================== */
+.feed-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* ==================== Sentence Card ==================== */
+.sentence-card {
+    padding: 32px 28px;
+    border-right: 2px solid #000;
+    border-bottom: 2px solid #000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 350px;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.sentence-card:hover {
+    background-color: #f5f5f5;
+}
+
+.sentence-card:nth-child(3n) {
+    border-right: none;
+}
+
+/* Card Meta */
+.card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+}
+
+.card-date {
+    font-size: 9px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #999;
+}
+
+.btn-bookmark {
+    font-size: 14px;
+    color: #000;
+    transition: color 0.2s;
+}
+
+.btn-bookmark:hover {
+    color: #ff0066;
+}
+
+/* Card Quote */
+.card-quote {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    font-style: italic;
+    margin-bottom: 20px;
+    flex-grow: 1;
+}
+
+.card-quote.short {
+    font-size: 17px;
+}
+
+/* Card Book */
+.card-book {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.book-cover {
+    width: 28px;
+    height: 36px;
+    background-color: #f5f5f5;
+    border: 2px solid #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.book-emoji {
+    font-size: 17px;
+}
+
+.book-info {
+    flex: 1;
+}
+
+.book-title {
+    font-size: 11px;
+    font-weight: 900;
+    margin-bottom: 2px;
+}
+
+.book-author {
+    font-size: 9px;
+    color: #666;
+    text-transform: uppercase;
+}
+
+/* Card Footer */
 .card-footer {
     display: flex;
-    gap: 12px;
-    padding-top: 20px;
-    border-top: 2px solid var(--sns-border);
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid #e5e5e5;
 }
 
-.card-footer.large {
-    padding-top: 24px;
+.card-footer.compact {
+    padding-top: 0;
+    border-top: none;
+}
+
+.author-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.author-avatar {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #000;
+}
+
+.author-name {
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.card-actions {
+    display: flex;
+    gap: 12px;
 }
 
 .action-btn {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 10px 16px;
-    border: 2px solid var(--sns-border);
-    background-color: var(--sns-bg);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
+    gap: 3px;
+    font-size: 11px;
+    color: #000;
+    transition: color 0.2s;
 }
 
 .action-btn:hover {
-    border-color: var(--sns-primary);
-    background-color: var(--sns-hover);
+    color: #ff0066;
 }
 
 .action-btn.active {
-    background-color: var(--sns-accent);
-    color: var(--sns-bg);
-    border-color: var(--sns-accent);
+    color: #ff0066;
 }
 
-.action-btn .icon {
-    font-size: 16px;
+/* ==================== Image Card ==================== */
+.card-image {
+    padding: 0;
+    min-height: 420px;
 }
 
-.action-btn .count {
-    font-weight: 700;
+.card-image-container {
+    height: 50%;
+    border-bottom: 1px solid #000;
+    overflow: hidden;
 }
 
-.action-btn .label {
-    display: none;
+.featured-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(100%);
+    transition: filter 0.5s;
 }
 
-.card-footer.large .action-btn .label {
-    display: inline;
+.card-image:hover .featured-image {
+    filter: grayscale(0%);
 }
 
-/* ==================== 사이드바 ==================== */
-.sidebar {
-    position: sticky;
-    top: 20px;
-    height: fit-content;
-}
-
-.sidebar-card {
-    background-color: var(--sns-bg);
-    border: 3px solid var(--sns-primary);
-    padding: 24px;
-    margin-bottom: 24px;
-}
-
-.sidebar-title {
-    font-size: 18px;
-    font-weight: 900;
-    margin-bottom: 20px;
-}
-
-.trending-tags {
+.card-content {
+    padding: 28px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-}
-
-.trending-tag {
-    display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 10px;
-    border: 2px solid var(--sns-border);
-    font-weight: 600;
-    transition: all 0.2s;
+    flex-grow: 1;
 }
 
-.trending-tag:hover {
-    border-color: var(--sns-primary);
-    background-color: var(--sns-hover);
+/* ==================== Promo Card ==================== */
+.card-promo {
+    background-color: #000;
+    color: #fff;
 }
 
-.trending-tag span {
-    color: var(--sns-text-light);
-    font-size: 13px;
+.card-promo:hover {
+    background-color: #1a1a1a;
 }
 
-.recommend-users {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.user-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.user-avatar-small {
-    width: 36px;
-    height: 36px;
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.promo-badge {
+    font-size: 9px;
     font-weight: 900;
-    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #999;
+    margin-bottom: 28px;
 }
 
-.user-name {
-    flex: 1;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.btn-follow {
-    padding: 6px 16px;
-    border: 2px solid var(--sns-primary);
-    background-color: var(--sns-bg);
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.btn-follow:hover {
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
-}
-
-.best-sentence {
-    padding: 20px;
-    background-color: var(--sns-hover);
-    border-left: 4px solid var(--sns-accent);
-}
-
-.best-sentence p {
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.6;
+.promo-title {
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1;
     margin-bottom: 12px;
 }
 
-.best-sentence small {
+.promo-desc {
     font-size: 13px;
-    color: var(--sns-text-light);
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 1.6;
 }
 
-/* ==================== 더보기 버튼 ==================== */
-.btn-load-more {
+.promo-btn {
     width: 100%;
-    padding: 16px;
-    border: 3px solid var(--sns-primary);
-    background-color: var(--sns-bg);
-    font-weight: 700;
-    font-size: 16px;
-    cursor: pointer;
+    padding: 13px;
+    border: 2px solid #fff;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-top: 28px;
     transition: all 0.2s;
 }
 
-.btn-load-more:hover {
-    background-color: var(--sns-primary);
-    color: var(--sns-bg);
+.promo-btn:hover {
+    background-color: #fff;
+    color: #000;
+}
+
+/* ==================== Floating Action Button ==================== */
+.fab {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    width: 56px;
+    height: 56px;
+    background-color: #000;
+    color: #fff;
+    border: 2px solid #fff;
+    box-shadow: 6px 6px 0 0 rgba(0, 0, 0, 1);
+    font-size: 20px;
+    z-index: 1000;
+    transition: all 0.2s;
+}
+
+.fab:hover {
+    transform: translate(2px, 2px);
+    box-shadow: none;
 }
 
 /* ==================== 반응형 디자인 ==================== */
+@media (max-width: 1440px) {
+    .hero-title {
+        font-size: 52px;
+    }
+}
+
 @media (max-width: 1024px) {
-    .sns-layout {
+    .main-grid-container {
         grid-template-columns: 1fr;
     }
 
-    .sidebar {
-        position: static;
-        display: grid;
+    .sidebar-filter {
+        border-right: none;
+        border-bottom: 2px solid #000;
+        padding: 32px;
+        display: flex;
+        gap: 50px;
+    }
+
+    .feed-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 24px;
+    }
+
+    .sentence-card:nth-child(3n) {
+        border-right: 2px solid #000;
+    }
+
+    .sentence-card:nth-child(2n) {
+        border-right: none;
     }
 }
 
 @media (max-width: 768px) {
-    .page-title {
-        font-size: 32px;
-    }
-
-    .action-bar {
+    .hero-section {
         flex-direction: column;
-        gap: 16px;
-        align-items: stretch;
     }
 
-    .filter-tabs {
-        justify-content: center;
+    .hero-content {
+        border-right: none;
+        border-bottom: 2px solid #000;
+        padding: 50px 24px;
     }
 
-    .sentence-text {
-        font-size: 18px;
+    .hero-title {
+        font-size: 40px;
     }
 
-    .card-footer {
-        flex-wrap: wrap;
+    .hero-feature {
+        padding: 32px 24px;
     }
 
-    .sidebar {
+    .sidebar-filter {
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    .feed-grid {
         grid-template-columns: 1fr;
+    }
+
+    .sentence-card {
+        border-right: none;
+    }
+
+    .sentence-card:nth-child(2n),
+    .sentence-card:nth-child(3n) {
+        border-right: none;
+    }
+
+    .card-quote {
+        font-size: 17px;
+    }
+
+    .fab {
+        bottom: 20px;
+        right: 20px;
+        width: 48px;
+        height: 48px;
+        font-size: 18px;
     }
 }
 
 @media (max-width: 480px) {
-    .page-title {
-        font-size: 24px;
+    .hero-title {
+        font-size: 30px;
     }
 
-    .sentence-text {
-        font-size: 16px;
-        padding: 16px;
+    .hero-desc {
+        font-size: 14px;
+    }
+
+    .feature-quote {
+        font-size: 17px;
+    }
+
+    .card-quote {
+        font-size: 15px;
+    }
+
+    .sentence-card {
+        padding: 28px 20px;
+        min-height: 300px;
     }
 }

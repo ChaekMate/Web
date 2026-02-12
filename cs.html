@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>고객센터 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/cs.css">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
@@ -11,44 +14,25 @@
 
 <body>
     <!-- 상단 헤더 -->
-    <header class="main-header">
-        <div class="top-bar">
-            <div class="container">
-                <div class="top-menu" id="topMenu">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
         </div>
-
-        <div class="header-main">
-            <div class="container">
-                <h1 class="logo">
-                    <a href="/home.html">ChaekMate</a>
-                </h1>
-
-                <div class="search-area">
-                    <input type="text" class="search-input" placeholder="책 제목, 저자, 문장을 검색하세요" id="searchInput">
-                    <button class="search-btn" id="searchBtn">🔍</button>
-                </div>
-
-                <div class="header-icons" id="headerIcons">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
-            </div>
-        </div>
-
-        <nav class="main-nav">
-            <div class="container">
-                <ul class="nav-menu">
-                    <li><a href="/bestseller.html">베스트셀러</a></li>
-                    <li><a href="/recommend.html">AI 추천</a></li>
-                    <li><a href="/compare.html">도서 비교</a></li>
-                    <li><a href="/discuss.html">AI 책토론</a></li>
-                    <li><a href="/sns.html">문장 SNS</a></li>
-                    <li><a href="/event.html">이벤트</a></li>
-                </ul>
-            </div>
-        </nav>
     </header>
 
     <!-- 메인 컨텐츠 -->

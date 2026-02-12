@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>도서 비교 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/compare.css">
     <link rel="stylesheet" href="/src/styles/header.css">
@@ -11,65 +13,84 @@
 </head>
 <body>
     <!-- 상단 헤더 -->
-    <header class="main-header">
-        <div class="top-bar">
-            <div class="container">
-                <div class="top-menu" id="topMenu">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
         </div>
-
-        <div class="header-main">
-            <div class="container">
-                <h1 class="logo">
-                    <a href="/home.html">ChaekMate</a>
-                </h1>
-
-                <div class="search-area">
-                    <input type="text" class="search-input" placeholder="검색어를 입력하세요" id="searchInput">
-                    <button class="search-btn">🔍</button>
-                </div>
-
-                <div class="header-icons" id="headerIcons">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
-            </div>
-        </div>
-
-        <!-- 🔥 네비게이션 바 -->
-        <nav class="main-nav">
-            <div class="container">
-                <ul class="nav-menu">
-                    <li><a href="/bestseller.html">베스트셀러</a></li>
-                    <li><a href="/new-books.html">신간</a></li>
-                    <li><a href="/recommend.html">추천</a></li>
-                    <li><a href="/compare.html" class="active">도서 비교</a></li>
-                    <li><a href="/discuss.html">AI 책토론</a></li>
-                    <li><a href="/event.html">이벤트</a></li>
-                </ul>
-            </div>
-        </nav>
     </header>
-
+    
     <!-- 메인 컨텐츠 -->
     <main class="main">
         <div class="container">
             <!-- 페이지 헤더 -->
             <div class="page-header">
                 <h1 class="page-title">도서 비교</h1>
-                <p class="page-description">여러 도서를 한눈에 비교해보세요</p>
+                <p class="page-description">최대 3권의 도서를 선택하여 비교해보세요</p>
+            </div>
+
+            <!-- 도서 선택 영역 -->
+            <div class="book-selection-area" id="bookSelectionArea">
+                <div class="selection-slot empty" data-slot="1" id="slot1">
+                    <div class="slot-content">
+                        <i class="fa-solid fa-plus"></i>
+                        <p class="slot-title">첫 번째 도서</p>
+                        <p class="slot-desc">클릭하여 선택</p>
+                    </div>
+                    <button class="btn-remove-book" style="display: none;">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="selection-slot empty" data-slot="2" id="slot2">
+                    <div class="slot-content">
+                        <i class="fa-solid fa-plus"></i>
+                        <p class="slot-title">두 번째 도서</p>
+                        <p class="slot-desc">클릭하여 선택</p>
+                    </div>
+                    <button class="btn-remove-book" style="display: none;">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="selection-slot empty" data-slot="3" id="slot3">
+                    <div class="slot-content">
+                        <i class="fa-solid fa-plus"></i>
+                        <p class="slot-title">세 번째 도서</p>
+                        <p class="slot-desc">클릭하여 선택</p>
+                    </div>
+                    <button class="btn-remove-book" style="display: none;">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 비교 버튼 -->
+            <div class="compare-action">
+                <button class="btn-compare" id="btnCompare" disabled>
+                    <i class="fa-solid fa-code-compare"></i>
+                    도서 비교하기
+                </button>
+                <p class="compare-hint">최소 2권의 도서를 선택해주세요</p>
             </div>
 
             <!-- 로딩 상태 -->
-            <div class="loading-state" id="loadingState">
+            <div class="loading-state" id="loadingState" style="display: none;">
                 <p>도서 정보를 불러오는 중...</p>
-            </div>
-
-            <!-- 에러 상태 -->
-            <div class="error-state" id="errorState" style="display: none;">
-                <p>도서 정보를 불러오는데 실패했습니다.</p>
-                <button class="retry-btn" onclick="window.location.reload()">다시 시도</button>
             </div>
 
             <!-- 비교 테이블 -->

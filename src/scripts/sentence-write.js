@@ -1,6 +1,20 @@
 console.log('✍️ ChaekMate Sentence Write 로드 완료!');
 let selectedBook = null;
 const hashtags = [];
+// ==================== 날짜 표시 ====================
+function initDate() {
+    const dateDisplay = document.getElementById('currentDate');
+    if (dateDisplay) {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = today.getMonth() + 1;
+        const day = today.getDate();
+        const monthStr = month < 10 ? '0' + month : month.toString();
+        const dayStr = day < 10 ? '0' + day : day.toString();
+        const formatted = `${year}.${monthStr}.${dayStr}`;
+        dateDisplay.textContent = formatted;
+    }
+}
 // ==================== 검색 기능 ====================
 function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
@@ -21,7 +35,7 @@ function initSearch() {
 function initBookSearch() {
     const searchBtn = document.querySelector('.btn-search-book');
     const bookSearchInput = document.getElementById('bookSearch');
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', () => {
+    const handleBookSearch = () => {
         const keyword = bookSearchInput === null || bookSearchInput === void 0 ? void 0 : bookSearchInput.value.trim();
         if (keyword) {
             console.log('도서 검색:', keyword);
@@ -34,6 +48,13 @@ function initBookSearch() {
                 publisher: '창비'
             });
         }
+    };
+    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleBookSearch);
+    bookSearchInput === null || bookSearchInput === void 0 ? void 0 : bookSearchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleBookSearch();
+        }
     });
     console.log('✅ 도서 검색 초기화 완료');
 }
@@ -43,27 +64,50 @@ function selectBook(book) {
     const selectedBookEl = document.getElementById('selectedBook');
     const bookTitle = document.getElementById('selectedBookTitle');
     const bookAuthor = document.getElementById('selectedBookAuthor');
-    if (selectedBookEl && bookTitle && bookAuthor) {
-        selectedBookEl.style.display = 'flex';
+    const bookPlaceholder = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-placeholder');
+    const bookInfoDisplay = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-info-display');
+    if (selectedBookEl && bookTitle && bookAuthor && bookPlaceholder && bookInfoDisplay) {
+        bookPlaceholder.style.display = 'none';
+        bookInfoDisplay.style.display = 'flex';
         bookTitle.textContent = book.title;
         bookAuthor.textContent = `${book.author} · ${book.publisher}`;
     }
-    updatePreview();
     console.log('도서 선택:', book);
 }
 // ==================== 도서 선택 제거 ====================
 function initRemoveBook() {
-    const removeBtn = document.querySelector('.btn-remove');
+    const removeBtn = document.querySelector('.btn-remove-book');
     removeBtn === null || removeBtn === void 0 ? void 0 : removeBtn.addEventListener('click', () => {
         selectedBook = null;
         const selectedBookEl = document.getElementById('selectedBook');
-        if (selectedBookEl) {
-            selectedBookEl.style.display = 'none';
+        const bookPlaceholder = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-placeholder');
+        const bookInfoDisplay = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-info-display');
+        if (bookPlaceholder && bookInfoDisplay) {
+            bookPlaceholder.style.display = 'flex';
+            bookInfoDisplay.style.display = 'none';
         }
-        updatePreview();
         console.log('도서 선택 제거');
     });
     console.log('✅ 도서 제거 초기화 완료');
+}
+// ==================== 정렬 버튼 ====================
+function initAlignmentControls() {
+    const alignBtns = document.querySelectorAll('.align-btn');
+    const sentenceEditor = document.querySelector('.sentence-editor');
+    alignBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const alignment = btn.getAttribute('data-align');
+            // 활성 상태 변경
+            alignBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            // 텍스트 정렬 변경
+            if (sentenceEditor && alignment) {
+                sentenceEditor.style.textAlign = alignment;
+            }
+            console.log('정렬 변경:', alignment);
+        });
+    });
+    console.log('✅ 정렬 컨트롤 초기화 완료');
 }
 // ==================== 문장 입력 ====================
 function initSentenceInput() {
@@ -74,7 +118,6 @@ function initSentenceInput() {
         if (sentenceCount) {
             sentenceCount.textContent = length.toString();
         }
-        updatePreview();
     });
     console.log('✅ 문장 입력 초기화 완료');
 }
@@ -125,7 +168,7 @@ function addHashtag(tag) {
         tag = '#' + tag;
     }
     // 이미 있거나 비어있으면 무시
-    if (!tag || tag === '#' || hashtags.includes(tag)) {
+    if (!tag || tag === '#' || hashtags.indexOf(tag) !== -1) {
         return;
     }
     // 최대 5개 제한
@@ -135,7 +178,6 @@ function addHashtag(tag) {
     }
     hashtags.push(tag);
     renderHashtags();
-    updatePreview();
     console.log('해시태그 추가:', tag);
 }
 function removeHashtag(tag) {
@@ -143,7 +185,6 @@ function removeHashtag(tag) {
     if (index > -1) {
         hashtags.splice(index, 1);
         renderHashtags();
-        updatePreview();
     }
     console.log('해시태그 제거:', tag);
 }
@@ -159,37 +200,6 @@ function renderHashtags() {
 }
 // window에 함수 노출 (HTML onclick에서 사용)
 window.removeHashtag = removeHashtag;
-// ==================== 미리보기 업데이트 ====================
-function updatePreview() {
-    const sentenceInput = document.getElementById('sentenceText');
-    const previewSentence = document.getElementById('previewSentence');
-    const previewBook = document.getElementById('previewBook');
-    const previewBookTitle = document.getElementById('previewBookTitle');
-    const previewBookAuthor = document.getElementById('previewBookAuthor');
-    const previewTags = document.getElementById('previewTags');
-    // 문장
-    if (previewSentence) {
-        const text = (sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.value.trim()) || '문장을 입력하면 여기에 미리보기가 표시됩니다';
-        previewSentence.textContent = text;
-    }
-    // 책
-    if (previewBook) {
-        if (selectedBook) {
-            previewBook.style.display = 'flex';
-            if (previewBookTitle)
-                previewBookTitle.textContent = selectedBook.title;
-            if (previewBookAuthor)
-                previewBookAuthor.textContent = `${selectedBook.author} · ${selectedBook.publisher}`;
-        }
-        else {
-            previewBook.style.display = 'none';
-        }
-    }
-    // 해시태그
-    if (previewTags) {
-        previewTags.innerHTML = hashtags.map(tag => `<span class="tag">${tag}</span>`).join('');
-    }
-}
 // ==================== 폼 제출 ====================
 function initFormSubmit() {
     const form = document.getElementById('sentenceForm');
@@ -244,9 +254,11 @@ function initCancelButton() {
 // ==================== 메인 초기화 ====================
 function initSentenceWrite() {
     console.log('🎬 ChaekMate Sentence Write 초기화 시작...');
+    initDate();
     initSearch();
     initBookSearch();
     initRemoveBook();
+    initAlignmentControls();
     initSentenceInput();
     initThoughtsInput();
     initHashtags();
