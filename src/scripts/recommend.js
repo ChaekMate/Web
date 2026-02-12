@@ -145,7 +145,7 @@ function initCuratorBooks() {
 function loadAgeBooks(age) {
     return __awaiter(this, void 0, void 0, function* () {
         try {
-            const response = yield fetch(`${API_BASE_URL}/books/by-age?age=${age}&limit=4`);
+            const response = yield fetch(`${API_BASE_URL}/books/by-age?age=${age}&limit=5`); // 4 → 5로 변경
             if (!response.ok) {
                 throw new Error('Failed to fetch age books');
             }
@@ -177,7 +177,6 @@ function renderAgeBooks(books, age) {
             <div class="book-info">
                 <h3>${book.title}</h3>
                 <p class="book-author">${book.author}</p>
-                <p class="book-price"><span class="price">${book.price.toLocaleString()}원</span></p>
             </div>
         </div>
     `).join('');
@@ -216,7 +215,7 @@ function initAgeTabs() {
 function loadTrendingBooks() {
     return __awaiter(this, void 0, void 0, function* () {
         try {
-            const response = yield fetch(`${API_BASE_URL}/books/popular?limit=5`);
+            const response = yield fetch(`${API_BASE_URL}/books/popular?limit=10`); // 5 → 10으로 변경
             if (!response.ok) {
                 throw new Error('Failed to fetch trending books');
             }
@@ -233,39 +232,76 @@ function loadTrendingBooks() {
 }
 // ==================== 실시간 인기 도서 렌더링 ====================
 function renderTrendingBooks(books) {
-    const trendingBooks = document.querySelector('.trending-books');
-    if (!trendingBooks)
+    const trendingBooksLeft = document.querySelector('.trending-books-left');
+    const trendingBooksRight = document.querySelector('.trending-books-right');
+    if (!trendingBooksLeft || !trendingBooksRight)
         return;
-    trendingBooks.innerHTML = books.map(book => {
+    // 1-5위
+    trendingBooksLeft.innerHTML = books.slice(0, 5).map(book => {
         let badgeHTML = '';
         const change = book.ranking_change;
         if (change === null || change === undefined) {
-            badgeHTML = '<div class="trending-badge new">NEW</div>';
+            badgeHTML = '-';
         }
         else if (change > 0) {
-            badgeHTML = `<div class="trending-badge up">↑ ${change}</div>`;
+            badgeHTML = `↑ ${change}`;
         }
         else if (change < 0) {
-            badgeHTML = `<div class="trending-badge down">↓ ${Math.abs(change)}</div>`;
+            badgeHTML = `↓ ${Math.abs(change)}`;
         }
         else {
-            badgeHTML = '<div class="trending-badge">-</div>';
+            badgeHTML = '-';
         }
         return `
             <div class="trending-item" data-book-id="${book.id}">
-                <div class="trending-rank">${book.ranking}</div>
-                <div class="trending-cover">
-                    <img src="${book.cover_image || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'80\' height=\'112\'%3E%3Crect fill=\'%23ddd\' width=\'80\' height=\'112\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'12\'%3E책 표지%3C/text%3E%3C/svg%3E'}" alt="${book.title}">
+                <div>
+                    <div class="trending-rank">${book.ranking}</div>
+                    <div class="trending-info">
+                        <h4>${book.title}</h4>
+                        <p>${book.author} · ${book.publisher}</p>
+                        <div class="trending-badge up">${badgeHTML}</div>
+                    </div>
                 </div>
-                <div class="trending-info">
-                    <h4>${book.title}</h4>
-                    <p>${book.author} · ${book.publisher}</p>
-                    ${badgeHTML}
+                <div>
+                    <div class="trending-price">${book.price.toLocaleString()}원</div>
                 </div>
-                <div class="trending-price">${book.price.toLocaleString()}원</div>
             </div>
         `;
     }).join('');
+    // 6-10위 (있다면)
+    if (books.length > 5) {
+        trendingBooksRight.innerHTML = books.slice(5, 10).map(book => {
+            let badgeHTML = '';
+            const change = book.ranking_change;
+            if (change === null || change === undefined) {
+                badgeHTML = '-';
+            }
+            else if (change > 0) {
+                badgeHTML = `↑ ${change}`;
+            }
+            else if (change < 0) {
+                badgeHTML = `↓ ${Math.abs(change)}`;
+            }
+            else {
+                badgeHTML = '-';
+            }
+            return `
+                <div class="trending-item" data-book-id="${book.id}">
+                    <div>
+                        <div class="trending-rank">${book.ranking}</div>
+                        <div class="trending-info">
+                            <h4>${book.title}</h4>
+                            <p>${book.author} · ${book.publisher}</p>
+                            <div class="trending-badge up">${badgeHTML}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="trending-price">${book.price.toLocaleString()}원</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
     // 클릭 이벤트 재등록
     initTrendingBooks();
 }

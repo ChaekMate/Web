@@ -53,6 +53,186 @@ button {
     color: #666;
 }
 
+/* ==================== 도서 선택 영역 ==================== */
+.book-selection-area {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+.selection-slot {
+    position: relative;
+    aspect-ratio: 3/4;
+    border: 3px dashed #ccc;
+    background-color: #fafafa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.selection-slot.empty:hover {
+    border-color: #000;
+    background-color: #f0f0f0;
+    transform: translateY(-4px);
+}
+
+.selection-slot.filled {
+    border: 3px solid #000;
+    background-color: #fff;
+    cursor: default;
+}
+
+.selection-slot.filled:hover {
+    transform: none;
+}
+
+.slot-content {
+    text-align: center;
+    padding: 20px;
+}
+
+.selection-slot.empty .slot-content i {
+    font-size: 48px;
+    color: #ccc;
+    margin-bottom: 16px;
+    display: block;
+    transition: all 0.3s;
+}
+
+.selection-slot.empty:hover .slot-content i {
+    color: #000;
+    transform: scale(1.1);
+}
+
+.slot-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.slot-desc {
+    font-size: 13px;
+    color: #999;
+}
+
+/* 선택된 도서 표시 */
+.selection-slot.filled .slot-content {
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.selected-book-cover {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.selected-book-cover img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.selected-book-info {
+    text-align: center;
+}
+
+.selected-book-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.selected-book-author {
+    font-size: 12px;
+    color: #666;
+}
+
+/* 삭제 버튼 */
+.btn-remove-book {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    background-color: #000;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 10;
+}
+
+.btn-remove-book:hover {
+    background-color: #e74c3c;
+    transform: scale(1.1);
+}
+
+/* ==================== 비교 버튼 영역 ==================== */
+.compare-action {
+    text-align: center;
+    margin-bottom: 60px;
+}
+
+.btn-compare {
+    padding: 16px 48px;
+    background-color: #000;
+    color: #fff;
+    border: 3px solid #000;
+    font-weight: 900;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.btn-compare:not(:disabled):hover {
+    background-color: #fff;
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 8px 8px 0 #000;
+}
+
+.btn-compare:disabled {
+    background-color: #ccc;
+    border-color: #ccc;
+    color: #999;
+    cursor: not-allowed;
+}
+
+.compare-hint {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #999;
+}
+
+.btn-compare:not(:disabled) ~ .compare-hint {
+    color: #666;
+    font-weight: 600;
+}
+
 /* ==================== 로딩/에러 상태 ==================== */
 .loading-state,
 .error-state {
@@ -291,6 +471,11 @@ button {
 
 /* ==================== 반응형 디자인 ==================== */
 @media (max-width: 1024px) {
+    .book-selection-area {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
     .compare-table {
         grid-template-columns: repeat(2, 1fr);
         gap: 20px;
@@ -298,6 +483,40 @@ button {
 }
 
 @media (max-width: 768px) {
+    .book-selection-area {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .selection-slot {
+        aspect-ratio: 16/9;
+    }
+
+    .selection-slot.filled .slot-content {
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .selected-book-cover {
+        flex: 0 0 120px;
+        margin-bottom: 0;
+    }
+
+    .selected-book-info {
+        flex: 1;
+        text-align: left;
+    }
+
+    .compare-action {
+        margin-bottom: 40px;
+    }
+
+    .btn-compare {
+        width: 100%;
+        justify-content: center;
+    }
+
     .compare-table {
         grid-template-columns: 1fr;
     }
@@ -308,5 +527,24 @@ button {
     
     .price-value {
         font-size: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .selection-slot.empty .slot-content i {
+        font-size: 36px;
+    }
+
+    .slot-title {
+        font-size: 14px;
+    }
+
+    .slot-desc {
+        font-size: 12px;
+    }
+
+    .btn-compare {
+        padding: 14px 32px;
+        font-size: 14px;
     }
 }

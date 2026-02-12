@@ -7,6 +7,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+// login.ts 수정
 console.log('🔐 ChaekMate Login 로드 완료!');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // 로그인 API 호출
@@ -37,6 +38,7 @@ const initLoginForm = () => {
         return;
     }
     loginForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
+        var _a, _b, _c, _d;
         e.preventDefault();
         const emailInput = document.getElementById('email');
         const passwordInput = document.getElementById('password');
@@ -57,6 +59,13 @@ const initLoginForm = () => {
             if (data.refresh_token) {
                 localStorage.setItem('refresh_token', data.refresh_token);
             }
+            // ✅ 헤더바 업데이트를 위한 localStorage 설정 추가
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('userInfo', JSON.stringify({
+                username: ((_a = data.user) === null || _a === void 0 ? void 0 : _a.username) || ((_b = data.email) === null || _b === void 0 ? void 0 : _b.split('@')[0]) + '님' || '사용자님',
+                profileImage: ((_c = data.user) === null || _c === void 0 ? void 0 : _c.profile_image) || 'https://vinsign.app/resources/avatars/avatar-1.png',
+                isPremium: ((_d = data.user) === null || _d === void 0 ? void 0 : _d.is_premium) || false
+            }));
             alert('로그인 성공!');
             // 홈으로 이동
             window.location.href = '/home.html';

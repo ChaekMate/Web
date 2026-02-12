@@ -11,10 +11,10 @@ const createFooterHTML = () => {
           </div>
           <div class="footer-section">
             <h4>서비스</h4>
-            <a href="/recommend.html">AI 도서 추천</a>
+            <a href="/ai-recommend.html">AI 도서 추천</a>
             <a href="/compare.html">도서 비교</a>
             <a href="/discuss.html">AI 책토론</a>
-            <a href="/sns.html">문장 SNS</a>
+            <a href="/sentence-sns.html">문장 SNS</a>
           </div>
           <div class="footer-section">
             <h4>고객 지원</h4>

@@ -1,4 +1,4 @@
-export {};
+export { };
 console.log('📖 ChaekMate Recommend 로드 완료!');
 
 // ==================== API 설정 ====================
@@ -68,23 +68,23 @@ function initSearch(): void {
 async function loadCuratorPicks(): Promise<void> {
     try {
         console.log('🔄 큐레이터 추천 로딩 중...');
-        
+
         const response = await fetch(`${API_BASE_URL}/books/curator-picks?limit=3`);
-        
+
         if (!response.ok) {
             throw new Error('Failed to fetch curator picks');
         }
-        
+
         const result: CuratorPickResponse = await response.json();
-        
+
         console.log('📦 API 응답:', result);
-        
+
         if (result.success && result.data.length > 0) {
             renderCuratorPicks(result.data);
         } else {
             console.warn('⚠️ 큐레이터 추천 데이터 없음');
         }
-        
+
         console.log('✅ 큐레이터 추천 로드 완료:', result.data.length);
     } catch (error) {
         console.error('❌ 큐레이터 추천 로드 실패:', error);
@@ -106,11 +106,11 @@ function renderCuratorPicks(books: BookWithCurator[]): void {
         const curatorSpecialty = book.curator_specialty || '도서 전문';
         const curatorAvatar = book.curator_avatar || '책';
         const curatorComment = book.curator_comment || '이 책을 추천합니다.';
-        
+
         console.log(`✅ ${book.title}`);
         console.log(`   큐레이터: ${curatorName} (${curatorSpecialty})`);
         console.log(`   멘트: ${curatorComment.substring(0, 50)}...`);
-        
+
         return `
             <div class="curator-card">
                 <div class="curator-info">
@@ -141,7 +141,7 @@ function renderCuratorPicks(books: BookWithCurator[]): void {
 
     // 클릭 이벤트 재등록
     initCuratorBooks();
-    
+
     console.log('✨ 큐레이터 카드 렌더링 완료');
 }
 
@@ -151,7 +151,7 @@ function renderCuratorPicksFallback(): void {
     if (!curatorPicks) return;
 
     console.log('⚠️ 폴백 데이터 사용');
-    
+
     curatorPicks.innerHTML = `
         <div style="grid-column: 1/-1; text-align: center; padding: 40px;">
             <p style="color: #666;">큐레이터 추천을 불러오는 중입니다...</p>
@@ -188,7 +188,7 @@ function initCuratorBooks(): void {
         book.addEventListener('click', () => {
             const bookTitle = book.querySelector('h4')?.textContent;
             const bookId = book.getAttribute('data-book-id') || '1';
-            
+
             console.log('큐레이터 추천 도서 클릭:', bookTitle);
             window.location.href = `/book-detail.html?id=${bookId}`;
         });
@@ -200,18 +200,18 @@ function initCuratorBooks(): void {
 // ==================== 연령별 추천 로드 ====================
 async function loadAgeBooks(age: string): Promise<void> {
     try {
-        const response = await fetch(`${API_BASE_URL}/books/by-age?age=${age}&limit=4`);
-        
+        const response = await fetch(`${API_BASE_URL}/books/by-age?age=${age}&limit=5`); // 4 → 5로 변경
+
         if (!response.ok) {
             throw new Error('Failed to fetch age books');
         }
-        
+
         const result: AgeBookResponse = await response.json();
-        
+
         if (result.success && result.data.length > 0) {
             renderAgeBooks(result.data, age);
         }
-        
+
         console.log(`✅ ${age} 연령별 추천 로드 완료:`, result.data.length);
     } catch (error) {
         console.error(`❌ ${age} 연령별 추천 로드 실패:`, error);
@@ -235,7 +235,6 @@ function renderAgeBooks(books: BookAPI[], age: string): void {
             <div class="book-info">
                 <h3>${book.title}</h3>
                 <p class="book-author">${book.author}</p>
-                <p class="book-price"><span class="price">${book.price.toLocaleString()}원</span></p>
             </div>
         </div>
     `).join('');
@@ -262,7 +261,7 @@ function initAgeTabs(): void {
             ageBookGroups.forEach(group => {
                 const groupElement = group as HTMLElement;
                 const groupAge = groupElement.getAttribute('data-age');
-                
+
                 groupElement.style.display = (groupAge === age) ? 'grid' : 'none';
             });
 
@@ -282,18 +281,18 @@ function initAgeTabs(): void {
 // ==================== 실시간 인기 도서 로드 ====================
 async function loadTrendingBooks(): Promise<void> {
     try {
-        const response = await fetch(`${API_BASE_URL}/books/popular?limit=5`);
-        
+        const response = await fetch(`${API_BASE_URL}/books/popular?limit=10`); // 5 → 10으로 변경
+
         if (!response.ok) {
             throw new Error('Failed to fetch trending books');
         }
-        
+
         const result: PopularBookResponse = await response.json();
-        
+
         if (result.success && result.data.length > 0) {
             renderTrendingBooks(result.data);
         }
-        
+
         console.log('✅ 실시간 인기 도서 로드 완료:', result.data.length);
     } catch (error) {
         console.error('❌ 실시간 인기 도서 로드 실패:', error);
@@ -302,38 +301,76 @@ async function loadTrendingBooks(): Promise<void> {
 
 // ==================== 실시간 인기 도서 렌더링 ====================
 function renderTrendingBooks(books: BookAPI[]): void {
-    const trendingBooks = document.querySelector('.trending-books');
-    if (!trendingBooks) return;
+    const trendingBooksLeft = document.querySelector('.trending-books-left');
+    const trendingBooksRight = document.querySelector('.trending-books-right');
 
-    trendingBooks.innerHTML = books.map(book => {
+    if (!trendingBooksLeft || !trendingBooksRight) return;
+
+    // 1-5위
+    trendingBooksLeft.innerHTML = books.slice(0, 5).map(book => {
         let badgeHTML = '';
         const change = book.ranking_change;
-        
+
         if (change === null || change === undefined) {
-            badgeHTML = '<div class="trending-badge new">NEW</div>';
+            badgeHTML = '-';
         } else if (change > 0) {
-            badgeHTML = `<div class="trending-badge up">↑ ${change}</div>`;
+            badgeHTML = `↑ ${change}`;
         } else if (change < 0) {
-            badgeHTML = `<div class="trending-badge down">↓ ${Math.abs(change)}</div>`;
+            badgeHTML = `↓ ${Math.abs(change)}`;
         } else {
-            badgeHTML = '<div class="trending-badge">-</div>';
+            badgeHTML = '-';
         }
-        
+
         return `
             <div class="trending-item" data-book-id="${book.id}">
-                <div class="trending-rank">${book.ranking}</div>
-                <div class="trending-cover">
-                    <img src="${book.cover_image || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'80\' height=\'112\'%3E%3Crect fill=\'%23ddd\' width=\'80\' height=\'112\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'12\'%3E책 표지%3C/text%3E%3C/svg%3E'}" alt="${book.title}">
+                <div>
+                    <div class="trending-rank">${book.ranking}</div>
+                    <div class="trending-info">
+                        <h4>${book.title}</h4>
+                        <p>${book.author} · ${book.publisher}</p>
+                        <div class="trending-badge up">${badgeHTML}</div>
+                    </div>
                 </div>
-                <div class="trending-info">
-                    <h4>${book.title}</h4>
-                    <p>${book.author} · ${book.publisher}</p>
-                    ${badgeHTML}
+                <div>
+                    <div class="trending-price">${book.price.toLocaleString()}원</div>
                 </div>
-                <div class="trending-price">${book.price.toLocaleString()}원</div>
             </div>
         `;
     }).join('');
+
+    // 6-10위 (있다면)
+    if (books.length > 5) {
+        trendingBooksRight.innerHTML = books.slice(5, 10).map(book => {
+            let badgeHTML = '';
+            const change = book.ranking_change;
+
+            if (change === null || change === undefined) {
+                badgeHTML = '-';
+            } else if (change > 0) {
+                badgeHTML = `↑ ${change}`;
+            } else if (change < 0) {
+                badgeHTML = `↓ ${Math.abs(change)}`;
+            } else {
+                badgeHTML = '-';
+            }
+
+            return `
+                <div class="trending-item" data-book-id="${book.id}">
+                    <div>
+                        <div class="trending-rank">${book.ranking}</div>
+                        <div class="trending-info">
+                            <h4>${book.title}</h4>
+                            <p>${book.author} · ${book.publisher}</p>
+                            <div class="trending-badge up">${badgeHTML}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="trending-price">${book.price.toLocaleString()}원</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
 
     // 클릭 이벤트 재등록
     initTrendingBooks();
@@ -362,7 +399,7 @@ function initTrendingBooks(): void {
         item.addEventListener('click', () => {
             const bookTitle = item.querySelector('h4')?.textContent;
             const bookId = item.getAttribute('data-book-id') || '1';
-            
+
             console.log('실시간 인기 도서 클릭:', bookTitle);
             window.location.href = `/book-detail.html?id=${bookId}`;
         });
@@ -415,7 +452,7 @@ function initRecommend(): void {
     initAgeTabs();
     initScrollAnimations();
     initAIBanner();
-    
+
     // API 데이터 로드
     loadCuratorPicks();
     loadAgeBooks('20s'); // 기본 20대 데이터 로드

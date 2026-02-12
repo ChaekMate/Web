@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>문장 SNS - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/sentence-sns.css">
     <link rel="stylesheet" href="/src/styles/header.css">
@@ -11,279 +13,303 @@
 </head>
 <body>
     <!-- 상단 헤더 -->
-    <header class="main-header">
-        <div class="top-bar">
-            <div class="container">
-                <div class="top-menu" id="topMenu">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
         </div>
-
-        <div class="header-main">
-            <div class="container">
-                <h1 class="logo">
-                    <a href="/home.html">ChaekMate</a>
-                </h1>
-
-                <div class="search-area">
-                    <input type="text" class="search-input" placeholder="문장, 책, 작가 검색" id="searchInput">
-                    <button class="search-btn" id="searchBtn">🔍</button>
-                </div>
-
-                <div class="header-icons" id="headerIcons">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
-            </div>
-        </div>
-
-        <!-- 🔥 네비게이션 바 -->
-        <nav class="main-nav">
-            <div class="container">
-                <ul class="nav-menu">
-                    <li><a href="/bestseller.html">베스트셀러</a></li>
-                    <li><a href="/new-books.html">신간</a></li>
-                    <li><a href="/recommend.html">추천</a></li>
-                    <li><a href="/compare.html">도서 비교</a></li>
-                    <li><a href="/discuss.html">AI 책토론</a></li>
-                    <li><a href="/event.html">이벤트</a></li>
-                </ul>
-            </div>
-        </nav>
     </header>
 
-    <!-- 메인 컨텐츠 -->
-    <main class="main">
-        <div class="container">
-            <!-- 페이지 헤더 -->
-            <div class="page-header">
-                <h1 class="page-title">📖 문장 SNS</h1>
-                <p class="page-desc">책 속 울림을 나누는 공간</p>
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                Reading is<br>Not Dead.
+            </h1>
+            <p class="hero-desc">
+                MZ 세대를 위한 문장 큐레이션 플랫폼.<br>
+                당신의 영감을 깨우는 단 하나의 문장을 발견하세요.
+            </p>
+        </div>
+        <div class="hero-feature">
+            <div class="feature-content">
+                <span class="feature-badge">Weekly Best</span>
+                <p class="feature-quote">"우리는 모두 타인의 고통에 중독되어 있다."</p>
+                <p class="feature-source">— 수전 손택, 타인의 고통</p>
             </div>
-
-            <!-- 상단 액션 바 -->
-            <div class="action-bar">
-                <a href="/sentence-write.html" class="btn-write-sentence">
-                    <span class="icon">✍️</span>
-                    새 문장 공유하기
-                </a>
-                <div class="filter-tabs">
-                    <button class="filter-tab active" data-filter="latest">최신순</button>
-                    <button class="filter-tab" data-filter="popular">인기순</button>
-                    <button class="filter-tab" data-filter="following">팔로잉</button>
+            <div class="feature-stats">
+                <div class="user-avatars">
+                    <img src="https://vinsign.app/resources/avatars/avatar-5.png" alt="user">
+                    <img src="https://vinsign.app/resources/avatars/avatar-6.png" alt="user">
+                    <img src="https://vinsign.app/resources/avatars/avatar-7.png" alt="user">
                 </div>
-            </div>
-
-            <div class="sns-layout">
-                <!-- 메인 피드 -->
-                <div class="feed-section">
-                    <!-- 문장 카드 1 -->
-                    <article class="sentence-card" data-sentence-id="1">
-                        <div class="card-header">
-                            <div class="user-info">
-                                <div class="user-avatar">K</div>
-                                <div class="user-details">
-                                    <span class="username">@bookworm</span>
-                                    <span class="post-time">2시간 전</span>
-                                </div>
-                            </div>
-                            <button class="btn-more">⋯</button>
-                        </div>
-
-                        <div class="card-body">
-                            <blockquote class="sentence-text">
-                                "나는 나를 파괴할 권리가 있다"
-                            </blockquote>
-                            <div class="book-reference">
-                                <div class="book-mini-cover">📕</div>
-                                <div class="book-mini-info">
-                                    <h4>채식주의자</h4>
-                                    <p>한강 · 창비</p>
-                                </div>
-                            </div>
-                            <div class="sentence-tags">
-                                <span class="tag">#충격적인</span>
-                                <span class="tag">#인상깊은</span>
-                                <span class="tag">#한강</span>
-                            </div>
-                        </div>
-
-                        <div class="card-footer">
-                            <button class="action-btn like-btn" data-count="45">
-                                <span class="icon">❤️</span>
-                                <span class="count">45</span>
-                            </button>
-                            <button class="action-btn comment-btn" data-count="12">
-                                <span class="icon">💬</span>
-                                <span class="count">12</span>
-                            </button>
-                            <button class="action-btn bookmark-btn" data-count="8">
-                                <span class="icon">🔖</span>
-                                <span class="count">8</span>
-                            </button>
-                            <button class="action-btn share-btn">
-                                <span class="icon">↗️</span>
-                            </button>
-                        </div>
-                    </article>
-
-                    <!-- 문장 카드 2 -->
-                    <article class="sentence-card" data-sentence-id="2">
-                        <div class="card-header">
-                            <div class="user-info">
-                                <div class="user-avatar">L</div>
-                                <div class="user-details">
-                                    <span class="username">@reader_lee</span>
-                                    <span class="post-time">5시간 전</span>
-                                </div>
-                            </div>
-                            <button class="btn-more">⋯</button>
-                        </div>
-
-                        <div class="card-body">
-                            <blockquote class="sentence-text">
-                                "삶은 짧고 예술은 길다. 하지만 기회는 찰나이며, 실험은 위험하고, 판단은 어렵다."
-                            </blockquote>
-                            <div class="book-reference">
-                                <div class="book-mini-cover">📘</div>
-                                <div class="book-mini-info">
-                                    <h4>미드나잇 라이브러리</h4>
-                                    <p>매트 헤이그 · 인플루엔셜</p>
-                                </div>
-                            </div>
-                            <div class="sentence-tags">
-                                <span class="tag">#인생</span>
-                                <span class="tag">#위로</span>
-                            </div>
-                        </div>
-
-                        <div class="card-footer">
-                            <button class="action-btn like-btn" data-count="128">
-                                <span class="icon">❤️</span>
-                                <span class="count">128</span>
-                            </button>
-                            <button class="action-btn comment-btn" data-count="34">
-                                <span class="icon">💬</span>
-                                <span class="count">34</span>
-                            </button>
-                            <button class="action-btn bookmark-btn" data-count="23">
-                                <span class="icon">🔖</span>
-                                <span class="count">23</span>
-                            </button>
-                            <button class="action-btn share-btn">
-                                <span class="icon">↗️</span>
-                            </button>
-                        </div>
-                    </article>
-
-                    <!-- 문장 카드 3 -->
-                    <article class="sentence-card" data-sentence-id="3">
-                        <div class="card-header">
-                            <div class="user-info">
-                                <div class="user-avatar">P</div>
-                                <div class="user-details">
-                                    <span class="username">@poem_lover</span>
-                                    <span class="post-time">1일 전</span>
-                                </div>
-                            </div>
-                            <button class="btn-more">⋯</button>
-                        </div>
-
-                        <div class="card-body">
-                            <blockquote class="sentence-text">
-                                "나는 당신이 행복했으면 좋겠어요. 정말로 그래요. 당신이 우울하게 보여서 슬퍼요."
-                            </blockquote>
-                            <div class="book-reference">
-                                <div class="book-mini-cover">📗</div>
-                                <div class="book-mini-info">
-                                    <h4>달러구트 꿈 백화점</h4>
-                                    <p>이미예 · 팩토리나인</p>
-                                </div>
-                            </div>
-                            <div class="sentence-tags">
-                                <span class="tag">#따뜻한</span>
-                                <span class="tag">#힐링</span>
-                                <span class="tag">#위로</span>
-                            </div>
-                        </div>
-
-                        <div class="card-footer">
-                            <button class="action-btn like-btn" data-count="89">
-                                <span class="icon">❤️</span>
-                                <span class="count">89</span>
-                            </button>
-                            <button class="action-btn comment-btn" data-count="21">
-                                <span class="icon">💬</span>
-                                <span class="count">21</span>
-                            </button>
-                            <button class="action-btn bookmark-btn" data-count="15">
-                                <span class="icon">🔖</span>
-                                <span class="count">15</span>
-                            </button>
-                            <button class="action-btn share-btn">
-                                <span class="icon">↗️</span>
-                            </button>
-                        </div>
-                    </article>
-
-                    <!-- 더보기 버튼 -->
-                    <button class="btn-load-more" id="loadMoreBtn">
-                        더 많은 문장 보기
-                    </button>
-                </div>
-
-                <!-- 사이드바 -->
-                <aside class="sidebar">
-                    <!-- 트렌딩 해시태그 -->
-                    <div class="sidebar-card">
-                        <h3 class="sidebar-title">🔥 인기 해시태그</h3>
-                        <div class="trending-tags">
-                            <a href="#" class="trending-tag">#위로 <span>1.2K</span></a>
-                            <a href="#" class="trending-tag">#감동 <span>856</span></a>
-                            <a href="#" class="trending-tag">#인생 <span>743</span></a>
-                            <a href="#" class="trending-tag">#사랑 <span>632</span></a>
-                            <a href="#" class="trending-tag">#힐링 <span>521</span></a>
-                            <a href="#" class="trending-tag">#동기부여 <span>489</span></a>
-                        </div>
-                    </div>
-
-                    <!-- 추천 사용자 -->
-                    <div class="sidebar-card">
-                        <h3 class="sidebar-title">✨ 추천 사용자</h3>
-                        <div class="recommend-users">
-                            <div class="user-item">
-                                <div class="user-avatar-small">B</div>
-                                <div class="user-name">@bookaholic</div>
-                                <button class="btn-follow">팔로우</button>
-                            </div>
-                            <div class="user-item">
-                                <div class="user-avatar-small">N</div>
-                                <div class="user-name">@novel_fan</div>
-                                <button class="btn-follow">팔로우</button>
-                            </div>
-                            <div class="user-item">
-                                <div class="user-avatar-small">E</div>
-                                <div class="user-name">@essay_reader</div>
-                                <button class="btn-follow">팔로우</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 이달의 베스트 문장 -->
-                    <div class="sidebar-card">
-                        <h3 class="sidebar-title">👑 이달의 베스트</h3>
-                        <div class="best-sentence">
-                            <p>"행복은 인생의 의미이자 목적이고, 인간 존재의 전부이자 목표이다"</p>
-                            <small>- 아리스토텔레스</small>
-                        </div>
-                    </div>
-                </aside>
+                <span class="stats-text">1,240명이 이 문장을 수집했습니다</span>
             </div>
         </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-grid-container">
+        <!-- Sidebar -->
+        <aside class="sidebar-filter">
+            <div class="filter-section">
+                <h3 class="filter-title">Categories</h3>
+                <ul class="filter-list">
+                    <li class="filter-item active">
+                        <button class="filter-tab active" data-filter="latest">
+                            <span>최신순</span>
+                        </button>
+                    </li>
+                    <li class="filter-item">
+                        <button class="filter-tab" data-filter="popular">
+                            <span>인기순</span>
+                        </button>
+                    </li>
+                    <li class="filter-item">
+                        <button class="filter-tab" data-filter="following">
+                            <span>저장순</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="trending-section">
+                <h3 class="filter-title">Trending Tags</h3>
+                <div class="trending-tags">
+                    <span class="tag">#위로</span>
+                    <span class="tag">#감동</span>
+                    <span class="tag">#인생</span>
+                    <span class="tag">#사랑</span>
+                    <span class="tag">#힐링</span>
+                    <span class="tag">#동기부여</span>
+                    <span class="tag">#성장</span>
+                    <span class="tag">#본질</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Feed Grid -->
+        <section class="feed-grid">
+            <!-- 문장 카드 1 -->
+            <article class="sentence-card" data-sentence-id="1">
+                <div class="card-meta">
+                    <span class="card-date">2시간 전</span>
+                    <button class="btn-bookmark">
+                        <i class="fa-regular fa-bookmark"></i>
+                    </button>
+                </div>
+                
+                <blockquote class="card-quote">
+                    "나는 나를 파괴할 권리가 있다"
+                </blockquote>
+                
+                <div class="card-book">
+                    <div class="book-cover">
+                        <span class="book-emoji">📕</span>
+                    </div>
+                    <div class="book-info">
+                        <p class="book-title">채식주의자</p>
+                        <p class="book-author">한강</p>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <div class="author-info">
+                        <img src="https://vinsign.app/resources/avatars/avatar-1.png" alt="user" class="author-avatar">
+                        <span class="author-name">@bookworm</span>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-btn like-btn" data-count="45">
+                            <i class="fa-regular fa-heart"></i>
+                            <span>45</span>
+                        </button>
+                        <button class="action-btn comment-btn" data-count="12">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>12</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 문장 카드 2 -->
+            <article class="sentence-card" data-sentence-id="2">
+                <div class="card-meta">
+                    <span class="card-date">5시간 전</span>
+                    <button class="btn-bookmark">
+                        <i class="fa-regular fa-bookmark"></i>
+                    </button>
+                </div>
+                
+                <blockquote class="card-quote">
+                    "모든 위대한 것들은 위험한 곳에서 시작된다."
+                </blockquote>
+                
+                <div class="card-book">
+                    <div class="book-cover">
+                        <span class="book-emoji">📘</span>
+                    </div>
+                    <div class="book-info">
+                        <p class="book-title">차라투스트라는 이렇게 말했다</p>
+                        <p class="book-author">프리드리히 니체</p>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <div class="author-info">
+                        <img src="https://vinsign.app/resources/avatars/avatar-2.png" alt="user" class="author-avatar">
+                        <span class="author-name">@philosophy_king</span>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-btn like-btn" data-count="342">
+                            <i class="fa-regular fa-heart"></i>
+                            <span>342</span>
+                        </button>
+                        <button class="action-btn comment-btn" data-count="45">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>45</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 문장 카드 3 (이미지 중심) -->
+            <article class="sentence-card card-image" data-sentence-id="3">
+                <div class="card-image-container">
+                    <img src="https://gmcnqdpighpxhzpesqwf.supabase.co/storage/v1/object/public/generated-images/image-f8e5f80e-f2e6-4bd2-ad2f-80fdd9b537d7.jpg" 
+                         alt="Aesthetic" class="featured-image">
+                </div>
+                <div class="card-content">
+                    <blockquote class="card-quote short">
+                        "단순함은 궁극의 정교함이다."
+                    </blockquote>
+                    <div class="card-footer compact">
+                        <div class="author-info">
+                            <img src="https://vinsign.app/resources/avatars/avatar-3.png" alt="user" class="author-avatar">
+                            <span class="author-name">@minimal_life</span>
+                        </div>
+                        <span class="card-date">1일 전</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 문장 카드 4 -->
+            <article class="sentence-card" data-sentence-id="4">
+                <div class="card-meta">
+                    <span class="card-date">1일 전</span>
+                    <button class="btn-bookmark">
+                        <i class="fa-regular fa-bookmark"></i>
+                    </button>
+                </div>
+                
+                <blockquote class="card-quote">
+                    "진정한 발견은 새로운 땅을 찾는 것이 아니라 새로운 눈으로 보는 것이다."
+                </blockquote>
+                
+                <div class="card-book">
+                    <div class="book-cover">
+                        <span class="book-emoji">📗</span>
+                    </div>
+                    <div class="book-info">
+                        <p class="book-title">잃어버린 시간을 찾아서</p>
+                        <p class="book-author">마르셀 프루스트</p>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <div class="author-info">
+                        <img src="https://vinsign.app/resources/avatars/avatar-4.png" alt="user" class="author-avatar">
+                        <span class="author-name">@time_traveler</span>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-btn like-btn" data-count="89">
+                            <i class="fa-regular fa-heart"></i>
+                            <span>89</span>
+                        </button>
+                        <button class="action-btn comment-btn" data-count="5">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>5</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- AI 프로모션 카드 -->
+            <article class="sentence-card card-promo">
+                <div class="promo-content">
+                    <span class="promo-badge">AI / PROMOTION</span>
+                    <h2 class="promo-title">AI가 분석한<br>이번 달 당신의 문장</h2>
+                    <p class="promo-desc">당신의 독서 패턴을 분석하여 가장 어울리는 문장 10개를 추천해 드립니다.</p>
+                </div>
+                <button class="promo-btn">
+                    나의 문장 확인하기
+                </button>
+            </article>
+
+            <!-- 문장 카드 5 -->
+            <article class="sentence-card" data-sentence-id="5">
+                <div class="card-meta">
+                    <span class="card-date">2일 전</span>
+                    <button class="btn-bookmark">
+                        <i class="fa-regular fa-bookmark"></i>
+                    </button>
+                </div>
+                
+                <blockquote class="card-quote">
+                    "지옥은 바로 타인들이다."
+                </blockquote>
+                
+                <div class="card-book">
+                    <div class="book-cover">
+                        <span class="book-emoji">📙</span>
+                    </div>
+                    <div class="book-info">
+                        <p class="book-title">닫힌 방</p>
+                        <p class="book-author">장폴 사르트르</p>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <div class="author-info">
+                        <img src="https://vinsign.app/resources/avatars/avatar-5.png" alt="user" class="author-avatar">
+                        <span class="author-name">@existential_bot</span>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-btn like-btn active" data-count="1200">
+                            <i class="fa-solid fa-heart"></i>
+                            <span>1.2K</span>
+                        </button>
+                        <button class="action-btn comment-btn" data-count="230">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>230</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+        </section>
     </main>
 
+    <!-- Floating Action Button -->
+    <button class="fab" id="fabBtn" aria-label="새 문장 작성">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- Scripts -->
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
-    <script type="module" src="/src/scripts/sentence-sns.ts"></script>
+    <script type="module" src="/src/scripts/sentence-sns.js"></script>
 </body>
 </html>

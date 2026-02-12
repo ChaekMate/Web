@@ -245,6 +245,19 @@ function initLoadMore(): void {
     console.log('✅ 더보기 버튼 초기화 완료');
 }
 
+// ==================== FAB 버튼 (새 문장 작성) ====================
+function initFAB(): void {
+    const fabBtn = document.getElementById('fabBtn');
+
+    fabBtn?.addEventListener('click', () => {
+        console.log('FAB 버튼 클릭: 문장 작성 페이지로 이동');
+        window.location.href = '/sentence-write.html';
+    });
+
+    console.log('✅ FAB 버튼 초기화 완료');
+}
+
+
 // ==================== 메인 초기화 ====================
 function initSentenceSNS(): void {
     console.log('🎬 ChaekMate Sentence SNS 초기화 시작...');
@@ -260,6 +273,7 @@ function initSentenceSNS(): void {
     initHashtags();
     initFollowButtons();
     initLoadMore();
+    initFAB();
 
     console.log('✨ ChaekMate Sentence SNS 초기화 완료!');
 }

@@ -387,7 +387,6 @@ function renderRecommendedBooks(books) {
             <div class="book-info">
                 <h3>${book.title}</h3>
                 <p>${book.author}</p>
-                <p class="price">${book.price.toLocaleString()}원</p>
             </div>
         </div>
     `).join('');

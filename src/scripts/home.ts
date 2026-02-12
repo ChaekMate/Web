@@ -17,6 +17,11 @@ interface ApiResponse {
   data: Book[];
 }
 
+// 베스트셀러 페이지네이션 상태
+let bestsellersData: Book[] = [];
+let currentBestsellerPage = 0;
+const BOOKS_PER_PAGE = 4;
+
 const fetchBooks = async (endpoint: string): Promise<Book[]> => {
   try {
     const response = await fetch(API_BASE_URL + endpoint);
@@ -28,7 +33,7 @@ const fetchBooks = async (endpoint: string): Promise<Book[]> => {
   }
 };
 
-// 베스트셀러용 렌더링
+// V-BOOKS 스타일 베스트셀러 렌더링
 const renderBestsellers = (books: Book[], containerSelector: string): void => {
   const container = document.querySelector(containerSelector);
   if (!container) {
@@ -36,27 +41,76 @@ const renderBestsellers = (books: Book[], containerSelector: string): void => {
     return;
   }
 
-  const html = books.map((book, index) => `
-    <div class="book-item" onclick="location.href='/book-detail.html?id=${book.id}'" style="cursor: pointer;">
-      <div class="book-rank">${index + 1}</div>
-      <div class="book-cover">
-        <img src="${book.cover_image}" alt="${book.title}">
-      </div>
-      <div class="book-info">
-        <h3 class="book-title">${book.title}</h3>
+  const html = books.map((book, index) => {
+    const actualRank = currentBestsellerPage * BOOKS_PER_PAGE + index + 1;
+    return `
+      <div class="book-card" onclick="location.href='/book-detail.html?id=${book.id}'">
+        <div class="book-cover-wrapper">
+          <div class="book-rank">${actualRank < 10 ? '0' + actualRank : actualRank}</div>
+          <img src="${book.cover_image}" alt="${book.title}" class="book-cover">
+          <button class="book-add-btn">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+        <h4 class="book-title">${book.title}</h4>
         <p class="book-author">${book.author}</p>
-        <p class="book-price">
-          <span class="price">${book.price.toLocaleString()}원</span>
-        </p>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   container.innerHTML = html;
   console.log('Rendered', books.length, 'bestsellers');
+  
+  // 네비게이션 버튼 상태 업데이트
+  updateNavigationButtons();
 };
 
-// 큐레이터 추천용 렌더링
+// 베스트셀러 페이지 업데이트
+const updateBestsellerPage = (direction: 'prev' | 'next'): void => {
+  const totalPages = Math.ceil(bestsellersData.length / BOOKS_PER_PAGE);
+  
+  if (direction === 'prev' && currentBestsellerPage > 0) {
+    currentBestsellerPage--;
+  } else if (direction === 'next' && currentBestsellerPage < totalPages - 1) {
+    currentBestsellerPage++;
+  }
+  
+  const startIndex = currentBestsellerPage * BOOKS_PER_PAGE;
+  const endIndex = startIndex + BOOKS_PER_PAGE;
+  const booksToShow = bestsellersData.slice(startIndex, endIndex);
+  
+  renderBestsellers(booksToShow, '#book-list');
+};
+
+// 네비게이션 버튼 상태 업데이트
+const updateNavigationButtons = (): void => {
+  const prevBtn = document.querySelector('.nav-btn:first-child') as HTMLButtonElement;
+  const nextBtn = document.querySelector('.nav-btn:last-child') as HTMLButtonElement;
+  const totalPages = Math.ceil(bestsellersData.length / BOOKS_PER_PAGE);
+  
+  if (prevBtn && nextBtn) {
+    prevBtn.disabled = currentBestsellerPage === 0;
+    nextBtn.disabled = currentBestsellerPage >= totalPages - 1;
+    
+    // 버튼 스타일 업데이트
+    prevBtn.style.opacity = currentBestsellerPage === 0 ? '0.3' : '1';
+    nextBtn.style.opacity = currentBestsellerPage >= totalPages - 1 ? '0.3' : '1';
+    prevBtn.style.cursor = currentBestsellerPage === 0 ? 'not-allowed' : 'pointer';
+    nextBtn.style.cursor = currentBestsellerPage >= totalPages - 1 ? 'not-allowed' : 'pointer';
+  }
+};
+
+// 네비게이션 버튼 이벤트 리스너 설정
+const setupNavigationButtons = (): void => {
+  const navButtons = document.querySelectorAll('.nav-btn');
+  
+  if (navButtons.length >= 2) {
+    navButtons[0].addEventListener('click', () => updateBestsellerPage('prev'));
+    navButtons[1].addEventListener('click', () => updateBestsellerPage('next'));
+  }
+};
+
+// V-BOOKS 스타일 큐레이터 추천 렌더링
 const renderCuratorPicks = (books: Book[], containerSelector: string): void => {
   const container = document.querySelector(containerSelector);
   if (!container) {
@@ -65,15 +119,15 @@ const renderCuratorPicks = (books: Book[], containerSelector: string): void => {
   }
 
   const html = books.map(book => `
-    <div class="recommend-card" data-book-id="${book.id}" onclick="location.href='/book-detail.html?id=${book.id}'" style="cursor: pointer;">
-      <div class="book-cover">
-        <img src="${book.cover_image}" alt="${book.title}">
+    <div class="book-card" onclick="location.href='/book-detail.html?id=${book.id}'">
+      <div class="book-cover-wrapper">
+        <img src="${book.cover_image}" alt="${book.title}" class="book-cover">
+        <button class="book-add-btn">
+          <i class="fa-solid fa-plus"></i>
+        </button>
       </div>
-      <div class="recommend-info">
-        <h3>${book.title}</h3>
-        <p class="recommend-author">${book.author}</p>
-        <p class="recommend-price">${book.price.toLocaleString()}원</p>
-      </div>
+      <h4 class="book-title">${book.title}</h4>
+      <p class="book-author">${book.author}</p>
     </div>
   `).join('');
 
@@ -84,23 +138,49 @@ const renderCuratorPicks = (books: Book[], containerSelector: string): void => {
 const loadAllBooks = async (): Promise<void> => {
   console.log('Loading all books...');
 
-  // 베스트셀러 5권, 큐레이터 추천 5권
-  const popular = await fetchBooks('/books/popular?limit=5');
+  // 베스트셀러 20권, 큐레이터 추천 5권
+  const popular = await fetchBooks('/books/popular?limit=20');
   const curatorPicks = await fetchBooks('/books/curator-picks?limit=5');
 
   console.log('Popular:', popular.length);
   console.log('Curator Picks:', curatorPicks.length);
 
-  // 베스트셀러 섹션 업데이트
-  renderBestsellers(popular, '.bestseller-section .book-list');
+  // 베스트셀러 데이터 저장
+  bestsellersData = popular;
+  currentBestsellerPage = 0;
+
+  // 첫 페이지 렌더링 (1-4위)
+  const firstPageBooks = bestsellersData.slice(0, BOOKS_PER_PAGE);
+  renderBestsellers(firstPageBooks, '#book-list');
 
   // 큐레이터 추천 섹션 업데이트
-  renderCuratorPicks(curatorPicks, '.curator-section .recommend-grid');
+  renderCuratorPicks(curatorPicks, '#curator-list');
+  
+  // 네비게이션 버튼 설정
+  setupNavigationButtons();
+};
+
+// 검색 기능
+const handleSearch = (): void => {
+  const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+  if (searchInput && searchInput.value.trim()) {
+    location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
+  }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM READY');
   loadAllBooks();
+
+  // Enter 키로 검색
+  const searchInput = document.getElementById('searchInput');
+  if (searchInput) {
+    searchInput.addEventListener('keypress', (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        handleSearch();
+      }
+    });
+  }
 });
 
 console.log('HOME TS END');

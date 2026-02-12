@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/home.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
 <body>
     <!-- Header -->
@@ -17,7 +19,10 @@
             <nav id="top-nav">
                 <a href="/bestseller.html">베스트</a>
                 <a href="/new-books.html">신간</a>
-                <a href="/recommend.html">AI 큐레이션</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
                 <a href="/event.html">이벤트</a>
             </nav>
         </div>
@@ -26,17 +31,12 @@
                 <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
                 <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
-            <div class="header-actions">
-                <button id="btn-wishlist"><i class="fa-solid fa-heart"></i></button>
-                <button id="btn-user" class="btn-user-icon"><i class="fa-regular fa-user"></i></button>
-            </div>
         </div>
     </header>
 
     <!-- Hero Banner -->
     <section id="hero-banner">
         <div class="hero-text">
-            <span class="hero-badge">2025.01 AI Analysis</span>
             <h2 class="hero-title">
                 당신의 취향은<br>
                 이미 데이터에 있다
@@ -45,7 +45,7 @@
                 ChaekMate의 고도화된 AI 엔진이 수만 권의 텍스트를 분석하여<br>
                 당신이 미처 발견하지 못한 단 하나의 문장을 찾아드립니다.
             </p>
-            <button class="hero-cta" onclick="location.href='/recommend.html'">
+            <button class="hero-cta" onclick="location.href='/ai-recommend.html'">
                 AI 추천 시작하기 <i class="fa-solid fa-arrow-right"></i>
             </button>
         </div>
@@ -55,9 +55,9 @@
                      alt="Books" 
                      class="hero-image">
             </div>
-            <div class="hero-today-pick">
-                <p class="today-pick-label">Today's Pick</p>
-                <p class="today-pick-title">불안의 시대에서<br>평온을 찾는 법</p>
+            <div class="hero-monthly-pick">
+                <p class="monthly-pick-label">This Month's Pick</p>
+                <p class="monthly-pick-title">불안의 시대에서<br>평온을 찾는 법</p>
             </div>
         </div>
     </section>
@@ -77,14 +77,9 @@
                     <li><a href="/book-list.html?category=art">예술/디자인</a></li>
                     <li><a href="/book-list.html?category=essay">에세이</a></li>
                 </ul>
-                <div class="ai-curator-widget">
-                    <p class="widget-label">AI 큐레이터</p>
-                    <div class="curator-avatars">
-                        <img src="https://vinsign.app/resources/avatars/avatar-1.png" alt="User">
-                        <img src="https://vinsign.app/resources/avatars/avatar-5.png" alt="User">
-                        <img src="https://vinsign.app/resources/avatars/avatar-2.png" alt="User">
-                    </div>
-                    <p class="widget-description">지금 1,240명의 사용자가 AI 추천을 받고 있습니다.</p>
+                <div class="advertisement-widget">
+                    <p class="widget-label">광고 배너</p>
+                    <p class="widget-description">광고 받습니다.</p>
                 </div>
             </div>
         </aside>
@@ -149,51 +144,6 @@
         </section>
     </main>
 
-    <!-- Footer -->
-    <footer id="main-footer">
-        <div class="footer-grid">
-            <div class="footer-brand">
-                <h4 class="footer-logo">ChaekMate</h4>
-                <p class="footer-description">
-                    데이터와 문학의 결합을 통해<br>
-                    새로운 독서 경험을 제안합니다.
-                </p>
-                <div class="footer-social">
-                    <i class="fa-brands fa-instagram"></i>
-                    <i class="fa-brands fa-twitter"></i>
-                    <i class="fa-brands fa-youtube"></i>
-                </div>
-            </div>
-            <div class="footer-column">
-                <h5 class="footer-heading">서비스</h5>
-                <ul class="footer-links">
-                    <li><a href="#">공지사항</a></li>
-                    <li><a href="/terms.html">이용약관</a></li>
-                    <li><a href="/privacy.html">개인정보처리방침</a></li>
-                    <li><a href="#">대량구매안내</a></li>
-                </ul>
-            </div>
-            <div class="footer-column">
-                <h5 class="footer-heading">고객지원</h5>
-                <ul class="footer-links">
-                    <li><a href="#">FAQ</a></li>
-                    <li><a href="/cs.html">1:1 문의</a></li>
-                    <li><a href="#">배송조회</a></li>
-                    <li><a href="#">반품/교환 안내</a></li>
-                </ul>
-            </div>
-            <div class="footer-column">
-                <h5 class="footer-heading">Contact</h5>
-                <p class="footer-contact">서울특별시 강남구 테헤란로 123</p>
-                <p class="footer-contact">1588-1234 (평일 09:00 - 18:00)</p>
-                <p class="footer-contact">help@chaekmate.com</p>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p>© 2025 CHAEKMATE PLATFORM. ALL RIGHTS RESERVED.</p>
-        </div>
-    </footer>
-
     <!-- Quick Menu -->
     <div id="quick-menu">
         <button class="quick-btn quick-support" onclick="location.href='/cs.html'">
@@ -203,7 +153,8 @@
             <i class="fa-solid fa-arrow-up"></i>
         </button>
     </div>
-
+    <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/home.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
 </body>
 </html>

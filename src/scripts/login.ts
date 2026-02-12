@@ -1,3 +1,4 @@
+// login.ts 수정
 console.log('🔐 ChaekMate Login 로드 완료!');
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
@@ -61,6 +62,14 @@ const initLoginForm = (): void => {
       if (data.refresh_token) {
         localStorage.setItem('refresh_token', data.refresh_token);
       }
+
+      // ✅ 헤더바 업데이트를 위한 localStorage 설정 추가
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('userInfo', JSON.stringify({
+        username: data.user?.username || data.email?.split('@')[0] + '님' || '사용자님',
+        profileImage: data.user?.profile_image || 'https://vinsign.app/resources/avatars/avatar-1.png',
+        isPremium: data.user?.is_premium || false
+      }));
 
       alert('로그인 성공!');
 

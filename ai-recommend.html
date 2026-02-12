@@ -1,133 +1,152 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI 도서 추천 - ChaekMate</title>
+
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+        crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+        crossorigin="anonymous">
+
+    <!-- Custom Stylesheets -->
     <link rel="stylesheet" href="/src/styles/ai-recommend.css">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
 
 <body>
-    <!-- 헤더 -->
-    <header class="main-header">
-        <div class="top-bar">
-            <div class="container">
-                <div class="top-menu" id="topMenu">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
         </div>
-
-        <div class="header-main">
-            <div class="container">
-                <h1 class="logo">
-                    <a href="/home.html">ChaekMate</a>
-                </h1>
-                <div class="search-area">
-                    <input type="text" class="search-input" placeholder="검색어를 입력하세요" id="searchInput">
-                    <button class="search-btn" id="searchBtn">🔍</button>
-                </div>
-                <div class="header-icons" id="headerIcons">
-                    <!-- JavaScript로 동적 생성 -->
-                </div>
-            </div>
-        </div>
-        <nav class="main-nav">
-            <div class="container">
-                <ul class="nav-menu">
-                    <li><a href="/bestseller.html">베스트셀러</a></li>
-                    <li><a href="/new-books.html">신간</a></li>
-                    <li><a href="/recommend.html">추천</a></li>
-                    <li><a href="/compare.html">도서 비교</a></li>
-                    <li><a href="/discuss.html">AI 책토론</a></li>
-                    <li><a href="/event.html">이벤트</a></li>
-                </ul>
-            </div>
-        </nav>
     </header>
 
     <!-- 메인 컨텐츠 -->
-    <main class="ai-main">
-        <div class="container">
-            <!-- 페이지 타이틀 -->
-            <div class="page-header">
-                <h2 class="page-title">AI 도서 추천</h2>
-                <p class="page-subtitle">당신의 고민을 말씀해주세요. AI가 완벽한 책을 찾아드립니다.</p>
-            </div>
+    <main class="main">
+        <!-- AI 추천 컨테이너 -->
+        <div class="ai-recommend-container">
+            <!-- Main Chat Interface -->
+            <div id="chat-interface">
+                <!-- AI Chat Header -->
+                <header id="ai-chat-header">
+                    <div class="header-content">
+                        <h1>ChaekMate AI</h1>
+                        <p class="header-subtitle">사용자의 성향을 파악하여 최적의 도서를 찾아드립니다</p>
+                    </div>
+                    <div class="header-actions">
+                        <button class="btn-outline" id="newSessionBtn">새로운 대화</button>
+                        <button class="btn-filled" id="shareBtn">대화 공유하기</button>
+                    </div>
+                </header>
 
-            <!-- 챗봇 영역 -->
-            <div class="chat-container">
-                <!-- 채팅 메시지 영역 -->
-                <div class="chat-messages" id="chatMessages">
-                    <!-- 초기 AI 메시지 -->
-                    <div class="message ai-message">
-                        <div class="message-avatar">🤖</div>
-                        <div class="message-content">
-                            <div class="message-text">
-                                <p>안녕하세요! ChaekMate AI입니다. 😊</p>
-                                <p>어떤 책을 찾고 계신가요? 고민이나 상황을 자유롭게 말씀해주세요.</p>
+                <!-- Chat Content -->
+                <section id="chat-content">
+                    <!-- 초기 환영 메시지와 추천 질문 -->
+                    <div class="welcome-container">
+                        <div class="welcome-message">
+                            <div class="message-avatar">AI</div>
+                            <div class="message-content">
+                                <p class="message-text">
+                                    반갑습니다! 당신에게 가장 완벽한 한 권을 찾아드립니다. <br />
+                                    지금 어떤 분위기의 책을 원하시나요?
+                                </p>
                             </div>
+                        </div>
+
+                        <!-- 추천 질문 카드 -->
+                        <div class="suggestion-cards">
+                            <button class="suggestion-card"
+                                data-question="복잡한 생각 없이 몰입할 수 있는 현대적인 미니멀리즘 디자인 서적이나, 차분한 철학 에세이를 추천해줘">
+                                <i class="fa-solid fa-palette"></i>
+                                <span>미니멀리즘 & 철학</span>
+                            </button>
+                            <button class="suggestion-card" data-question="일과 업무에 도움이 되는 자기계발서나 비즈니스 서적을 추천해줘">
+                                <i class="fa-solid fa-briefcase"></i>
+                                <span>자기계발 & 비즈니스</span>
+                            </button>
+                            <button class="suggestion-card" data-question="마음이 힐링되는 따뜻한 에세이나 감성적인 소설을 추천해줘">
+                                <i class="fa-solid fa-heart"></i>
+                                <span>힐링 & 에세이</span>
+                            </button>
+                            <button class="suggestion-card" data-question="SF나 판타지 같은 상상력이 풍부한 소설을 추천해줘">
+                                <i class="fa-solid fa-wand-sparkles"></i>
+                                <span>SF & 판타지</span>
+                            </button>
                         </div>
                     </div>
 
-                    <!-- 추천 질문 카드 -->
-                    <div class="suggestion-cards">
-                        <button class="suggestion-card" data-question="요즘 번아웃이 심해요. 위로가 되는 책을 추천해주세요.">
-                            <span class="card-emoji">😔</span>
-                            <span class="card-text">요즘 번아웃이 심해요</span>
+                    <!-- 동적으로 메시지가 추가되는 영역 -->
+                </section>
+
+                <!-- Input Footer -->
+                <footer id="input-area">
+                    <form id="chatForm" class="input-container">
+                        <textarea id="chatInput" placeholder="메시지를 입력하세요..." class="chat-input" rows="1"
+                            maxlength="500"></textarea>
+                        <button type="submit" class="btn-send" aria-label="메시지 전송">
+                            <i class="fa-solid fa-arrow-right"></i>
                         </button>
-                        <button class="suggestion-card" data-question="새로운 취미를 시작하고 싶어요. 추천해주세요.">
-                            <span class="card-emoji">🎨</span>
-                            <span class="card-text">새로운 취미 시작하기</span>
-                        </button>
-                        <button class="suggestion-card" data-question="자기계발서 중에서 가장 인기 있는 책을 추천해주세요.">
-                            <span class="card-emoji">📈</span>
-                            <span class="card-text">자기계발서 추천</span>
-                        </button>
-                        <button class="suggestion-card" data-question="감동적인 소설을 읽고 싶어요.">
-                            <span class="card-emoji">📚</span>
-                            <span class="card-text">감동적인 소설</span>
-                        </button>
+                    </form>
+                </footer>
+            </div>
+
+            <!-- Right Sidebar - Curation Panel -->
+            <aside id="curation-panel">
+                <!-- User Analysis Section -->
+                <div class="panel-section analysis-section">
+                    <h2 class="panel-title">취향 분석</h2>
+                    <div id="analysisContainer">
+                        <p class="analysis-placeholder">대화를 시작하면<br />취향 분석 결과가 표시됩니다</p>
                     </div>
                 </div>
 
-                <!-- 입력 영역 -->
-                <div class="chat-input-container">
-                    <form class="chat-input-form" id="chatForm">
-                        <textarea class="chat-input" id="chatInput" placeholder="어떤 책을 찾고 계신가요? (예: 요즘 번아웃이 심해요)"
-                            rows="1"></textarea>
-                        <button type="submit" class="chat-submit" id="chatSubmit">
-                            <span class="submit-icon">➤</span>
-                        </button>
-                    </form>
-                    <div class="input-hint">
-                        💡 구체적으로 말씀하실수록 더 정확한 추천을 받으실 수 있습니다
+                <!-- Recent Reads Section -->
+                <div class="panel-section recent-reads-section">
+                    <h2 class="panel-title">최근 추천받은 책</h2>
+                    <div class="recent-reads" id="recentReadsContainer">
+                        <p class="recent-placeholder">아직 추천받은 책이 없습니다</p>
                     </div>
                 </div>
-            </div>
+
+                <!-- Quick Actions Section -->
+                <div class="panel-section quick-actions-section">
+                    <h2 class="panel-title">빠른 실행</h2>
+                    <div class="quick-actions">
+                        <button class="quick-action-btn" onclick="location.href='discuss.html'">
+                            <i class="fa-solid fa-comments"></i>
+                            <span>AI 토론</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="location.href='mypage.html'">
+                            <i class="fa-solid fa-user"></i>
+                            <span>마이페이지</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
         </div>
     </main>
 
-    <!-- 푸터 -->
-    <!-- <footer class="main-footer">
-        <div class="container">
-            주석처리된 섹션들 (필요시 활성화)
-        <div class="footer-top">
-            <div class="footer-menu">
-                <a href="#company">회사소개</a>
-                <a href="/terms.html">이용약관</a>
-                <a href="/privacy.html"><strong>개인정보처리방침</strong></a>
-                <a href="/youth-protection.html">청소년보호정책</a>
-            </div>
-        </div>
-            <div class="footer-bottom">
-                <p>COPYRIGHT © ChaekMate Inc. ALL RIGHTS RESERVED.</p>
-            </div>
-        </div>
-    </footer> -->
-
+    <!-- Scripts -->
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
     <script type="module" src="/src/scripts/ai-recommend.js"></script>
