@@ -122,23 +122,41 @@
             localStorage.setItem('access_token', accessToken);
             localStorage.setItem('refresh_token', refreshToken);
             
-            // ✅ 헤더바 업데이트를 위한 localStorage 설정 추가
+            // 헤더 정보는 서버 프로필 기준으로 저장
             localStorage.setItem('isLoggedIn', 'true');
-            localStorage.setItem('userInfo', JSON.stringify({
-                username: '사용자님',
-                profileImage: 'https://vinsign.app/resources/avatars/avatar-1.png',
-                isPremium: false
-            }));
-            
-            console.log('✅ 토큰 및 사용자 정보 저장 완료');
-            
-            statusMessage.textContent = '로그인 성공! 홈으로 이동합니다...';
-            
-            // 1초 후 홈으로 이동
-            setTimeout(() => {
-                console.log('🏠 홈으로 리다이렉트...');
-                window.location.href = '/home.html';
-            }, 1000);
+
+            const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+            const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+            fetch(`${API_BASE_URL}/mypage/overview`, {
+                cache: 'no-store',
+                headers: {
+                    Authorization: `Bearer ${accessToken}`
+                }
+            })
+            .then((res) => res.ok ? res.json() : null)
+            .then((data) => {
+                const profile = data?.data?.profile;
+                localStorage.setItem('userInfo', JSON.stringify({
+                    username: profile?.name || '사용자',
+                    profileImage: profile?.profile_image || DEFAULT_PROFILE_IMAGE,
+                    isPremium: false
+                }));
+            })
+            .catch(() => {
+                localStorage.setItem('userInfo', JSON.stringify({
+                    username: '사용자',
+                    profileImage: DEFAULT_PROFILE_IMAGE,
+                    isPremium: false
+                }));
+            })
+            .finally(() => {
+                console.log('✅ 토큰 및 사용자 정보 저장 완료');
+                statusMessage.textContent = '로그인 성공! 홈으로 이동합니다...';
+                setTimeout(() => {
+                    console.log('🏠 홈으로 리다이렉트...');
+                    window.location.href = '/home.html';
+                }, 800);
+            });
         }
         // 토큰이 없는 경우
         else {

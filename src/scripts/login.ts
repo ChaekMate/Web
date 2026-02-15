@@ -2,6 +2,7 @@
 console.log('🔐 ChaekMate Login 로드 완료!');
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 
 // 로그인 API 호출
 const login = async (email: string, password: string): Promise<any> => {
@@ -24,6 +25,38 @@ const login = async (email: string, password: string): Promise<any> => {
   } catch (error) {
     throw error;
   }
+};
+
+const fetchHeaderUserInfo = async (token: string, fallbackEmail: string): Promise<{ username: string; profileImage: string; isPremium: boolean; }> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+      cache: 'no-store',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('프로필 조회 실패');
+    }
+
+    const data = await response.json();
+    if (data?.success && data?.data?.profile) {
+      return {
+        username: data.data.profile.name || fallbackEmail.split('@')[0] || '사용자',
+        profileImage: data.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
+        isPremium: false,
+      };
+    }
+  } catch (error) {
+    console.warn('프로필 정보를 불러오지 못해 기본값 사용:', error);
+  }
+
+  return {
+    username: fallbackEmail.split('@')[0] || '사용자',
+    profileImage: DEFAULT_PROFILE_IMAGE,
+    isPremium: false,
+  };
 };
 
 // 로그인 폼 처리
@@ -63,13 +96,13 @@ const initLoginForm = (): void => {
         localStorage.setItem('refresh_token', data.refresh_token);
       }
 
-      // ✅ 헤더바 업데이트를 위한 localStorage 설정 추가
+      // 헤더바 업데이트를 위한 localStorage 설정
       localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('userInfo', JSON.stringify({
-        username: data.user?.username || data.email?.split('@')[0] + '님' || '사용자님',
-        profileImage: data.user?.profile_image || 'https://vinsign.app/resources/avatars/avatar-1.png',
-        isPremium: data.user?.is_premium || false
-      }));
+      const headerUserInfo = await fetchHeaderUserInfo(
+        data.access_token,
+        email,
+      );
+      localStorage.setItem('userInfo', JSON.stringify(headerUserInfo));
 
       alert('로그인 성공!');
 

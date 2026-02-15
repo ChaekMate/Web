@@ -1,332 +1,652 @@
-console.log('👤 ChaekMate MyPage 로드 완료!');
+console.log('ChaekMate MyPage loaded');
 
-// ==================== 탭 전환 ====================
-function initTabs(): void {
-    const menuItems = document.querySelectorAll('.menu-item');
-    const tabContents = document.querySelectorAll('.tab-content');
+const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const REVIEWS_PAGE_SIZE = 6;
+const WISHLIST_PAGE_SIZE = 8;
+const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 
-    menuItems.forEach(item => {
-        item.addEventListener('click', (e: Event) => {
-            e.preventDefault();
-            
-            const tabName = (item as HTMLElement).getAttribute('data-tab');
-            
-            // 모든 메뉴 아이템 비활성화
-            menuItems.forEach(menu => menu.classList.remove('active'));
-            
-            // 모든 탭 컨텐츠 숨기기
-            tabContents.forEach(tab => tab.classList.remove('active'));
-            
-            // 클릭한 메뉴 활성화
-            item.classList.add('active');
-            
-            // 해당 탭 표시
-            const targetTab = document.getElementById(`${tabName}Tab`);
-            if (targetTab) {
-                targetTab.classList.add('active');
-            }
-        });
-    });
-
-    console.log('✅ 탭 전환 초기화 완료');
+interface MyPageBook {
+    id: number;
+    title: string;
+    author: string;
+    publisher: string;
+    cover_image: string;
+    price: number;
+    rating: number;
 }
 
-// ==================== 검색 기능 ====================
-function initSearch(): void {
-    const searchBtn = document.querySelector('.search-btn');
-    const searchInput = document.getElementById('searchInput') as HTMLInputElement;
-
-    searchBtn?.addEventListener('click', () => {
-        const keyword = searchInput?.value.trim();
-        if (keyword) {
-            console.log('검색:', keyword);
-            window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
-        }
-    });
-
-    searchInput?.addEventListener('keypress', (e: KeyboardEvent) => {
-        if (e.key === 'Enter') {
-            searchBtn?.dispatchEvent(new Event('click'));
-        }
-    });
-
-    console.log('✅ 검색 기능 초기화 완료');
+interface MyPageOverviewResponse {
+    success: boolean;
+    data: {
+        profile: {
+            id: number;
+            name: string;
+            email: string;
+            profile_image?: string;
+            joined_at: string | null;
+        };
+        stats: {
+            reviews: number;
+            wishlist: number;
+            following: number;
+        };
+        recent_reviews: Array<{
+            id: number;
+            created_at: string | null;
+            message: string;
+            summary: string;
+            theme: string;
+            book: MyPageBook | null;
+        }>;
+        recent_wishlist: MyPageBook[];
+        reading_records: Array<{
+            id: number;
+            created_at: string | null;
+            theme: string;
+            message: string;
+        }>;
+        analysis: {
+            theme_distribution: Array<{ label: string; value: number }>;
+            note: string;
+        };
+        settings: {
+            email_notice: boolean;
+            sms_notice: boolean;
+            marketing_notice: boolean;
+        };
+    };
 }
 
-// ==================== 로그아웃 ====================
-function initLogout(): void {
-    const logoutBtn = document.getElementById('logoutBtn');
-
-    logoutBtn?.addEventListener('click', () => {
-        if (confirm('로그아웃 하시겠습니까?')) {
-            console.log('로그아웃');
-            // TODO: 로그아웃 처리
-            window.location.href = '/login.html';
-        }
-    });
-
-    console.log('✅ 로그아웃 초기화 완료');
+interface SettingsPatchResponse {
+    success: boolean;
+    data: {
+        email_notice: boolean;
+        sms_notice: boolean;
+        marketing_notice: boolean;
+    };
 }
 
-// ==================== 프로필 수정 ====================
-function initProfileEdit(): void {
-    const form = document.querySelector('.profile-form');
-    const inputs = form?.querySelectorAll('input:not([readonly])');
-    const btnPrimary = form?.querySelector('.btn-primary');
-    const btnSecondary = form?.querySelector('.btn-secondary');
-
-    // 원본 데이터 저장
-    const originalValues = new Map<HTMLInputElement, string>();
-    inputs?.forEach(input => {
-        const inputElement = input as HTMLInputElement;
-        originalValues.set(inputElement, inputElement.value);
-    });
-
-    btnPrimary?.addEventListener('click', () => {
-        const updates: Record<string, string> = {};
-        
-        inputs?.forEach(input => {
-            const inputElement = input as HTMLInputElement;
-            const label = inputElement.previousElementSibling?.textContent;
-            updates[label || ''] = inputElement.value;
-        });
-
-        console.log('프로필 수정:', updates);
-        alert('프로필이 수정되었습니다.');
-        // TODO: API 호출
-    });
-
-    btnSecondary?.addEventListener('click', () => {
-        // 원본 값으로 복원
-        inputs?.forEach(input => {
-            const inputElement = input as HTMLInputElement;
-            const originalValue = originalValues.get(inputElement);
-            if (originalValue !== undefined) {
-                inputElement.value = originalValue;
-            }
-        });
-    });
-
-    console.log('✅ 프로필 수정 초기화 완료');
+interface AvatarPatchResponse {
+    success: boolean;
+    data: {
+        profile_image: string;
+    };
 }
 
-// ==================== 주문 내역 ====================
-function initOrders(): void {
-    const orderItems = document.querySelectorAll('.order-item');
-
-    orderItems.forEach(item => {
-        // ✅ 수정: 클래스명으로 정확히 선택
-        const trackBtn = item.querySelector('.btn-track');
-        const reviewBtn = item.querySelector('.btn-review-write');
-        const bookImage = item.querySelector('.book-image');
-
-        // 배송 조회
-        trackBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const orderNumber = item.querySelector('.order-number')?.textContent;
-            console.log('배송 조회:', orderNumber);
-            alert('배송 조회 기능은 준비 중입니다.');
-            // TODO: 배송 조회 페이지로 이동
-        });
-
-        // ✅ 수정: 리뷰 작성 - 실제 페이지 이동
-        reviewBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            
-            // data 속성에서 bookId 가져오기
-            const bookId = reviewBtn.getAttribute('data-book-id') || 
-                          item.getAttribute('data-book-id') || '1';
-            const bookTitle = item.querySelector('.book-info h3')?.textContent;
-            
-            console.log('리뷰 작성:', { bookId, bookTitle });
-            
-            // 리뷰 작성 페이지로 이동
-            window.location.href = `/review-write.html?bookId=${bookId}`;
-        });
-
-        // 책 이미지 클릭 시 상세 페이지로 이동
-        bookImage?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const bookId = item.getAttribute('data-book-id') || '1';
-            window.location.href = `/book-detail.html?id=${bookId}`;
-        });
-    });
-
-    console.log('✅ 주문 내역 초기화 완료');
+interface PaginationMeta {
+    page: number;
+    limit: number;
+    total: number;
+    total_pages: number;
+    has_prev: boolean;
+    has_next: boolean;
 }
 
-// ==================== 리뷰 관리 ====================
-function initReviews(): void {
-    const reviewItems = document.querySelectorAll('.review-item');
-
-    reviewItems.forEach(item => {
-        // ✅ 수정: 클래스명으로 정확히 선택
-        const editBtn = item.querySelector('.btn-edit');
-        const deleteBtn = item.querySelector('.btn-delete');
-
-        // ✅ 수정: 리뷰 수정 - 실제 페이지 이동
-        editBtn?.addEventListener('click', () => {
-            // data 속성에서 ID 가져오기
-            const bookId = editBtn.getAttribute('data-book-id') || 
-                          item.getAttribute('data-book-id') || '1';
-            const reviewId = editBtn.getAttribute('data-review-id') || 
-                            item.getAttribute('data-review-id');
-            const bookTitle = item.querySelector('.book-title')?.textContent;
-            
-            console.log('리뷰 수정:', { bookId, reviewId, bookTitle });
-            
-            // 리뷰 수정 페이지로 이동
-            window.location.href = `/review-write.html?bookId=${bookId}&reviewId=${reviewId}`;
-        });
-
-        // 리뷰 삭제
-        deleteBtn?.addEventListener('click', async () => {
-            const reviewId = deleteBtn.getAttribute('data-review-id') || 
-                            item.getAttribute('data-review-id');
-            const bookTitle = item.querySelector('.book-title')?.textContent;
-            
-            if (confirm(`"${bookTitle}" 리뷰를 삭제하시겠습니까?`)) {
-                console.log('리뷰 삭제:', reviewId);
-                
-                try {
-                    // TODO: API 호출
-                    // await deleteReview(reviewId);
-                    
-                    item.remove();
-                    alert('리뷰가 삭제되었습니다.');
-                } catch (error) {
-                    console.error('리뷰 삭제 오류:', error);
-                    alert('리뷰 삭제 중 오류가 발생했습니다.');
-                }
-            }
-        });
-    });
-
-    console.log('✅ 리뷰 관리 초기화 완료');
+interface ReviewsPageResponse {
+    success: boolean;
+    data: {
+        items: Array<{
+            id: number;
+            created_at: string | null;
+            message: string;
+            summary: string;
+            theme: string;
+            book: MyPageBook | null;
+        }>;
+        pagination: PaginationMeta;
+    };
 }
 
-// ==================== 위시리스트 ====================
-function initWishlist(): void {
-    const wishlistItems = document.querySelectorAll('.wishlist-item');
-    
-    wishlistItems.forEach(item => {
-        const bookCover = item.querySelector('.book-cover');
-        const removeBtn = item.querySelector('.remove-btn');
-        const cartBtn = item.querySelector('.btn-cart');
-        
-        // 책 표지 클릭 시 상세 페이지로 이동
-        bookCover?.addEventListener('click', () => {
-            const bookId = item.getAttribute('data-book-id') || '1';
-            window.location.href = `/book-detail.html?id=${bookId}`;
-        });
-
-        // 위시리스트에서 제거
-        removeBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const bookTitle = item.querySelector('h3')?.textContent;
-            
-            if (confirm(`"${bookTitle}"을(를) 위시리스트에서 제거하시겠습니까?`)) {
-                item.remove();
-                console.log('위시리스트 제거:', bookTitle);
-                // TODO: API 호출
-            }
-        });
-
-        // 장바구니 담기
-        cartBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const bookTitle = item.querySelector('h3')?.textContent;
-            
-            alert(`"${bookTitle}"이(가) 장바구니에 담겼습니다.`);
-            console.log('장바구니 담기:', bookTitle);
-            // TODO: API 호출
-        });
-    });
-
-    console.log('✅ 위시리스트 초기화 완료');
+interface WishlistPageResponse {
+    success: boolean;
+    data: {
+        items: MyPageBook[];
+        pagination: PaginationMeta;
+    };
 }
 
-// ==================== 독서 기록 ====================
-function initReading(): void {
-    const readingItems = document.querySelectorAll('.reading-item');
+let reviewPagination: PaginationMeta = {
+    page: 1,
+    limit: REVIEWS_PAGE_SIZE,
+    total: 0,
+    total_pages: 0,
+    has_prev: false,
+    has_next: false,
+};
 
-    readingItems.forEach(item => {
-        item.addEventListener('click', () => {
-            const bookTitle = item.querySelector('h4')?.textContent;
-            console.log('독서 기록 상세:', bookTitle);
-            alert('독서 기록 상세 페이지는 준비 중입니다.');
-            // TODO: 독서 기록 상세 페이지로 이동
-        });
-    });
+let wishlistPagination: PaginationMeta = {
+    page: 1,
+    limit: WISHLIST_PAGE_SIZE,
+    total: 0,
+    total_pages: 0,
+    has_prev: false,
+    has_next: false,
+};
 
-    console.log('✅ 독서 기록 초기화 완료');
+function getAuthHeaders(): HeadersInit {
+    const token = localStorage.getItem('access_token');
+    if (!token) return { 'Content-Type': 'application/json' };
+
+    return {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+    };
 }
 
-// ==================== 설정 ====================
-function initSettings(): void {
-    const checkboxes = document.querySelectorAll('.setting-item input[type="checkbox"]');
-    const passwordBtn = document.querySelector('.settings-section .btn-outline');
-    const deleteAccountBtn = document.querySelector('.settings-section .btn-danger');
+function ensureLogin(): boolean {
+    const token = localStorage.getItem('access_token');
+    if (token) return true;
 
-    checkboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', (e) => {
-            const target = e.target as HTMLInputElement;
-            const label = target.nextElementSibling?.textContent;
-            console.log(`${label}: ${target.checked}`);
-            // TODO: API 호출
-        });
-    });
-
-    passwordBtn?.addEventListener('click', () => {
-        console.log('비밀번호 변경');
-        // ✅ 수정: 비밀번호 찾기 페이지로 이동
-        window.location.href = '/find-password.html';
-    });
-
-    deleteAccountBtn?.addEventListener('click', () => {
-        if (confirm('정말로 회원 탈퇴하시겠습니까?\n탈퇴 후 모든 정보가 삭제되며 복구할 수 없습니다.')) {
-            console.log('회원 탈퇴');
-            alert('회원 탈퇴 기능은 준비 중입니다.');
-            // TODO: 회원 탈퇴 처리
-        }
-    });
-
-    console.log('✅ 설정 초기화 완료');
+    alert('로그인이 필요합니다.');
+    window.location.href = '/login.html';
+    return false;
 }
 
-// ==================== URL 해시 처리 ====================
-function handleUrlHash(): void {
-    const hash = window.location.hash.substring(1); // # 제거
-    
-    if (hash) {
-        const menuItem = document.querySelector(`[data-tab="${hash}"]`);
-        if (menuItem) {
-            (menuItem as HTMLElement).click();
+function twoDigit(value: number): string {
+    return value < 10 ? `0${value}` : `${value}`;
+}
+
+function formatDate(isoDate: string | null): string {
+    if (!isoDate) return '-';
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime())) return '-';
+    return `${date.getFullYear()}.${twoDigit(date.getMonth() + 1)}`;
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function renderProfile(data: MyPageOverviewResponse['data']): void {
+    const profileName = document.getElementById('profileName');
+    const profileEmail = document.getElementById('profileEmail');
+    const profileJoined = document.getElementById('profileJoined');
+    const statReviews = document.getElementById('statReviews');
+    const statWishlist = document.getElementById('statWishlist');
+    const statFollowing = document.getElementById('statFollowing');
+    const profileAvatar = document.getElementById('profileAvatar') as HTMLImageElement | null;
+
+    if (profileName) profileName.textContent = data.profile.name;
+    if (profileEmail) profileEmail.textContent = data.profile.email;
+    if (profileJoined) profileJoined.textContent = `가입일 ${data.profile.joined_at ? formatDate(data.profile.joined_at) : '-'}`;
+    if (statReviews) statReviews.textContent = String(data.stats.reviews);
+    if (statWishlist) statWishlist.textContent = String(data.stats.wishlist);
+    if (statFollowing) statFollowing.textContent = String(data.stats.following);
+    if (profileAvatar) profileAvatar.src = data.profile.profile_image || DEFAULT_PROFILE_IMAGE;
+}
+
+function renderReviews(items: ReviewsPageResponse['data']['items']): void {
+    const reviewsGrid = document.getElementById('reviewsGrid');
+    if (!reviewsGrid) return;
+
+    if (items.length === 0) {
+        reviewsGrid.innerHTML = '<div class="empty-state">추천 히스토리가 아직 없습니다.</div>';
+        return;
+    }
+
+    reviewsGrid.innerHTML = items
+        .map((review) => {
+            const bookTitle = escapeHtml(review.book?.title || '추천 기록');
+            const bookAuthor = escapeHtml(review.book?.author || '-');
+            const bookCover = escapeHtml(review.book?.cover_image || 'https://via.placeholder.com/120x160?text=Book');
+            const summary = escapeHtml(review.summary || review.message || '-');
+            const theme = escapeHtml((review.theme || 'growth').toUpperCase());
+
+            return `
+                <article class="review-card" data-history-id="${review.id}">
+                    <div class="review-head">
+                        <span class="review-date">${formatDate(review.created_at)}</span>
+                        <span class="review-stars">${theme}</span>
+                    </div>
+                    <div class="review-book">
+                        <img src="${bookCover}" alt="${bookTitle}">
+                        <div>
+                            <h3 title="${bookTitle}">${bookTitle}</h3>
+                            <p title="${bookAuthor}">${bookAuthor}</p>
+                        </div>
+                    </div>
+                    <p class="review-body">${summary}</p>
+                    <div class="review-foot">
+                        <div class="icon-row">
+                            <i class="fa-regular fa-heart"></i>
+                            <i class="fa-regular fa-comment"></i>
+                        </div>
+                        <button class="link-btn" type="button" data-history-id="${review.id}">READ MORE</button>
+                    </div>
+                </article>
+            `;
+        })
+        .join('');
+
+    reviewsGrid.querySelectorAll('.link-btn[data-history-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const historyId = (btn as HTMLElement).getAttribute('data-history-id');
+            if (!historyId) return;
+            window.location.href = `/ai-recommend.html#history-${historyId}`;
+        });
+    });
+}
+
+function renderWishlist(items: MyPageBook[], totalCount?: number): void {
+    const wishlistGrid = document.getElementById('wishlistGrid');
+    const viewAllBtn = document.getElementById('wishlistViewAllBtn');
+    if (!wishlistGrid) return;
+
+    if (items.length === 0) {
+        wishlistGrid.innerHTML = '<div class="empty-state">위시리스트에 담긴 도서가 없습니다.</div>';
+    } else {
+        wishlistGrid.innerHTML = items
+            .map(
+                (book) => `
+                <article class="wish-item" data-book-id="${book.id}">
+                    <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}">
+                    <h4 title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h4>
+                    <p title="${escapeHtml(book.author)}">${escapeHtml(book.author)}</p>
+                </article>
+            `,
+            )
+            .join('');
+
+        wishlistGrid.querySelectorAll('.wish-item').forEach((item) => {
+            item.addEventListener('click', () => {
+                const bookId = item.getAttribute('data-book-id');
+                if (bookId) window.location.href = `/book-detail.html?id=${bookId}`;
+            });
+        });
+    }
+
+    if (viewAllBtn) {
+        const count = typeof totalCount === 'number' ? totalCount : 0;
+        viewAllBtn.textContent = `VIEW ALL (${count})`;
+        viewAllBtn.onclick = () => {
+            window.location.href = '/wishlist.html';
+        };
+    }
+}
+
+function renderRecords(data: MyPageOverviewResponse['data']): void {
+    const analysisMeters = document.getElementById('analysisMeters');
+    const analysisNote = document.getElementById('analysisNote');
+    const recordsList = document.getElementById('recordsList');
+
+    if (analysisMeters) {
+        analysisMeters.innerHTML = data.analysis.theme_distribution
+            .map(
+                (item) => `
+                <div class="meter-item">
+                    <div class="meter-top"><span>${escapeHtml(item.label)}</span><span>${item.value}%</span></div>
+                    <div class="meter-track"><div class="meter-fill" style="width:${item.value}%"></div></div>
+                </div>
+            `,
+            )
+            .join('');
+    }
+
+    if (analysisNote) analysisNote.textContent = data.analysis.note;
+
+    if (recordsList) {
+        if (data.reading_records.length === 0) {
+            recordsList.innerHTML = '<div class="empty-state">기록된 추천 활동이 없습니다.</div>';
+        } else {
+            recordsList.innerHTML = data.reading_records
+                .map(
+                    (record) => `
+                    <article class="record-item">
+                        <div class="record-top">
+                            <span class="record-theme">${escapeHtml((record.theme || 'growth').toUpperCase())}</span>
+                            <span class="record-date">${formatDate(record.created_at)}</span>
+                        </div>
+                        <p class="record-message" title="${escapeHtml(record.message || '')}">${escapeHtml(record.message || '')}</p>
+                    </article>
+                `,
+                )
+                .join('');
         }
     }
 }
 
-// ==================== 메인 초기화 ====================
-function initMyPage(): void {
-    console.log('🎬 ChaekMate MyPage 초기화 시작...');
+function applySettings(data: MyPageOverviewResponse['data']): void {
+    const emailNotice = document.getElementById('emailNoticeToggle') as HTMLInputElement | null;
+    const smsNotice = document.getElementById('smsNoticeToggle') as HTMLInputElement | null;
+    const marketingNotice = document.getElementById('marketingNoticeToggle') as HTMLInputElement | null;
+
+    if (emailNotice) emailNotice.checked = data.settings.email_notice;
+    if (smsNotice) smsNotice.checked = data.settings.sms_notice;
+    if (marketingNotice) marketingNotice.checked = data.settings.marketing_notice;
+}
+
+function updatePaginationUI(prefix: 'reviews' | 'wishlist', meta: PaginationMeta): void {
+    const info = document.getElementById(`${prefix}PageInfo`);
+    const prev = document.getElementById(`${prefix}PrevBtn`) as HTMLButtonElement | null;
+    const next = document.getElementById(`${prefix}NextBtn`) as HTMLButtonElement | null;
+
+    if (info) {
+        const totalPages = meta.total_pages > 0 ? meta.total_pages : 1;
+        info.textContent = `${meta.page} / ${totalPages}`;
+    }
+    if (prev) prev.disabled = !meta.has_prev;
+    if (next) next.disabled = !meta.has_next;
+}
+
+async function saveSettings(): Promise<void> {
+    const emailNotice = document.getElementById('emailNoticeToggle') as HTMLInputElement | null;
+    const smsNotice = document.getElementById('smsNoticeToggle') as HTMLInputElement | null;
+    const marketingNotice = document.getElementById('marketingNoticeToggle') as HTMLInputElement | null;
+
+    if (!emailNotice || !smsNotice || !marketingNotice) return;
+
+    const response = await fetch(`${API_BASE_URL}/mypage/settings`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+            email_notice: emailNotice.checked,
+            sms_notice: smsNotice.checked,
+            marketing_notice: marketingNotice.checked,
+        }),
+    });
+
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+
+    const result: SettingsPatchResponse = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('설정 저장에 실패했습니다.');
+    }
+}
+
+function initSettingsActions(): void {
+    const toggleIds = ['emailNoticeToggle', 'smsNoticeToggle', 'marketingNoticeToggle'];
+
+    toggleIds.forEach((id) => {
+        const toggle = document.getElementById(id) as HTMLInputElement | null;
+        if (!toggle) return;
+
+        toggle.addEventListener('change', async () => {
+            try {
+                await saveSettings();
+            } catch (error) {
+                console.error(error);
+                alert('설정 저장 중 오류가 발생했습니다.');
+            }
+        });
+    });
+}
+
+async function loadReviewPage(page: number): Promise<void> {
+    const response = await fetch(
+        `${API_BASE_URL}/mypage/reviews?page=${page}&limit=${REVIEWS_PAGE_SIZE}`,
+        { headers: getAuthHeaders() },
+    );
+
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+
+    const result: ReviewsPageResponse = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('리뷰 목록을 불러오지 못했습니다.');
+    }
+
+    reviewPagination = result.data.pagination;
+    renderReviews(result.data.items);
+    updatePaginationUI('reviews', reviewPagination);
+}
+
+async function loadWishlistPage(page: number): Promise<void> {
+    const response = await fetch(
+        `${API_BASE_URL}/mypage/wishlist?page=${page}&limit=${WISHLIST_PAGE_SIZE}`,
+        { headers: getAuthHeaders() },
+    );
+
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+
+    const result: WishlistPageResponse = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('위시리스트를 불러오지 못했습니다.');
+    }
+
+    wishlistPagination = result.data.pagination;
+    renderWishlist(result.data.items, wishlistPagination.total);
+    updatePaginationUI('wishlist', wishlistPagination);
+}
+
+function initPaginationActions(): void {
+    const reviewsPrevBtn = document.getElementById('reviewsPrevBtn');
+    const reviewsNextBtn = document.getElementById('reviewsNextBtn');
+    const wishlistPrevBtn = document.getElementById('wishlistPrevBtn');
+    const wishlistNextBtn = document.getElementById('wishlistNextBtn');
+
+    reviewsPrevBtn?.addEventListener('click', async () => {
+        if (!reviewPagination.has_prev) return;
+        await loadReviewPage(reviewPagination.page - 1);
+    });
+
+    reviewsNextBtn?.addEventListener('click', async () => {
+        if (!reviewPagination.has_next) return;
+        await loadReviewPage(reviewPagination.page + 1);
+    });
+
+    wishlistPrevBtn?.addEventListener('click', async () => {
+        if (!wishlistPagination.has_prev) return;
+        await loadWishlistPage(wishlistPagination.page - 1);
+    });
+
+    wishlistNextBtn?.addEventListener('click', async () => {
+        if (!wishlistPagination.has_next) return;
+        await loadWishlistPage(wishlistPagination.page + 1);
+    });
+}
+
+async function loadMyPageOverview(): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+        headers: getAuthHeaders(),
+    });
+
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+
+    const result: MyPageOverviewResponse = await response.json();
+    if (!result.success) {
+        throw new Error('마이페이지 데이터를 불러오지 못했습니다.');
+    }
+
+    renderProfile(result.data);
+    renderRecords(result.data);
+    applySettings(result.data);
+}
+
+function initTabs(): void {
+    const tabs = document.querySelectorAll('.profile-tab');
+    const panels = document.querySelectorAll('.mypage-panel');
+
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const tabName = tab.getAttribute('data-tab');
+            if (!tabName) return;
+
+            tabs.forEach((item) => item.classList.remove('active'));
+            panels.forEach((panel) => panel.classList.remove('active'));
+
+            tab.classList.add('active');
+
+            const target = document.getElementById(`${tabName}Tab`);
+            target?.classList.add('active');
+
+            window.history.replaceState({}, '', `#${tabName}`);
+        });
+    });
+}
+
+function initSearch(): void {
+    const searchBtn = document.getElementById('searchBtn');
+    const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
+
+    const handleSearch = (): void => {
+        const keyword = searchInput?.value.trim();
+        if (!keyword) return;
+        window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
+    };
+
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e: KeyboardEvent) => {
+        if (e.key === 'Enter') handleSearch();
+    });
+}
+
+function initActions(): void {
+    const editProfileBtn = document.getElementById('editProfileBtn');
+    const avatarEditBtn = document.querySelector('.avatar-edit');
+    const avatarFileInput = document.getElementById('avatarFileInput') as HTMLInputElement | null;
+    const profileAvatar = document.getElementById('profileAvatar') as HTMLImageElement | null;
+    const changePasswordBtn = document.getElementById('changePasswordBtn');
+    const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+
+    avatarEditBtn?.addEventListener('click', () => {
+        avatarFileInput?.click();
+    });
+
+    avatarFileInput?.addEventListener('change', async () => {
+        const file = avatarFileInput.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            alert('이미지 파일만 선택할 수 있습니다.');
+            avatarFileInput.value = '';
+            return;
+        }
+        const maxBytes = 5 * 1024 * 1024;
+        if (file.size > maxBytes) {
+            alert('이미지 파일 크기는 5MB 이하만 가능합니다.');
+            avatarFileInput.value = '';
+            return;
+        }
+
+        try {
+            const token = localStorage.getItem('access_token');
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch(`${API_BASE_URL}/mypage/avatar/upload`, {
+                method: 'POST',
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+                body: formData,
+            });
+            const result: AvatarPatchResponse = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error('프로필 사진 변경에 실패했습니다.');
+            }
+
+            if (profileAvatar) profileAvatar.src = result.data.profile_image || DEFAULT_PROFILE_IMAGE;
+
+            const userInfoStr = localStorage.getItem('userInfo');
+            if (userInfoStr) {
+                const userInfo = JSON.parse(userInfoStr);
+                userInfo.profileImage = result.data.profile_image || DEFAULT_PROFILE_IMAGE;
+                localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            }
+
+            alert('프로필 사진이 수정되었습니다.');
+        } catch (error) {
+            console.error(error);
+            alert('프로필 사진 수정 중 오류가 발생했습니다.');
+        } finally {
+            avatarFileInput.value = '';
+        }
+    });
+
+    editProfileBtn?.addEventListener('click', async () => {
+        const currentName = (document.getElementById('profileName')?.textContent || '').trim();
+        const nextName = prompt('변경할 이름을 입력하세요.', currentName);
+        if (!nextName) return;
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/mypage/profile`, {
+                method: 'PATCH',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ name: nextName }),
+            });
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.detail || '이름 변경에 실패했습니다.');
+            }
+
+            const profileName = document.getElementById('profileName');
+            if (profileName) profileName.textContent = result.data.name;
+
+            const userInfoStr = localStorage.getItem('userInfo');
+            if (userInfoStr) {
+                const userInfo = JSON.parse(userInfoStr);
+                userInfo.username = result.data.name;
+                localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            }
+
+            alert('이름이 수정되었습니다.');
+        } catch (error) {
+            console.error(error);
+            alert('이름 수정 중 오류가 발생했습니다.');
+        }
+    });
+
+    changePasswordBtn?.addEventListener('click', () => {
+        window.location.href = '/find-password.html';
+    });
+
+    deleteAccountBtn?.addEventListener('click', () => {
+        if (confirm('정말로 회원 탈퇴하시겠습니까?')) {
+            alert('회원 탈퇴 기능은 준비 중입니다.');
+        }
+    });
+}
+
+function handleUrlHash(): void {
+    const hash = window.location.hash.replace('#', '').trim();
+    if (!hash) return;
+
+    const targetTab = document.querySelector(`.profile-tab[data-tab="${hash}"]`) as HTMLElement | null;
+    targetTab?.click();
+}
+
+async function initMyPage(): Promise<void> {
+    if (!ensureLogin()) return;
 
     initTabs();
     initSearch();
-    initLogout();
-    initProfileEdit();
-    initOrders();
-    initReviews();
-    initWishlist();
-    initReading();
-    initSettings();
+    initActions();
+    initSettingsActions();
+    initPaginationActions();
     handleUrlHash();
 
-    console.log('✨ ChaekMate MyPage 초기화 완료!');
+    try {
+        await loadMyPageOverview();
+        await Promise.all([loadReviewPage(1), loadWishlistPage(1)]);
+    } catch (error) {
+        console.error('MyPage load failed:', error);
+        alert('마이페이지 데이터를 불러오지 못했습니다.');
+    }
 }
 
-// DOMContentLoaded 이벤트에서 초기화
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initMyPage);
+    document.addEventListener('DOMContentLoaded', () => {
+        initMyPage();
+    });
 } else {
     initMyPage();
 }

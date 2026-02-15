@@ -7,14 +7,12 @@
     <title>마이페이지 - ChaekMate</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/mypage.css">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
 
 <body>
-    <!-- 상단 헤더 -->
     <header id="main-header">
         <div class="header-left">
             <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
@@ -36,273 +34,98 @@
         </div>
     </header>
 
-    <!-- 메인 컨텐츠 -->
-    <main class="main">
-        <div class="container">
-            <!-- 사이드바 + 컨텐츠 -->
-            <div class="mypage-layout">
-                <!-- 사이드바 -->
-                <aside class="sidebar">
-                    <div class="user-profile">
-                        <div class="profile-image">
-                            <span class="profile-icon">👤</span>
-                        </div>
-                        <h2 class="user-name" id="userName">김독서</h2>
-                        <p class="user-email" id="userEmail">book@chaekmate.com</p>
+    <main class="mypage-main">
+        <div class="mypage-container">
+            <section class="profile-hero">
+                <div class="profile-left">
+                    <div class="avatar-wrap">
+                        <img src="/src/images/default-profile.svg" alt="프로필 이미지" class="avatar-img" id="profileAvatar">
+                        <input type="file" id="avatarFileInput" accept="image/*" hidden>
+                        <button class="avatar-edit" type="button" aria-label="프로필 사진 수정">
+                            <i class="fa-solid fa-camera"></i>
+                        </button>
                     </div>
-
-                    <nav class="sidebar-menu">
-                        <a href="#profile" class="menu-item active" data-tab="profile">
-                            <span class="menu-icon">👤</span>
-                            <span>프로필 정보</span>
-                        </a>
-                        <a href="#orders" class="menu-item" data-tab="orders">
-                            <span class="menu-icon">📦</span>
-                            <span>주문 내역</span>
-                        </a>
-                        <a href="#reviews" class="menu-item" data-tab="reviews">
-                            <span class="menu-icon">⭐</span>
-                            <span>내 리뷰</span>
-                        </a>
-                        <a href="#wishlist" class="menu-item" data-tab="wishlist">
-                            <span class="menu-icon">❤️</span>
-                            <span>위시리스트</span>
-                        </a>
-                        <a href="#reading" class="menu-item" data-tab="reading">
-                            <span class="menu-icon">📚</span>
-                            <span>독서 기록</span>
-                        </a>
-                        <a href="#settings" class="menu-item" data-tab="settings">
-                            <span class="menu-icon">⚙️</span>
-                            <span>설정</span>
-                        </a>
-                    </nav>
-
-                    <button class="logout-btn" id="logoutBtn">로그아웃</button>
-                </aside>
-
-                <!-- 컨텐츠 영역 -->
-                <div class="content">
-                    <!-- 프로필 정보 -->
-                    <section class="tab-content active" id="profileTab">
-                        <h2 class="section-title">프로필 정보</h2>
-
-                        <div class="profile-form">
-                            <div class="form-group">
-                                <label>이름</label>
-                                <input type="text" value="김독서" readonly>
+                    <div class="profile-copy">
+                        <h2 class="profile-name" id="profileName">-</h2>
+                        <div class="profile-meta">
+                            <span class="profile-meta-item" id="profileEmail">-</span>
+                            <span class="profile-meta-item" id="profileJoined">가입일 -</span>
+                        </div>
+                        <div class="profile-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">REVIEWS</span>
+                                <strong class="stat-value" id="statReviews">0</strong>
                             </div>
-                            <div class="form-group">
-                                <label>이메일</label>
-                                <input type="email" value="book@chaekmate.com" readonly>
+                            <div class="stat-item">
+                                <span class="stat-label">WISHLIST</span>
+                                <strong class="stat-value" id="statWishlist">0</strong>
                             </div>
-                            <div class="form-group">
-                                <label>전화번호</label>
-                                <input type="tel" value="010-1234-5678">
-                            </div>
-                            <div class="form-group">
-                                <label>주소</label>
-                                <input type="text" value="서울시 강남구 테헤란로 123">
-                            </div>
-                            <div class="form-actions">
-                                <button class="btn-primary">수정하기</button>
-                                <button class="btn-secondary">취소</button>
+                            <div class="stat-item">
+                                <span class="stat-label">FOLLOWING</span>
+                                <strong class="stat-value" id="statFollowing">0</strong>
                             </div>
                         </div>
-                    </section>
-
-                    <!-- 주문 내역 -->
-                    <section class="tab-content" id="ordersTab">
-                        <h2 class="section-title">주문 내역</h2>
-
-                        <div class="order-list">
-                            <div class="order-item" data-book-id="1">
-                                <div class="order-header">
-                                    <span class="order-date">2025.11.20</span>
-                                    <span class="order-number">주문번호: 20251120-001</span>
-                                    <span class="order-status">배송완료</span>
-                                </div>
-                                <div class="order-body">
-                                    <div class="order-book">
-                                        <div class="book-image">
-                                            <img src="https://via.placeholder.com/80x120?text=Book" alt="책">
-                                        </div>
-                                        <div class="book-info">
-                                            <h3>채식주의자</h3>
-                                            <p>한강 · 창비</p>
-                                            <p class="price">12,600원</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="order-actions">
-                                    <button class="btn-outline btn-track">배송 조회</button>
-                                    <button class="btn-outline btn-review-write" data-book-id="1">리뷰 작성</button>
-                                </div>
-                            </div>
-
-                            <div class="order-item" data-book-id="2">
-                                <div class="order-header">
-                                    <span class="order-date">2025.11.15</span>
-                                    <span class="order-number">주문번호: 20251115-002</span>
-                                    <span class="order-status status-shipping">배송중</span>
-                                </div>
-                                <div class="order-body">
-                                    <div class="order-book">
-                                        <div class="book-image">
-                                            <img src="https://via.placeholder.com/80x120?text=Book" alt="책">
-                                        </div>
-                                        <div class="book-info">
-                                            <h3>82년생 김지영</h3>
-                                            <p>조남주 · 민음사</p>
-                                            <p class="price">13,800원</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="order-actions">
-                                    <button class="btn-outline btn-track">배송 조회</button>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- 내 리뷰 -->
-                    <section class="tab-content" id="reviewsTab">
-                        <h2 class="section-title">내 리뷰</h2>
-
-                        <div class="review-list">
-                            <div class="review-item" data-book-id="1" data-review-id="101">
-                                <div class="review-header">
-                                    <div class="book-title">채식주의자</div>
-                                    <div class="review-rating">★★★★☆</div>
-                                    <div class="review-date">2025.11.21</div>
-                                </div>
-                                <div class="review-content">
-                                    강렬하고 인상 깊은 작품이었습니다. 한강 작가의 문체가 정말 아름답네요.
-                                </div>
-                                <div class="review-actions">
-                                    <button class="btn-text btn-edit" data-book-id="1" data-review-id="101">수정</button>
-                                    <button class="btn-text btn-delete" data-review-id="101">삭제</button>
-                                </div>
-                            </div>
-
-                            <div class="review-item" data-book-id="3" data-review-id="102">
-                                <div class="review-header">
-                                    <div class="book-title">달러구트 꿈 백화점</div>
-                                    <div class="review-rating">★★★★★</div>
-                                    <div class="review-date">2025.11.10</div>
-                                </div>
-                                <div class="review-content">
-                                    따뜻하고 감동적인 이야기였어요. 힐링되는 느낌이 좋았습니다.
-                                </div>
-                                <div class="review-actions">
-                                    <button class="btn-text btn-edit" data-book-id="3" data-review-id="102">수정</button>
-                                    <button class="btn-text btn-delete" data-review-id="102">삭제</button>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- 위시리스트 -->
-                    <section class="tab-content" id="wishlistTab">
-                        <h2 class="section-title">위시리스트</h2>
-                        <div class="wishlist-grid">
-                            <!-- JavaScript로 동적 생성 -->
-                        </div>
-                    </section>
-
-                    <!-- 독서 기록 -->
-                    <section class="tab-content" id="readingTab">
-                        <h2 class="section-title">독서 기록</h2>
-
-                        <div class="reading-stats">
-                            <div class="stat-card">
-                                <div class="stat-number">12</div>
-                                <div class="stat-label">올해 읽은 책</div>
-                            </div>
-                            <div class="stat-card">
-                                <div class="stat-number">2,450</div>
-                                <div class="stat-label">올해 읽은 페이지</div>
-                            </div>
-                            <div class="stat-card">
-                                <div class="stat-number">소설</div>
-                                <div class="stat-label">가장 많이 읽은 장르</div>
-                            </div>
-                        </div>
-
-                        <div class="reading-list">
-                            <h3>최근 읽은 책</h3>
-                            <div class="reading-item">
-                                <div class="book-thumbnail">
-                                    <img src="https://via.placeholder.com/60x90?text=Book" alt="책">
-                                </div>
-                                <div class="reading-info">
-                                    <h4>채식주의자</h4>
-                                    <p>한강</p>
-                                    <div class="reading-progress">
-                                        <div class="progress-bar">
-                                            <div class="progress-fill" style="width: 100%"></div>
-                                        </div>
-                                        <span>완독</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="reading-item">
-                                <div class="book-thumbnail">
-                                    <img src="https://via.placeholder.com/60x90?text=Book" alt="책">
-                                </div>
-                                <div class="reading-info">
-                                    <h4>미드나잇 라이브러리</h4>
-                                    <p>매트 헤이그</p>
-                                    <div class="reading-progress">
-                                        <div class="progress-bar">
-                                            <div class="progress-fill" style="width: 65%"></div>
-                                        </div>
-                                        <span>65%</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- 설정 -->
-                    <section class="tab-content" id="settingsTab">
-                        <h2 class="section-title">설정</h2>
-
-                        <div class="settings-section">
-                            <h3>알림 설정</h3>
-                            <div class="setting-item">
-                                <label>
-                                    <input type="checkbox" checked>
-                                    <span>이메일 알림 받기</span>
-                                </label>
-                            </div>
-                            <div class="setting-item">
-                                <label>
-                                    <input type="checkbox" checked>
-                                    <span>SMS 알림 받기</span>
-                                </label>
-                            </div>
-                            <div class="setting-item">
-                                <label>
-                                    <input type="checkbox">
-                                    <span>마케팅 정보 수신</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="settings-section">
-                            <h3>계정 관리</h3>
-                            <button class="btn-outline">비밀번호 변경</button>
-                            <button class="btn-danger">회원 탈퇴</button>
-                        </div>
-                    </section>
+                    </div>
                 </div>
-            </div>
+                <button class="profile-edit-btn" id="editProfileBtn" type="button">EDIT PROFILE</button>
+            </section>
+
+            <nav class="mypage-tabs" aria-label="마이페이지 탭">
+                <button class="profile-tab active" type="button" data-tab="reviews">MY REVIEWS</button>
+                <button class="profile-tab" type="button" data-tab="wishlist">WISHLIST</button>
+                <button class="profile-tab" type="button" data-tab="records">SNS RECORDS</button>
+                <button class="profile-tab" type="button" data-tab="settings">SETTINGS</button>
+            </nav>
+
+            <section class="mypage-panel active" id="reviewsTab">
+                <div class="panel-grid reviews-grid" id="reviewsGrid"></div>
+                <div class="pagination-bar" id="reviewsPagination">
+                    <button type="button" class="page-btn" id="reviewsPrevBtn">PREV</button>
+                    <span class="page-info" id="reviewsPageInfo">1 / 1</span>
+                    <button type="button" class="page-btn" id="reviewsNextBtn">NEXT</button>
+                </div>
+            </section>
+
+            <section class="mypage-panel" id="wishlistTab">
+                <div class="panel-title-row">
+                    <h3>RECENT WISHLIST</h3>
+                    <button class="link-btn" type="button" id="wishlistViewAllBtn">VIEW ALL</button>
+                </div>
+                <div class="wishlist-grid" id="wishlistGrid"></div>
+                <div class="pagination-bar" id="wishlistPagination">
+                    <button type="button" class="page-btn" id="wishlistPrevBtn">PREV</button>
+                    <span class="page-info" id="wishlistPageInfo">1 / 1</span>
+                    <button type="button" class="page-btn" id="wishlistNextBtn">NEXT</button>
+                </div>
+            </section>
+
+            <section class="mypage-panel" id="recordsTab">
+                <div class="analysis-card">
+                    <h3>AI READING ANALYSIS</h3>
+                    <div class="meter-list" id="analysisMeters"></div>
+                    <p class="analysis-note" id="analysisNote"></p>
+                </div>
+                <div class="records-list" id="recordsList"></div>
+            </section>
+
+            <section class="mypage-panel" id="settingsTab">
+                <div class="settings-card">
+                    <h3>SETTINGS</h3>
+                    <label class="toggle-item"><input type="checkbox" id="emailNoticeToggle"><span>이메일 알림 받기</span></label>
+                    <label class="toggle-item"><input type="checkbox" id="smsNoticeToggle"><span>SMS 알림 받기</span></label>
+                    <label class="toggle-item"><input type="checkbox" id="marketingNoticeToggle"><span>마케팅 정보 수신</span></label>
+                    <div class="settings-actions">
+                        <button class="line-btn" type="button" id="changePasswordBtn">비밀번호 변경</button>
+                        <button class="line-btn danger" type="button" id="deleteAccountBtn">회원 탈퇴</button>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
+
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
     <script type="module" src="/src/scripts/mypage.js"></script>
 </body>
+
 </html>
