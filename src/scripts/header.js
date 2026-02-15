@@ -1,72 +1,131 @@
-// header.ts - 완전히 새로 작성
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('HEADER TS START');
-console.log('localStorage isLoggedIn:', localStorage.getItem('isLoggedIn'));
-console.log('localStorage userInfo:', localStorage.getItem('userInfo'));
-// 로그인 상태 확인 및 헤더 업데이트
-const updateHeader = () => {
-    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+function getStoredUserInfo() {
     const userInfoStr = localStorage.getItem('userInfo');
+    if (!userInfoStr)
+        return null;
+    try {
+        const parsed = JSON.parse(userInfoStr);
+        return {
+            username: parsed.username || '사용자',
+            profileImage: parsed.profileImage || DEFAULT_PROFILE_IMAGE,
+            isPremium: Boolean(parsed.isPremium),
+        };
+    }
+    catch (_a) {
+        return null;
+    }
+}
+function hydrateUserInfoFromServer() {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        const token = localStorage.getItem('access_token');
+        if (!token)
+            return null;
+        try {
+            const response = yield fetch(`${API_BASE_URL}/mypage/overview`, {
+                cache: 'no-store',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!response.ok)
+                return null;
+            const result = yield response.json();
+            if (!(result === null || result === void 0 ? void 0 : result.success) || !((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.profile))
+                return null;
+            const serverUserInfo = {
+                username: result.data.profile.name || '사용자',
+                profileImage: result.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
+                isPremium: false,
+            };
+            localStorage.setItem('userInfo', JSON.stringify(serverUserInfo));
+            localStorage.setItem('isLoggedIn', 'true');
+            return serverUserInfo;
+        }
+        catch (_b) {
+            return null;
+        }
+    });
+}
+function renderLoggedInHeader(headerRight, userInfo) {
+    const actionAreaHTML = `
+    <div id="user-action-area">
+      <button id="btn-notifications" class="action-icon-btn">
+        <i class="fa-regular fa-bell"></i>
+        <span class="notification-dot"></span>
+      </button>
+      <button id="btn-wishlist" class="action-icon-btn">
+        <i class="fa-solid fa-heart"></i>
+      </button>
+      <div id="user-profile-area">
+        <div class="user-info-text">
+          ${userInfo.isPremium ? '<span class="premium-label">Premium Member</span>' : ''}
+          <span class="user-name">${userInfo.username}</span>
+        </div>
+        <div class="profile-image-wrapper">
+          <img src="${userInfo.profileImage || DEFAULT_PROFILE_IMAGE}" alt="User profile image">
+        </div>
+        <button class="profile-dropdown-btn" id="profile-dropdown-toggle">
+          <i class="fa-solid fa-chevron-down"></i>
+        </button>
+      </div>
+    </div>
+  `;
+    headerRight.insertAdjacentHTML('beforeend', actionAreaHTML);
+    attachLoggedInEvents();
+}
+function renderLoggedOutHeader(headerRight) {
+    const actionAreaHTML = `
+    <div id="user-action-area">
+      <button id="btn-wishlist" class="action-icon-btn">
+        <i class="fa-regular fa-heart"></i>
+      </button>
+      <button id="btn-user" class="action-icon-btn">
+        <i class="fa-regular fa-user"></i>
+      </button>
+    </div>
+  `;
+    headerRight.insertAdjacentHTML('beforeend', actionAreaHTML);
+    attachLoggedOutEvents();
+}
+const updateHeader = () => __awaiter(this, void 0, void 0, function* () {
+    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
     const headerRight = document.querySelector('.header-right');
     if (!headerRight)
         return;
-    // 기존 user-action-area 제거
     const existingActionArea = headerRight.querySelector('#user-action-area');
-    if (existingActionArea) {
+    if (existingActionArea)
         existingActionArea.remove();
+    if (!isLoggedIn) {
+        renderLoggedOutHeader(headerRight);
+        return;
     }
-    if (isLoggedIn && userInfoStr) {
-        const userInfo = JSON.parse(userInfoStr);
-        // 로그인 후 헤더 - V-BOOKS 스타일
-        const actionAreaHTML = `
-      <div id="user-action-area">
-        <button id="btn-notifications" class="action-icon-btn">
-          <i class="fa-regular fa-bell"></i>
-          <span class="notification-dot"></span>
-        </button>
-        <button id="btn-wishlist" class="action-icon-btn">
-          <i class="fa-solid fa-heart"></i>
-        </button>
-        <div id="user-profile-area">
-          <div class="user-info-text">
-            ${userInfo.isPremium ? '<span class="premium-label">Premium Member</span>' : ''}
-            <span class="user-name">${userInfo.username}</span>
-          </div>
-          <div class="profile-image-wrapper">
-            <img src="${userInfo.profileImage}" alt="User profile image">
-          </div>
-          <button class="profile-dropdown-btn" id="profile-dropdown-toggle">
-            <i class="fa-solid fa-chevron-down"></i>
-          </button>
-        </div>
-      </div>
-    `;
-        headerRight.insertAdjacentHTML('beforeend', actionAreaHTML);
-        // 이벤트 리스너 연결
-        attachLoggedInEvents();
+    const serverInfo = yield hydrateUserInfoFromServer();
+    const storedInfo = getStoredUserInfo();
+    const userInfo = serverInfo || storedInfo;
+    if (userInfo) {
+        renderLoggedInHeader(headerRight, userInfo);
+        return;
     }
-    else {
-        // 로그인 전 헤더
-        const actionAreaHTML = `
-      <div id="user-action-area">
-        <button id="btn-wishlist" class="action-icon-btn">
-          <i class="fa-regular fa-heart"></i>
-        </button>
-        <button id="btn-user" class="action-icon-btn">
-          <i class="fa-regular fa-user"></i>
-        </button>
-      </div>
-    `;
-        headerRight.insertAdjacentHTML('beforeend', actionAreaHTML);
-        // 이벤트 리스너 연결
-        attachLoggedOutEvents();
-    }
-};
-// 로그인 후 이벤트 리스너
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userInfo');
+    renderLoggedOutHeader(headerRight);
+});
 const attachLoggedInEvents = () => {
     const notificationsBtn = document.getElementById('btn-notifications');
     const wishlistBtn = document.getElementById('btn-wishlist');
     const profileToggle = document.getElementById('profile-dropdown-toggle');
     const profileArea = document.getElementById('user-profile-area');
+    const profileImageWrapper = profileArea === null || profileArea === void 0 ? void 0 : profileArea.querySelector('.profile-image-wrapper');
     if (notificationsBtn) {
         notificationsBtn.addEventListener('click', () => {
             alert('알림 기능은 준비중입니다.');
@@ -83,8 +142,13 @@ const attachLoggedInEvents = () => {
             toggleProfileDropdown(profileArea);
         });
     }
+    if (profileImageWrapper && profileArea) {
+        profileImageWrapper.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleProfileDropdown(profileArea);
+        });
+    }
 };
-// 로그인 전 이벤트 리스너
 const attachLoggedOutEvents = () => {
     const wishlistBtn = document.getElementById('btn-wishlist');
     const userBtn = document.getElementById('btn-user');
@@ -100,79 +164,63 @@ const attachLoggedOutEvents = () => {
         });
     }
 };
-// 프로필 드롭다운 토글
 const toggleProfileDropdown = (profileArea) => {
-    let dropdown = profileArea.querySelector('.profile-dropdown-menu');
-    if (dropdown) {
-        dropdown.classList.toggle('show');
+    const existing = profileArea.querySelector('.profile-dropdown-menu');
+    if (existing) {
+        existing.classList.toggle('show');
+        return;
     }
-    else {
-        // 드롭다운 메뉴 생성
-        const dropdownMenu = document.createElement('div');
-        dropdownMenu.className = 'profile-dropdown-menu show';
-        dropdownMenu.innerHTML = `
-      <a href="/mypage.html" class="dropdown-link">
-        <i class="fa-regular fa-user"></i> 마이페이지
-      </a>
-      <a href="/wishlist.html" class="dropdown-link">
-        <i class="fa-regular fa-heart"></i> 위시리스트
-      </a>
-      <div class="dropdown-divider"></div>
-      <button class="dropdown-link" id="btn-logout">
-        <i class="fa-solid fa-right-from-bracket"></i> 로그아웃
-      </button>
-    `;
-        profileArea.appendChild(dropdownMenu);
-        // 로그아웃 버튼 이벤트
-        const logoutBtn = document.getElementById('btn-logout');
-        if (logoutBtn) {
-            logoutBtn.addEventListener('click', handleLogout);
-        }
-        // 외부 클릭 시 드롭다운 닫기
-        setTimeout(() => {
-            document.addEventListener('click', (e) => {
-                const target = e.target;
-                if (!profileArea.contains(target)) {
-                    dropdownMenu.classList.remove('show');
-                    setTimeout(() => dropdownMenu.remove(), 200);
-                }
-            }, { once: true });
-        }, 0);
-    }
+    const dropdownMenu = document.createElement('div');
+    dropdownMenu.className = 'profile-dropdown-menu show';
+    dropdownMenu.innerHTML = `
+    <a href="/mypage.html" class="dropdown-link">
+      <i class="fa-regular fa-user"></i> 마이페이지
+    </a>
+    <a href="/wishlist.html" class="dropdown-link">
+      <i class="fa-regular fa-heart"></i> 위시리스트
+    </a>
+    <div class="dropdown-divider"></div>
+    <button class="dropdown-link" id="btn-logout">
+      <i class="fa-solid fa-right-from-bracket"></i> 로그아웃
+    </button>
+  `;
+    profileArea.appendChild(dropdownMenu);
+    const logoutBtn = document.getElementById('btn-logout');
+    logoutBtn === null || logoutBtn === void 0 ? void 0 : logoutBtn.addEventListener('click', handleLogout);
+    setTimeout(() => {
+        document.addEventListener('click', (e) => {
+            const target = e.target;
+            if (!profileArea.contains(target)) {
+                dropdownMenu.classList.remove('show');
+                setTimeout(() => dropdownMenu.remove(), 200);
+            }
+        }, { once: true });
+    }, 0);
 };
-// 로그아웃 처리
 const handleLogout = () => {
-    if (confirm('로그아웃 하시겠습니까?')) {
-        localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('userInfo');
-        localStorage.removeItem('token');
-        alert('로그아웃 되었습니다.');
-        location.href = '/index.html';
-    }
+    if (!confirm('로그아웃 하시겠습니까?'))
+        return;
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userInfo');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    alert('로그아웃 되었습니다.');
+    window.location.replace('/home.html');
 };
-// 검색 기능
 const handleSearch = () => {
     const searchInput = document.getElementById('searchInput');
-    if (searchInput && searchInput.value.trim()) {
-        location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
-    }
+    if (!searchInput || !searchInput.value.trim())
+        return;
+    location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
 };
-// 페이지 로드 시 실행
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('HEADER DOM READY');
-    updateHeader();
-    // 검색 기능
+document.addEventListener('DOMContentLoaded', () => __awaiter(this, void 0, void 0, function* () {
+    yield updateHeader();
     const searchBtn = document.getElementById('searchBtn');
-    if (searchBtn) {
-        searchBtn.addEventListener('click', handleSearch);
-    }
+    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
     const searchInput = document.getElementById('searchInput');
-    if (searchInput) {
-        searchInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                handleSearch();
-            }
-        });
-    }
-});
+    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter')
+            handleSearch();
+    });
+}));
 console.log('HEADER TS END');
