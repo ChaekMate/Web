@@ -462,6 +462,7 @@ body {
 .book-card {
     cursor: pointer;
     transition: all 0.3s;
+    min-width: 0;
 }
 
 .book-card:hover {
@@ -494,21 +495,32 @@ body {
 
 .book-info {
     padding: 0;
+    min-width: 0;
 }
 
 .book-info h3 {
+    display: block;
+    width: 100%;
     font-size: 15px;
     font-weight: 700;
     line-height: 1.3;
     margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .book-author {
+    display: block;
+    width: 100%;
     font-size: 13px;
     color: #666;
     text-transform: uppercase;
     font-weight: 700;
     margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* ==================== 실시간 인기 도서 ==================== */

@@ -6,7 +6,6 @@
     <title>검색 결과 - ChaekMate</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/search.css">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
@@ -33,76 +32,112 @@
             </div>
         </div>
     </header>
+
     <!-- 메인 컨텐츠 -->
-    <main class="main">
-        <div class="container">
+    <main class="search-main">
+        <!-- 사이드바 필터 -->
+        <aside class="filter-sidebar">
+            <div class="sidebar-content">
+                <div class="filter-header">
+                    <h3 class="sidebar-title">FILTERS</h3>
+                    <button class="reset-filters" id="resetFilters">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        초기화
+                    </button>
+                </div>
+                
+                <!-- 검색 타입 필터 -->
+                <section class="filter-section">
+                    <h4 class="filter-label">검색 대상</h4>
+                    <div class="search-type-grid">
+                        <button class="type-btn active" data-type="all">
+                            <span class="type-icon">📚</span>
+                            <span class="type-name">전체</span>
+                            <span class="type-count" id="countAll">0</span>
+                        </button>
+                        <button class="type-btn" data-type="book">
+                            <span class="type-icon">📖</span>
+                            <span class="type-name">도서</span>
+                            <span class="type-count" id="countBook">0</span>
+                        </button>
+                        <button class="type-btn" data-type="author">
+                            <span class="type-icon">✍️</span>
+                            <span class="type-name">저자</span>
+                            <span class="type-count" id="countAuthor">0</span>
+                        </button>
+                        <button class="type-btn" data-type="publisher">
+                            <span class="type-icon">🏢</span>
+                            <span class="type-name">출판사</span>
+                            <span class="type-count" id="countPublisher">0</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 카테고리 필터 (도서 선택 시만 표시) -->
+                <section class="filter-section category-filter" id="categoryFilter" style="display: none;">
+                    <h4 class="filter-label">카테고리</h4>
+                    <div class="category-button-groups" id="categoryButtonGroups">
+                        <!-- JavaScript로 동적 생성 -->
+                    </div>
+                </section>
+
+            </div>
+        </aside>
+
+        <!-- 검색 결과 섹션 -->
+        <section class="results-section">
             <!-- 검색 헤더 -->
-            <div class="search-header">
-                <h1 class="search-title">'<span id="searchKeyword"></span>' 검색 결과</h1>
-                <p class="search-count">총 <strong id="resultCount">0</strong>개의 결과</p>
+            <div class="search-summary">
+                <div class="summary-left">
+                    <p class="summary-label">SEARCH RESULTS</p>
+                    <h2 class="summary-title">
+                        '<span id="searchKeyword"></span>' 
+                        <span class="summary-count" id="resultCount">0건</span>
+                    </h2>
+                </div>
+                <div class="summary-right">
+                    <select class="sort-select" id="sortSelect">
+                        <option value="relevance">정확도순</option>
+                        <option value="recent">최신순</option>
+                        <option value="popular">인기순</option>
+                        <option value="price-low">가격 낮은순</option>
+                        <option value="price-high">가격 높은순</option>
+                    </select>
+                </div>
             </div>
 
-            <!-- 필터 바 -->
-            <div class="filter-bar">
-                <div class="filter-tabs">
-                    <button class="filter-tab active" data-type="all">전체</button>
-                    <button class="filter-tab" data-type="book">도서</button>
-                    <button class="filter-tab" data-type="author">저자</button>
-                    <button class="filter-tab" data-type="publisher">출판사</button>
-                </div>
-                <select class="sort-select" id="sortSelect">
-                    <option value="relevance">관련도순</option>
-                    <option value="recent">최신순</option>
-                    <option value="popular">인기순</option>
-                    <option value="price-low">낮은 가격순</option>
-                    <option value="price-high">높은 가격순</option>
-                </select>
+            <!-- 활성 필터 태그 -->
+            <div class="active-filters" id="activeFilters">
+                <!-- JavaScript로 동적 생성 -->
+            </div>
+
+            <!-- 검색 결과 그리드 -->
+            <div class="results-grid" id="searchResults">
+                <!-- JavaScript로 동적 생성 -->
             </div>
 
             <!-- 검색 결과 없음 -->
             <div class="no-results" id="noResults" style="display: none;">
                 <div class="no-results-icon">🔍</div>
                 <h2>검색 결과가 없습니다</h2>
-                <p>다른 검색어를 입력해보세요</p>
-                <div class="search-suggestions">
-                    <p class="suggestions-title">추천 검색어</p>
-                    <div class="suggestion-tags">
-                        <a href="#" class="suggestion-tag">베스트셀러</a>
-                        <a href="#" class="suggestion-tag">신간</a>
-                        <a href="#" class="suggestion-tag">자기계발</a>
-                        <a href="#" class="suggestion-tag">소설</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 검색 결과 리스트 -->
-            <div class="search-results" id="searchResults">
-                <!-- JavaScript로 동적 생성 -->
+                <p>다른 검색어를 입력하거나 필터를 변경해보세요</p>
             </div>
 
             <!-- 페이지네이션 -->
-            <div class="pagination" id="pagination">
-                <button class="page-btn" id="prevBtn">이전</button>
-                <button class="page-num active">1</button>
-                <button class="page-num">2</button>
-                <button class="page-num">3</button>
-                <button class="page-btn" id="nextBtn">다음</button>
-            </div>
-
-            <!-- 연관 검색어 -->
-            <div class="related-search">
-                <h2 class="section-title">연관 검색어</h2>
-                <div class="related-tags">
-                    <a href="#" class="related-tag">자기계발서</a>
-                    <a href="#" class="related-tag">성공</a>
-                    <a href="#" class="related-tag">동기부여</a>
-                    <a href="#" class="related-tag">목표달성</a>
+            <div class="pagination" id="pagination" style="display: none;">
+                <button class="page-nav" id="prevBtn">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="page-numbers" id="pageNumbers">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
+                <button class="page-nav" id="nextBtn">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
             </div>
-        </div>
+        </section>
     </main>
 
-    <!-- 스크립트 -->
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
     <script type="module" src="/src/scripts/search.js"></script>

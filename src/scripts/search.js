@@ -1,10 +1,29 @@
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('🔍 ChaekMate Search 로드 완료!');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const PAGE_SIZE = 10;
+const MAX_CATEGORY_SELECTION = 4;
+function createStars(rating) {
+    const filled = Math.floor(rating);
+    const empty = 5 - filled;
+    return new Array(filled + 1).join('★') + new Array(empty + 1).join('☆');
+}
 let currentKeyword = '';
-let currentFilter = 'all';
+let selectedCategoryIds = [];
+let currentSearchType = 'all';
 let currentSort = 'relevance';
 let currentPage = 1;
-// URL 파라미터 파싱
+let totalResults = 0;
+let categoriesData = [];
+// ==================== URL 파라미터 파싱 ====================
 function getSearchParams() {
     const urlParams = new URLSearchParams(window.location.search);
     currentKeyword = urlParams.get('q') || urlParams.get('keyword') || '';
@@ -15,76 +34,339 @@ function getSearchParams() {
             searchInput.value = currentKeyword;
         if (keywordElement)
             keywordElement.textContent = currentKeyword;
-        console.log('검색어:', currentKeyword);
         performSearch();
     }
     else {
         showNoResults();
     }
 }
-// 검색 API 호출
-async function performSearch() {
-    console.log(`검색 실행: "${currentKeyword}"`);
-    showLoadingAnimation();
-    try {
-        const offset = (currentPage - 1) * 10;
-        const response = await fetch(`${API_BASE_URL}/books/search?q=${encodeURIComponent(currentKeyword)}&limit=10&offset=${offset}`);
-        const data = await response.json();
-        hideLoadingAnimation();
-        if (data.success && data.data.length > 0) {
-            renderSearchResults(data.data, data.total);
+// ==================== 카테고리 조회 ====================
+function fetchCategories() {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const params = new URLSearchParams();
+            params.set('search_type', currentSearchType);
+            if (currentKeyword)
+                params.set('q', currentKeyword);
+            const response = yield fetch(`${API_BASE_URL}/books/categories?${params.toString()}`);
+            const data = yield response.json();
+            if (!data.success)
+                return;
+            categoriesData = data.data;
+            updateFilterCounts(data.search_type_counts, data.total);
+            renderCategories(data.data);
         }
-        else {
-            showNoResults();
+        catch (error) {
+            console.error('카테고리 조회 에러:', error);
         }
-    }
-    catch (error) {
-        console.error('검색 에러:', error);
-        hideLoadingAnimation();
-        showNoResults();
-    }
+    });
 }
-// 검색 결과 렌더링
+// ==================== 필터 개수 업데이트 ====================
+function updateFilterCounts(counts, fallbackTotal = 0) {
+    var _a, _b, _c, _d;
+    const countAll = document.getElementById('countAll');
+    const countBook = document.getElementById('countBook');
+    const countAuthor = document.getElementById('countAuthor');
+    const countPublisher = document.getElementById('countPublisher');
+    if (countAll)
+        countAll.textContent = ((_a = counts === null || counts === void 0 ? void 0 : counts.all) !== null && _a !== void 0 ? _a : fallbackTotal).toString();
+    if (countBook)
+        countBook.textContent = ((_b = counts === null || counts === void 0 ? void 0 : counts.book) !== null && _b !== void 0 ? _b : fallbackTotal).toString();
+    if (countAuthor)
+        countAuthor.textContent = ((_c = counts === null || counts === void 0 ? void 0 : counts.author) !== null && _c !== void 0 ? _c : fallbackTotal).toString();
+    if (countPublisher)
+        countPublisher.textContent = ((_d = counts === null || counts === void 0 ? void 0 : counts.publisher) !== null && _d !== void 0 ? _d : fallbackTotal).toString();
+}
+// ==================== 카테고리 렌더링 (버튼 그룹) ====================
+function renderCategories(categories) {
+    const categoryGroups = document.getElementById('categoryButtonGroups');
+    if (!categoryGroups)
+        return;
+    categoryGroups.innerHTML = '';
+    categories.forEach((category) => {
+        const group = document.createElement('div');
+        group.className = 'category-group';
+        const categoryBtn = document.createElement('button');
+        categoryBtn.type = 'button';
+        categoryBtn.className = 'category-main-btn';
+        categoryBtn.setAttribute('data-category-id', category.id.toString());
+        if (selectedCategoryIds.indexOf(category.id) >= 0) {
+            categoryBtn.classList.add('active');
+        }
+        categoryBtn.innerHTML = `
+            <span class="category-name">${category.name}</span>
+            <span class="category-count">${category.count}</span>
+        `;
+        group.appendChild(categoryBtn);
+        categoryGroups.appendChild(group);
+    });
+    initCategoryListeners();
+}
+// ==================== 카테고리 리스너 ====================
+function initCategoryListeners() {
+    const categoryButtons = document.querySelectorAll('.category-main-btn');
+    categoryButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const categoryId = parseInt(btn.getAttribute('data-category-id') || '0', 10);
+            if (!categoryId)
+                return;
+            const existingIndex = selectedCategoryIds.indexOf(categoryId);
+            if (existingIndex >= 0) {
+                selectedCategoryIds.splice(existingIndex, 1);
+                btn.classList.remove('active');
+            }
+            else {
+                if (selectedCategoryIds.length >= MAX_CATEGORY_SELECTION) {
+                    alert(`카테고리는 최대 ${MAX_CATEGORY_SELECTION}개까지 선택할 수 있습니다.`);
+                    return;
+                }
+                selectedCategoryIds.push(categoryId);
+                btn.classList.add('active');
+            }
+            currentPage = 1;
+            performSearch();
+            updateActiveFilters();
+        });
+    });
+}
+// ==================== 검색 타입 선택 ====================
+function initSearchTypeButtons() {
+    const typeButtons = document.querySelectorAll('.type-btn');
+    const categoryFilter = document.getElementById('categoryFilter');
+    typeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const type = (btn.getAttribute('data-type') || 'all');
+            typeButtons.forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentSearchType = type;
+            selectedCategoryIds = [];
+            currentPage = 1;
+            if (categoryFilter) {
+                categoryFilter.style.display = (type === 'book') ? 'block' : 'none';
+            }
+            performSearch();
+            updateActiveFilters();
+        });
+    });
+}
+// ==================== 정렬 변경 ====================
+function initSortSelect() {
+    const sortSelect = document.getElementById('sortSelect');
+    sortSelect === null || sortSelect === void 0 ? void 0 : sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        currentPage = 1;
+        performSearch();
+    });
+}
+// ==================== 필터 초기화 ====================
+function initResetFilters() {
+    const resetBtn = document.getElementById('resetFilters');
+    resetBtn === null || resetBtn === void 0 ? void 0 : resetBtn.addEventListener('click', () => {
+        currentSearchType = 'all';
+        selectedCategoryIds = [];
+        currentSort = 'relevance';
+        currentPage = 1;
+        document.querySelectorAll('.type-btn').forEach((btn) => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-type') === 'all') {
+                btn.classList.add('active');
+            }
+        });
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect)
+            sortSelect.value = 'relevance';
+        const categoryFilter = document.getElementById('categoryFilter');
+        if (categoryFilter)
+            categoryFilter.style.display = 'none';
+        updateActiveFilters();
+        performSearch();
+    });
+}
+// ==================== 활성 필터 표시 ====================
+function updateActiveFilters() {
+    const activeFiltersContainer = document.getElementById('activeFilters');
+    if (!activeFiltersContainer)
+        return;
+    activeFiltersContainer.innerHTML = '';
+    selectedCategoryIds.forEach((categoryId) => {
+        const categoryName = getCategoryNameById(categoryId);
+        if (!categoryName)
+            return;
+        const tag = createFilterTag(categoryName, () => {
+            selectedCategoryIds = selectedCategoryIds.filter((id) => id !== categoryId);
+            const targetButton = document.querySelector(`.category-main-btn[data-category-id="${categoryId}"]`);
+            targetButton === null || targetButton === void 0 ? void 0 : targetButton.classList.remove('active');
+            currentPage = 1;
+            performSearch();
+            updateActiveFilters();
+        });
+        activeFiltersContainer.appendChild(tag);
+    });
+}
+function createFilterTag(text, onRemove) {
+    const tag = document.createElement('div');
+    tag.className = 'filter-tag';
+    tag.innerHTML = `
+        <span>${text}</span>
+        <i class="fa-solid fa-xmark filter-tag-remove"></i>
+    `;
+    const removeBtn = tag.querySelector('.filter-tag-remove');
+    removeBtn === null || removeBtn === void 0 ? void 0 : removeBtn.addEventListener('click', onRemove);
+    return tag;
+}
+function getCategoryNameById(id) {
+    for (const category of categoriesData) {
+        if (category.id === id)
+            return category.name;
+        if (category.subcategories) {
+            for (const sub of category.subcategories) {
+                if (sub.id === id)
+                    return sub.name;
+            }
+        }
+    }
+    return null;
+}
+function sortBooks(books) {
+    const sorted = [...books];
+    if (currentSort === 'recent') {
+        return sorted.sort((a, b) => b.id - a.id);
+    }
+    if (currentSort === 'popular') {
+        return sorted.sort((a, b) => b.rating - a.rating);
+    }
+    if (currentSort === 'price-low') {
+        return sorted.sort((a, b) => a.price - b.price);
+    }
+    if (currentSort === 'price-high') {
+        return sorted.sort((a, b) => b.price - a.price);
+    }
+    return sorted;
+}
+// ==================== 검색 API 호출 ====================
+function performSearch() {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!currentKeyword) {
+            showNoResults();
+            renderPagination(0);
+            return;
+        }
+        showLoadingAnimation();
+        try {
+            const offset = (currentPage - 1) * PAGE_SIZE;
+            const params = new URLSearchParams();
+            params.set('q', currentKeyword);
+            params.set('limit', PAGE_SIZE.toString());
+            params.set('offset', offset.toString());
+            params.set('search_type', currentSearchType);
+            selectedCategoryIds.forEach((categoryId) => {
+                params.append('category_id', categoryId.toString());
+            });
+            const response = yield fetch(`${API_BASE_URL}/books/search?${params.toString()}`);
+            const data = yield response.json();
+            hideLoadingAnimation();
+            if (data.success) {
+                totalResults = data.total;
+                if (data.data.length > 0) {
+                    renderSearchResults(sortBooks(data.data), data.total);
+                }
+                else {
+                    showNoResults();
+                }
+                renderPagination(data.total);
+                yield fetchCategories();
+            }
+            else {
+                showNoResults();
+                renderPagination(0);
+            }
+        }
+        catch (error) {
+            console.error('검색 에러:', error);
+            hideLoadingAnimation();
+            showNoResults();
+            renderPagination(0);
+        }
+    });
+}
+// ==================== 검색 결과 렌더링 ====================
 function renderSearchResults(books, total) {
     const resultsSection = document.getElementById('searchResults');
     const noResultsSection = document.getElementById('noResults');
     const resultCount = document.getElementById('resultCount');
     if (noResultsSection)
         noResultsSection.style.display = 'none';
-    if (resultsSection)
-        resultsSection.style.display = 'block';
-    if (resultCount)
-        resultCount.textContent = String(total);
+    if (resultsSection) {
+        resultsSection.style.display = 'grid';
+        if (resultCount)
+            resultCount.textContent = `${total}건`;
+    }
     if (!resultsSection)
         return;
-    const html = books.map(book => `
-        <div class="result-item book-item" data-book-id="${book.id}">
-            <div class="item-image">
-                <img src="${book.cover_image}" alt="${book.title}" onerror="this.src='https://via.placeholder.com/120x180?text=Book'">
+    const html = books.map((book) => `
+        <div class="book-card book-item" data-book-id="${book.id}">
+            <div class="book-cover-wrapper">
+                <img class="book-cover" src="${book.cover_image}" alt="${book.title}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
             </div>
-            <div class="item-content">
-                <div class="item-badge">도서</div>
-                <h3 class="item-title">${book.title}</h3>
-                <p class="item-author">${book.author} · ${book.publisher}</p>
-                <div class="item-rating">
-                    <span class="stars">${'★'.repeat(Math.floor(book.rating))}${'☆'.repeat(5 - Math.floor(book.rating))}</span>
-                    <span class="rating-score">${book.rating.toFixed(1)}</span>
-                </div>
-                <p class="item-description">${book.description || '도서 설명이 없습니다.'}</p>
+            <h3 class="book-title">${book.title}</h3>
+            <p class="book-meta">${book.author} · ${book.publisher}</p>
+            <div class="book-rating">
+                <span class="stars">${createStars(book.rating)}</span>
+                <span class="rating-score">${book.rating.toFixed(1)}</span>
             </div>
-            <div class="item-actions">
-                <p class="item-price">${book.price.toLocaleString()}원</p>
-                <button class="btn-cart">장바구니</button>
-                <button class="btn-buy">바로구매</button>
+            <div class="book-price">
+                <span class="price-current">${book.price.toLocaleString()}원</span>
             </div>
         </div>
     `).join('');
     resultsSection.innerHTML = html;
-    // 이벤트 재등록
-    initCartButtons();
-    initBuyButtons();
     initResultItemClick();
     highlightKeyword();
+}
+function renderPagination(total) {
+    const pagination = document.getElementById('pagination');
+    const pageNumbers = document.getElementById('pageNumbers');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    if (!pagination || !pageNumbers || !prevBtn || !nextBtn)
+        return;
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+    if (totalPages <= 1) {
+        pagination.style.display = 'none';
+        return;
+    }
+    pagination.style.display = 'flex';
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = currentPage >= totalPages;
+    prevBtn.onclick = () => {
+        if (currentPage <= 1)
+            return;
+        currentPage -= 1;
+        performSearch();
+    };
+    nextBtn.onclick = () => {
+        if (currentPage >= totalPages)
+            return;
+        currentPage += 1;
+        performSearch();
+    };
+    const maxVisible = 5;
+    const startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+    const endPage = Math.min(totalPages, startPage + maxVisible - 1);
+    pageNumbers.innerHTML = '';
+    for (let page = startPage; page <= endPage; page += 1) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'page-num';
+        if (page === currentPage)
+            btn.classList.add('active');
+        btn.textContent = page.toString();
+        btn.addEventListener('click', () => {
+            currentPage = page;
+            performSearch();
+        });
+        pageNumbers.appendChild(btn);
+    }
 }
 function showLoadingAnimation() {
     const results = document.getElementById('searchResults');
@@ -99,92 +381,54 @@ function hideLoadingAnimation() {
 function showNoResults() {
     const resultsSection = document.getElementById('searchResults');
     const noResultsSection = document.getElementById('noResults');
+    const resultCount = document.getElementById('resultCount');
     if (resultsSection)
         resultsSection.style.display = 'none';
     if (noResultsSection)
         noResultsSection.style.display = 'block';
+    if (resultCount)
+        resultCount.textContent = '0건';
 }
-// 검색 실행
+// ==================== 검색 실행 ====================
 function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
         const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
-        if (keyword) {
-            const newUrl = `${window.location.pathname}?q=${encodeURIComponent(keyword)}`;
-            window.history.pushState({}, '', newUrl);
-            currentKeyword = keyword;
-            currentPage = 1;
-            performSearch();
-        }
+        if (!keyword)
+            return;
+        const newUrl = `${window.location.pathname}?q=${encodeURIComponent(keyword)}`;
+        window.history.pushState({}, '', newUrl);
+        currentKeyword = keyword;
+        currentSearchType = 'all';
+        selectedCategoryIds = [];
+        currentSort = 'relevance';
+        currentPage = 1;
+        document.querySelectorAll('.type-btn').forEach((btn) => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-type') === 'all') {
+                btn.classList.add('active');
+            }
+        });
+        const categoryFilter = document.getElementById('categoryFilter');
+        if (categoryFilter)
+            categoryFilter.style.display = 'none';
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect)
+            sortSelect.value = 'relevance';
+        updateActiveFilters();
+        performSearch();
     };
     searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
     searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
-    console.log('✅ 검색 기능 초기화 완료');
 }
-// 필터 탭
-function initFilterTabs() {
-    const filterTabs = document.querySelectorAll('.filter-tab');
-    filterTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            filterTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-            currentFilter = tab.getAttribute('data-filter') || 'all';
-            currentPage = 1;
-            console.log('필터 변경:', currentFilter);
-            performSearch();
-        });
-    });
-    console.log('✅ 필터 탭 초기화 완료');
-}
-// 정렬
-function initSortSelect() {
-    const sortSelect = document.getElementById('sortSelect');
-    sortSelect === null || sortSelect === void 0 ? void 0 : sortSelect.addEventListener('change', () => {
-        currentSort = sortSelect.value;
-        currentPage = 1;
-        console.log('정렬 변경:', currentSort);
-        performSearch();
-    });
-    console.log('✅ 정렬 선택 초기화 완료');
-}
-// 장바구니 담기
-function initCartButtons() {
-    const cartBtns = document.querySelectorAll('.btn-cart');
-    cartBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            var _a;
-            e.stopPropagation();
-            const item = btn.closest('.result-item');
-            const title = (_a = item === null || item === void 0 ? void 0 : item.querySelector('.item-title')) === null || _a === void 0 ? void 0 : _a.textContent;
-            console.log('장바구니 담기:', title);
-            alert(`"${title}"이(가) 장바구니에 담겼습니다.`);
-        });
-    });
-    console.log('✅ 장바구니 버튼 초기화 완료');
-}
-// 바로구매
-function initBuyButtons() {
-    const buyBtns = document.querySelectorAll('.btn-buy');
-    buyBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            var _a;
-            e.stopPropagation();
-            const item = btn.closest('.result-item');
-            const title = (_a = item === null || item === void 0 ? void 0 : item.querySelector('.item-title')) === null || _a === void 0 ? void 0 : _a.textContent;
-            console.log('바로구매:', title);
-            alert('바로구매 기능은 준비 중입니다.');
-        });
-    });
-    console.log('✅ 바로구매 버튼 초기화 완료');
-}
-// 결과 아이템 클릭 (도서 상세로 이동)
+// ==================== 결과 아이템 클릭 ====================
 function initResultItemClick() {
     const bookItems = document.querySelectorAll('.book-item');
-    bookItems.forEach(item => {
+    bookItems.forEach((item) => {
         item.addEventListener('click', (e) => {
             if (e.target.tagName === 'BUTTON')
                 return;
@@ -194,80 +438,15 @@ function initResultItemClick() {
             }
         });
     });
-    console.log('✅ 결과 아이템 클릭 초기화 완료');
 }
-// 페이지네이션
-function initPagination() {
-    const pageNums = document.querySelectorAll('.page-num');
-    const prevBtn = document.querySelector('.page-btn.prev');
-    const nextBtn = document.querySelector('.page-btn.next');
-    pageNums.forEach(pageNum => {
-        pageNum.addEventListener('click', () => {
-            pageNums.forEach(p => p.classList.remove('active'));
-            pageNum.classList.add('active');
-            currentPage = parseInt(pageNum.textContent || '1');
-            console.log('페이지 이동:', currentPage);
-            performSearch();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    });
-    prevBtn === null || prevBtn === void 0 ? void 0 : prevBtn.addEventListener('click', () => {
-        if (currentPage > 1) {
-            currentPage--;
-            performSearch();
-            updatePaginationUI();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-    });
-    nextBtn === null || nextBtn === void 0 ? void 0 : nextBtn.addEventListener('click', () => {
-        currentPage++;
-        performSearch();
-        updatePaginationUI();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    console.log('✅ 페이지네이션 초기화 완료');
-}
-function updatePaginationUI() {
-    const pageNums = document.querySelectorAll('.page-num');
-    const prevBtn = document.querySelector('.page-btn.prev');
-    pageNums.forEach((pageNum, index) => {
-        pageNum.classList.toggle('active', index + 1 === currentPage);
-    });
-    if (prevBtn)
-        prevBtn.disabled = currentPage === 1;
-}
-// 연관 검색어 클릭
-function initRelatedTags() {
-    const relatedTags = document.querySelectorAll('.related-tag');
-    const suggestionTags = document.querySelectorAll('.suggestion-tag');
-    Array.from(relatedTags).concat(Array.from(suggestionTags)).forEach(tag => {
-        tag.addEventListener('click', (e) => {
-            var _a;
-            e.preventDefault();
-            const keyword = (_a = tag.textContent) === null || _a === void 0 ? void 0 : _a.trim();
-            if (keyword) {
-                const searchInput = document.getElementById('searchInput');
-                if (searchInput)
-                    searchInput.value = keyword;
-                currentKeyword = keyword;
-                currentPage = 1;
-                const newUrl = `${window.location.pathname}?q=${encodeURIComponent(keyword)}`;
-                window.history.pushState({}, '', newUrl);
-                performSearch();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        });
-    });
-    console.log('✅ 연관 검색어 초기화 완료');
-}
-// 검색어 하이라이트
+// ==================== 검색어 하이라이트 ====================
 function highlightKeyword() {
     const keyword = currentKeyword.toLowerCase();
-    const titles = document.querySelectorAll('.item-title');
-    titles.forEach(title => {
+    const titles = document.querySelectorAll('.book-title');
+    titles.forEach((title) => {
         const text = title.textContent || '';
         const lowerText = text.toLowerCase();
-        if (lowerText.includes(keyword)) {
+        if (keyword && lowerText.indexOf(keyword) >= 0) {
             const index = lowerText.indexOf(keyword);
             const before = text.substring(0, index);
             const match = text.substring(index, index + keyword.length);
@@ -275,24 +454,17 @@ function highlightKeyword() {
             title.innerHTML = `${before}<mark style="background-color: #ffeb3b; font-weight: 900;">${match}</mark>${after}`;
         }
     });
-    console.log('✅ 검색어 하이라이트 완료');
 }
-// 메인 초기화
+// ==================== 메인 초기화 ====================
 function initSearchPage() {
-    console.log('🎬 ChaekMate Search 초기화 시작...');
     getSearchParams();
     initSearch();
-    initFilterTabs();
+    initSearchTypeButtons();
     initSortSelect();
-    initCartButtons();
-    initBuyButtons();
-    initResultItemClick();
-    initPagination();
-    initRelatedTags();
+    initResetFilters();
     if (currentKeyword) {
         setTimeout(highlightKeyword, 100);
     }
-    console.log('✨ ChaekMate Search 초기화 완료!');
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSearchPage);
