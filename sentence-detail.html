@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
-    <link rel="stylesheet" href="/src/styles/sentence-detail.css">
+    <link rel="stylesheet" href="/src/styles/sentence-detail.css?v=20260216-5">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
@@ -40,6 +40,12 @@
             <i class="fa-solid fa-arrow-left"></i> BACK TO FEED
         </a>
         <div class="detail-nav-actions">
+            <button class="edit-btn" id="editPostBtn" style="display:none;">
+                <i class="fa-regular fa-pen-to-square"></i> EDIT
+            </button>
+            <button class="delete-btn" id="deletePostBtn" style="display:none;">
+                <i class="fa-regular fa-trash-can"></i> DELETE
+            </button>
             <button class="share-btn">
                 <i class="fa-solid fa-share-nodes"></i> SHARE
             </button>
@@ -52,43 +58,33 @@
         <section class="sentence-main">
             <div class="sentence-display">
                 <span class="sentence-badge">SELECTED SENTENCE</span>
-                <h1 class="sentence-text large" data-sentence-id="1">
-                    "나는 나를 파괴할 권리가 있다"
-                </h1>
+                <h1 class="sentence-text large" data-sentence-id="" id="detailQuote">문장을 불러오는 중...</h1>
                 <div class="sentence-author">
-                    <span class="author-name">— 한강</span>
+                    <span class="author-name" id="detailAuthorName">—</span>
                     <span class="divider"></span>
-                    <span class="book-title">채식주의자</span>
+                    <span class="book-title" id="detailBookTitle">-</span>
                 </div>
             </div>
 
             <div class="user-reflection">
                 <div class="user-info">
-                    <div class="user-avatar large">K</div>
+                    <div class="user-avatar large" id="detailAvatar">-</div>
                     <div class="user-details">
-                        <p class="username">@bookworm</p>
-                        <p class="post-time">Curated on 2025.01.15</p>
+                        <p class="username" id="detailUsername">@user</p>
+                        <p class="post-time" id="detailPostTime">-</p>
                     </div>
+                    <button type="button" class="follow-btn" id="followAuthorBtn">팔로우</button>
                 </div>
-                <div class="user-thoughts">
-                    <p>
-                        이 문장이 너무 강렬해서 한참을 멍하니 책을 보고 있었습니다. 
-                        인간의 자유 의지와 선택에 대해 깊이 생각하게 만드는 문장이었어요.
-                    </p>
-                </div>
-                <div class="sentence-tags">
-                    <span class="tag">#충격적인</span>
-                    <span class="tag">#인상깊은</span>
-                    <span class="tag">#한강</span>
-                </div>
-            </div>
-
-            <!-- Visual Context -->
-            <div class="visual-context">
-                <img src="https://via.placeholder.com/800x450?text=Visual+Context" alt="Visual Context">
-                <div class="visual-caption">
-                    <p class="caption-label">VISUAL INSIGHT</p>
-                    <p class="caption-text">이 문장의 차분하고 단단한 무게감을 시각화한 이미지입니다.</p>
+                <div class="reflection-content">
+                    <div class="reflection-text">
+                        <div class="user-thoughts">
+                            <p id="detailThoughts">작성된 감상이 없습니다.</p>
+                        </div>
+                        <div class="sentence-tags" id="detailTags"></div>
+                    </div>
+                    <div class="post-image-inline" id="detailPostImageWrap" style="display:none;">
+                        <img id="detailPostImage" alt="첨부 이미지">
+                    </div>
                 </div>
             </div>
         </section>
@@ -97,35 +93,31 @@
         <aside class="post-sidebar">
             <!-- Action Stats -->
             <div class="stats-panel">
-                <button class="stat-btn like-btn active" data-count="45">
+                <button class="stat-btn like-btn" data-count="0">
                     <i class="fa-regular fa-heart"></i>
-                    <span class="count">45</span> LIKES
+                    <span class="count" id="likeCount">0</span> LIKES
                 </button>
-                <button class="stat-btn bookmark-btn" data-count="8">
+                <button class="stat-btn bookmark-btn" data-count="0">
                     <i class="fa-regular fa-bookmark"></i>
-                    <span class="count">8</span> SAVES
+                    <span class="count" id="bookmarkCount">0</span> SAVES
                 </button>
             </div>
 
             <!-- AI Insight Panel -->
-            <div class="ai-insight">
+            <div class="ai-insight" id="detailAiInsight" style="display:none;">
                 <div class="ai-badge">
                     <div class="pulse-dot"></div>
                     <span>AI ANALYSIS</span>
                 </div>
-                <h3>문장의 결 분석</h3>
-                <p class="ai-description">
-                    이 문장은 '자유'와 '주체성' 키워드에서 높은 점수를 보입니다. 
-                    당신이 최근 수집한 문장들과 89% 유사한 철학적 궤적을 그리며, 
-                    현재 당신의 심리적 안정감을 강화하는 데 도움을 줄 수 있는 문장입니다.
-                </p>
-                <div class="ai-metric">
+                <h3 id="detailAiTitle"></h3>
+                <p class="ai-description" id="detailAiDescription"></p>
+                <div class="ai-metric" id="detailAiMetric" style="display:none;">
                     <div class="metric-header">
-                        <span>Resilience</span>
-                        <span>95%</span>
+                        <span id="detailAiMetricName"></span>
+                        <span id="detailAiMetricValue"></span>
                     </div>
                     <div class="metric-bar">
-                        <div class="metric-fill" style="width: 95%"></div>
+                        <div class="metric-fill" id="detailAiMetricFill" style="width: 0%"></div>
                     </div>
                 </div>
                 <i class="fa-solid fa-microchip ai-icon"></i>
@@ -133,52 +125,25 @@
 
             <!-- Book Info Card -->
             <div class="book-card">
-                <div class="book-reference" data-book-id="1">
+                <div class="book-reference" data-book-id="" id="detailBookRef">
                     <div class="book-cover-medium">
-                        <img src="https://via.placeholder.com/120x170?text=채식주의자" alt="책 표지">
+                        <img src="/src/images/default-profile.svg" alt="책 표지" id="detailBookCover">
                     </div>
                     <div class="book-info-medium">
-                        <h4>채식주의자</h4>
-                        <p class="author">한강</p>
-                        <p class="publisher">창비</p>
-                        <a href="/book-detail.html?id=1" class="btn-view-book">BUY ON ALADIN</a>
+                        <h4 id="detailBookCardTitle">-</h4>
+                        <p class="author" id="detailBookCardAuthor">-</p>
+                        <p class="publisher" id="detailBookCardPublisher">-</p>
+                        <a href="#" class="btn-view-book" id="detailBookLink">도서 상세 보기</a>
                     </div>
                 </div>
             </div>
 
             <!-- Comments Section -->
             <div class="comments-section-sidebar">
-                <h3 class="comments-title">COMMENTS <span class="count">(12)</span></h3>
+                <h3 class="comments-title">COMMENTS <span class="count" id="commentCountBadge">(0)</span></h3>
                 
                 <!-- 댓글 목록 -->
-                <div class="comments-list">
-                    <div class="comment-item">
-                        <img src="https://via.placeholder.com/40" class="comment-avatar" alt="user">
-                        <div class="comment-content">
-                            <p class="comment-username">@reader_lee</p>
-                            <p class="comment-text">오늘 가장 필요했던 문장이네요. 공유 감사합니다.</p>
-                            <div class="comment-actions">
-                                <button class="btn-comment-like">
-                                    ❤️ <span>5</span>
-                                </button>
-                                <button class="btn-comment-reply">답글</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="comment-item">
-                        <img src="https://via.placeholder.com/40" class="comment-avatar" alt="user">
-                        <div class="comment-content">
-                            <p class="comment-username">@poem_lover</p>
-                            <p class="comment-text">한강 작가님의 문장은 항상 깊은 울림을 줍니다.</p>
-                            <div class="comment-actions">
-                                <button class="btn-comment-like">
-                                    ❤️ <span>3</span>
-                                </button>
-                                <button class="btn-comment-reply">답글</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div class="comments-list" id="commentsList"></div>
 
                 <!-- 댓글 작성 -->
                 <form class="comment-form" id="commentForm">
@@ -197,7 +162,7 @@
                     </div>
                 </form>
                 
-                <button class="btn-load-more-comments">댓글 더보기 (9개 남음)</button>
+                <button class="btn-load-more-comments" type="button" id="loadMoreCommentsBtn">댓글 더보기</button>
             </div>
         </aside>
     </main>
@@ -205,31 +170,14 @@
     <!-- Related Sentences Grid -->
     <section class="related-sentences">
         <div class="related-header">
-            <h2 class="section-title">MORE FROM @BOOKWORM</h2>
-            <button class="btn-view-all">VIEW ALL</button>
+            <h2 class="section-title" id="relatedHeaderTitle">RELATED SENTENCES</h2>
+            <button class="btn-view-all" type="button" id="relatedViewAllBtn">VIEW ALL</button>
         </div>
-        <div class="related-grid">
-            <article class="related-card" data-sentence-id="2">
-                <p class="related-text">"꿈이라면 좋겠어. 악몽이라면 더 좋고."</p>
-                <p class="related-author">— 한강</p>
-            </article>
-            <article class="related-card" data-sentence-id="3">
-                <p class="related-text">"그는 어둠 속을 헤매고 있었다."</p>
-                <p class="related-author">— 한강</p>
-            </article>
-            <article class="related-card" data-sentence-id="4">
-                <p class="related-text">"자유는 책임을 의미한다."</p>
-                <p class="related-author">— 조지 버나드 쇼</p>
-            </article>
-            <article class="related-card" data-sentence-id="5">
-                <p class="related-text">"행복은 목적지가 아니라 여행하는 과정이다."</p>
-                <p class="related-author">— 마가렛 리 런벡</p>
-            </article>
-        </div>
+        <div class="related-grid" id="relatedGrid"></div>
     </section>
 
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
-    <script type="module" src="/src/scripts/sentence-detail.ts"></script>
+    <script type="module" src="/src/scripts/sentence-detail.js?v=20260216-5"></script>
 </body>
 </html>
