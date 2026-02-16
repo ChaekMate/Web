@@ -2,7 +2,6 @@ console.log('📊 ChaekMate Compare 로드 완료!');
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 let selectedBookIds: number[] = [];
-let selectedBooks: Book[] = [];
 
 interface Book {
     id: number;
@@ -41,11 +40,6 @@ interface CompareResponse {
     };
 }
 
-interface BookDetailResponse {
-    success: boolean;
-    data?: Book;
-}
-
 // URL 파라미터에서 도서 ID 추출
 function getBookIdsFromUrl(): number[] {
     const urlParams = new URLSearchParams(window.location.search);
@@ -70,44 +64,24 @@ function initSelectionSlots(): void {
 }
 
 function renderSlotState(): void {
-    const selectedBookMap = new Map<number, Book>();
-    selectedBooks.forEach((book) => {
-        selectedBookMap.set(book.id, book);
-    });
-
     for (let index = 1; index <= 3; index += 1) {
         const slotEl = document.getElementById(`slot${index}`);
         if (!slotEl) continue;
 
-        const contentEl = slotEl.querySelector('.slot-content');
+        const titleEl = slotEl.querySelector('.slot-title');
+        const descEl = slotEl.querySelector('.slot-desc');
         const selectedId = selectedBookIds[index - 1];
-        const selectedBook = selectedId ? selectedBookMap.get(selectedId) : null;
 
-        if (selectedBook) {
+        if (selectedId) {
             slotEl.classList.remove('empty');
-            slotEl.classList.add('filled');
-            if (contentEl) {
-                contentEl.innerHTML = `
-                    <div class="selected-book-cover">
-                        <img src="${selectedBook.cover_image}" alt="${selectedBook.title}">
-                    </div>
-                    <div class="selected-book-info">
-                        <p class="selected-book-title">${selectedBook.title}</p>
-                        <p class="selected-book-author">${selectedBook.author}</p>
-                    </div>
-                `;
-            }
+            if (titleEl) titleEl.textContent = `선택된 도서 #${selectedId}`;
+            if (descEl) descEl.textContent = '다시 선택하려면 클릭';
         } else {
             slotEl.classList.add('empty');
-            slotEl.classList.remove('filled');
-            if (contentEl) {
-                const title = index === 1 ? '첫번째 도서 선택하기' : index === 2 ? '두번째 도서 선택하기' : '세번째 도서 선택하기';
-                contentEl.innerHTML = `
-                    <i class="fa-solid fa-plus"></i>
-                    <p class="slot-title">${title}</p>
-                    <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
-                `;
-            }
+            if (index === 1 && titleEl) titleEl.textContent = '첫번째 도서 선택하기';
+            if (index === 2 && titleEl) titleEl.textContent = '두번째 도서 선택하기';
+            if (index === 3 && titleEl) titleEl.textContent = '세번째 도서 선택하기';
+            if (descEl) descEl.textContent = '클릭 시 전체 도서 페이지로 이동';
         }
     }
 }
@@ -125,28 +99,6 @@ function updateCompareButtonState(): void {
             ? '비교하기 버튼을 눌러 도서를 비교하세요'
             : '최소 2권의 도서를 선택해주세요';
     }
-}
-
-async function loadSelectedBooks(bookIds: number[]): Promise<void> {
-    if (!bookIds.length) {
-        selectedBooks = [];
-        return;
-    }
-
-    const requests = bookIds.map(async (bookId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
-            const result: BookDetailResponse = await response.json();
-            if (!response.ok || !result.success || !result.data) return null;
-            return result.data;
-        } catch (error) {
-            console.error(error);
-            return null;
-        }
-    });
-
-    const books = await Promise.all(requests);
-    selectedBooks = books.filter((book): book is Book => Boolean(book));
 }
 
 // 도서 비교 API 호출
@@ -377,7 +329,7 @@ function initCompareButton(): void {
 }
 
 // 초기화
-async function initCompare(): Promise<void> {
+function initCompare(): void {
     console.log('🎬 ChaekMate Compare 초기화 시작...');
     
     initSearch();
@@ -385,7 +337,6 @@ async function initCompare(): Promise<void> {
     initCompareButton();
     
     selectedBookIds = getBookIdsFromUrl().slice(0, 3);
-    await loadSelectedBooks(selectedBookIds);
     renderSlotState();
     updateCompareButtonState();
     
