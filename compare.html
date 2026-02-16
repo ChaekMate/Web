@@ -48,8 +48,8 @@
                 <div class="selection-slot empty" data-slot="1" id="slot1">
                     <div class="slot-content">
                         <i class="fa-solid fa-plus"></i>
-                        <p class="slot-title">첫 번째 도서</p>
-                        <p class="slot-desc">클릭하여 선택</p>
+                        <p class="slot-title">첫번째 도서 선택하기</p>
+                        <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
                     </div>
                     <button class="btn-remove-book" style="display: none;">
                         <i class="fa-solid fa-times"></i>
@@ -59,8 +59,8 @@
                 <div class="selection-slot empty" data-slot="2" id="slot2">
                     <div class="slot-content">
                         <i class="fa-solid fa-plus"></i>
-                        <p class="slot-title">두 번째 도서</p>
-                        <p class="slot-desc">클릭하여 선택</p>
+                        <p class="slot-title">두번째 도서 선택하기</p>
+                        <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
                     </div>
                     <button class="btn-remove-book" style="display: none;">
                         <i class="fa-solid fa-times"></i>
@@ -70,8 +70,8 @@
                 <div class="selection-slot empty" data-slot="3" id="slot3">
                     <div class="slot-content">
                         <i class="fa-solid fa-plus"></i>
-                        <p class="slot-title">세 번째 도서</p>
-                        <p class="slot-desc">클릭하여 선택</p>
+                        <p class="slot-title">세번째 도서 선택하기</p>
+                        <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
                     </div>
                     <button class="btn-remove-book" style="display: none;">
                         <i class="fa-solid fa-times"></i>
@@ -91,6 +91,12 @@
             <!-- 로딩 상태 -->
             <div class="loading-state" id="loadingState" style="display: none;">
                 <p>도서 정보를 불러오는 중...</p>
+            </div>
+
+            <!-- 에러 상태 -->
+            <div class="error-state" id="errorState" style="display: none;">
+                <p>비교 데이터를 불러오지 못했습니다.</p>
+                <button class="retry-btn" onclick="location.href='/all-book.html'">도서 선택 페이지로 이동</button>
             </div>
 
             <!-- 비교 테이블 -->
