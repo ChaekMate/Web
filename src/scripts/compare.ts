@@ -1,6 +1,8 @@
 console.log('📊 ChaekMate Compare 로드 완료!');
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+let selectedBookIds: number[] = [];
+let selectedBooks: Book[] = [];
 
 interface Book {
     id: number;
@@ -39,6 +41,11 @@ interface CompareResponse {
     };
 }
 
+interface BookDetailResponse {
+    success: boolean;
+    data?: Book;
+}
+
 // URL 파라미터에서 도서 ID 추출
 function getBookIdsFromUrl(): number[] {
     const urlParams = new URLSearchParams(window.location.search);
@@ -49,6 +56,97 @@ function getBookIdsFromUrl(): number[] {
     }
     
     return idsParam.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
+}
+
+function initSelectionSlots(): void {
+    const slots = document.querySelectorAll('.selection-slot');
+    slots.forEach((slot) => {
+        slot.addEventListener('click', () => {
+            if (slot.classList.contains('empty')) {
+                window.location.href = '/all-book.html';
+            }
+        });
+    });
+}
+
+function renderSlotState(): void {
+    const selectedBookMap = new Map<number, Book>();
+    selectedBooks.forEach((book) => {
+        selectedBookMap.set(book.id, book);
+    });
+
+    for (let index = 1; index <= 3; index += 1) {
+        const slotEl = document.getElementById(`slot${index}`);
+        if (!slotEl) continue;
+
+        const contentEl = slotEl.querySelector('.slot-content');
+        const selectedId = selectedBookIds[index - 1];
+        const selectedBook = selectedId ? selectedBookMap.get(selectedId) : null;
+
+        if (selectedBook) {
+            slotEl.classList.remove('empty');
+            slotEl.classList.add('filled');
+            if (contentEl) {
+                contentEl.innerHTML = `
+                    <div class="selected-book-cover">
+                        <img src="${selectedBook.cover_image}" alt="${selectedBook.title}">
+                    </div>
+                    <div class="selected-book-info">
+                        <p class="selected-book-title">${selectedBook.title}</p>
+                        <p class="selected-book-author">${selectedBook.author}</p>
+                    </div>
+                `;
+            }
+        } else {
+            slotEl.classList.add('empty');
+            slotEl.classList.remove('filled');
+            if (contentEl) {
+                const title = index === 1 ? '첫번째 도서 선택하기' : index === 2 ? '두번째 도서 선택하기' : '세번째 도서 선택하기';
+                contentEl.innerHTML = `
+                    <i class="fa-solid fa-plus"></i>
+                    <p class="slot-title">${title}</p>
+                    <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
+                `;
+            }
+        }
+    }
+}
+
+function updateCompareButtonState(): void {
+    const compareBtn = document.getElementById('btnCompare') as HTMLButtonElement | null;
+    const compareHint = document.querySelector('.compare-hint');
+    if (!compareBtn) return;
+
+    const enabled = selectedBookIds.length >= 2;
+    compareBtn.disabled = !enabled;
+
+    if (compareHint) {
+        compareHint.textContent = enabled
+            ? '비교하기 버튼을 눌러 도서를 비교하세요'
+            : '최소 2권의 도서를 선택해주세요';
+    }
+}
+
+async function loadSelectedBooks(bookIds: number[]): Promise<void> {
+    if (!bookIds.length) {
+        selectedBooks = [];
+        return;
+    }
+
+    const requests = bookIds.map(async (bookId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+            const result: BookDetailResponse = await response.json();
+            if (!response.ok || !result.success || !result.data) return null;
+            return result.data;
+        } catch (error) {
+            console.error(error);
+            return null;
+        }
+    });
+
+    const books = await Promise.all(requests);
+    selectedBooks = books.filter((book): book is Book => Boolean(book));
 }
 
 // 도서 비교 API 호출
@@ -250,7 +348,7 @@ function renderTable(books: Book[], summary: any): void {
 
 // 검색 기능
 function initSearch(): void {
-    const searchBtn = document.querySelector('.search-btn');
+    const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput') as HTMLInputElement;
 
     const handleSearch = (): void => {
@@ -268,20 +366,28 @@ function initSearch(): void {
     console.log('✅ 검색 기능 초기화 완료');
 }
 
+function initCompareButton(): void {
+    const compareBtn = document.getElementById('btnCompare');
+    if (!compareBtn) return;
+
+    compareBtn.addEventListener('click', () => {
+        if (selectedBookIds.length < 2) return;
+        compareBooks(selectedBookIds);
+    });
+}
+
 // 초기화
-function initCompare(): void {
+async function initCompare(): Promise<void> {
     console.log('🎬 ChaekMate Compare 초기화 시작...');
     
     initSearch();
+    initSelectionSlots();
+    initCompareButton();
     
-    const bookIds = getBookIdsFromUrl();
-    
-    if (bookIds.length === 0) {
-        showError('비교할 도서를 선택해주세요.');
-        return;
-    }
-    
-    compareBooks(bookIds);
+    selectedBookIds = getBookIdsFromUrl().slice(0, 3);
+    await loadSelectedBooks(selectedBookIds);
+    renderSlotState();
+    updateCompareButtonState();
     
     console.log('✨ ChaekMate Compare 초기화 완료!');
 }

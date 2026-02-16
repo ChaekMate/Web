@@ -91,6 +91,8 @@ const initLoginForm = (): void => {
       // 토큰 저장
       if (data.access_token) {
         localStorage.setItem('access_token', data.access_token);
+        // 레거시 코드 호환
+        localStorage.setItem('token', data.access_token);
       }
       if (data.refresh_token) {
         localStorage.setItem('refresh_token', data.refresh_token);
