@@ -2,6 +2,15 @@
  * ChaekMate Customer Service TypeScript
  * 고객센터 페이지 기능 관리 - 백엔드 API 연동
  */
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('📞 ChaekMate CS 로드 완료!');
 // ==================== API 설정 ====================
 const API_BASE_URL = 'http://localhost:8000';
@@ -15,23 +24,25 @@ function getAuthHeaders() {
     return Object.assign({ 'Content-Type': 'application/json' }, (token ? { 'Authorization': `Bearer ${token}` } : {}));
 }
 // 현재 사용자 정보 가져오기
-async function getCurrentUser() {
-    try {
-        const token = getToken();
-        if (!token)
+function getCurrentUser() {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const token = getToken();
+            if (!token)
+                return null;
+            const response = yield fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+                headers: getAuthHeaders()
+            });
+            if (response.ok) {
+                return yield response.json();
+            }
             return null;
-        const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
-            headers: getAuthHeaders()
-        });
-        if (response.ok) {
-            return await response.json();
         }
-        return null;
-    }
-    catch (error) {
-        console.error('사용자 정보 조회 실패:', error);
-        return null;
-    }
+        catch (error) {
+            console.error('사용자 정보 조회 실패:', error);
+            return null;
+        }
+    });
 }
 // ==================== 검색 기능 ====================
 function initSearch() {
@@ -164,7 +175,7 @@ function initFAQAccordion() {
 function initInquiryForm() {
     const inquiryForm = document.getElementById('inquiryForm');
     const cancelBtn = document.getElementById('inquiryCancelBtn');
-    inquiryForm === null || inquiryForm === void 0 ? void 0 : inquiryForm.addEventListener('submit', async (e) => {
+    inquiryForm === null || inquiryForm === void 0 ? void 0 : inquiryForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         e.preventDefault();
         const category = document.getElementById('inquiryCategory').value;
         const title = document.getElementById('inquiryTitle').value;
@@ -174,7 +185,7 @@ function initInquiryForm() {
             return;
         }
         try {
-            const response = await fetch(`${API_BASE_URL}/api/v1/inquiries`, {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/inquiries`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({
@@ -187,7 +198,7 @@ function initInquiryForm() {
                 alert('문의가 접수되었습니다. 빠른 시일 내에 답변드리겠습니다.');
                 inquiryForm.reset();
                 // 내 문의 내역 새로고침
-                await loadInquiries();
+                yield loadInquiries();
                 // 내 문의 내역으로 스크롤
                 setTimeout(() => {
                     const myInquiriesSection = document.querySelector('.my-inquiries-section');
@@ -195,7 +206,7 @@ function initInquiryForm() {
                 }, 500);
             }
             else {
-                const error = await response.json();
+                const error = yield response.json();
                 alert(error.detail || '문의 접수에 실패했습니다.');
             }
         }
@@ -203,7 +214,7 @@ function initInquiryForm() {
             console.error('문의 제출 오류:', error);
             alert('문의 접수 중 오류가 발생했습니다.');
         }
-    });
+    }));
     cancelBtn === null || cancelBtn === void 0 ? void 0 : cancelBtn.addEventListener('click', () => {
         if (confirm('작성 중인 내용을 취소하시겠습니까?')) {
             inquiryForm.reset();
@@ -212,38 +223,40 @@ function initInquiryForm() {
     console.log('✅ 문의 폼 초기화 완료');
 }
 // ==================== 문의 목록 로드 ====================
-async function loadInquiries(page = 1, statusFilter) {
-    try {
-        const user = await getCurrentUser();
-        if (!user) {
-            showLoginRequired();
-            return;
+function loadInquiries() {
+    return __awaiter(this, arguments, void 0, function* (page = 1, statusFilter) {
+        try {
+            const user = yield getCurrentUser();
+            if (!user) {
+                showLoginRequired();
+                return;
+            }
+            // ✅ 관리자/사용자 UI 전환
+            toggleInquiryUI(user.is_admin);
+            const limit = 10;
+            const skip = (page - 1) * limit;
+            let url = user.is_admin
+                ? `${API_BASE_URL}/api/v1/inquiries/admin?skip=${skip}&limit=${limit}`
+                : `${API_BASE_URL}/api/v1/inquiries/my?skip=${skip}&limit=${limit}`;
+            if (statusFilter) {
+                url += `&status_filter=${statusFilter}`;
+            }
+            const response = yield fetch(url, {
+                headers: getAuthHeaders()
+            });
+            if (response.ok) {
+                const data = yield response.json();
+                renderInquiries(data.inquiries, user.is_admin);
+                renderPagination(data.total, page, limit);
+            }
+            else {
+                console.error('문의 목록 로드 실패');
+            }
         }
-        // ✅ 관리자/사용자 UI 전환
-        toggleInquiryUI(user.is_admin);
-        const limit = 10;
-        const skip = (page - 1) * limit;
-        let url = user.is_admin
-            ? `${API_BASE_URL}/api/v1/inquiries/admin?skip=${skip}&limit=${limit}`
-            : `${API_BASE_URL}/api/v1/inquiries/my?skip=${skip}&limit=${limit}`;
-        if (statusFilter) {
-            url += `&status_filter=${statusFilter}`;
+        catch (error) {
+            console.error('문의 목록 로드 오류:', error);
         }
-        const response = await fetch(url, {
-            headers: getAuthHeaders()
-        });
-        if (response.ok) {
-            const data = await response.json();
-            renderInquiries(data.inquiries, user.is_admin);
-            renderPagination(data.total, page, limit);
-        }
-        else {
-            console.error('문의 목록 로드 실패');
-        }
-    }
-    catch (error) {
-        console.error('문의 목록 로드 오류:', error);
-    }
+    });
 }
 // ==================== 관리자/사용자 UI 전환 ====================
 function toggleInquiryUI(isAdmin) {
@@ -364,11 +377,11 @@ function showReplyModal(inquiryId) {
     (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
         modal.remove();
     });
-    (_b = modal.querySelector('#replyForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', async (e) => {
+    (_b = modal.querySelector('#replyForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         e.preventDefault();
         const replyContent = document.getElementById('replyContent').value;
         try {
-            const response = await fetch(`${API_BASE_URL}/api/v1/inquiries/admin/${inquiryId}/reply`, {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/inquiries/admin/${inquiryId}/reply`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({ admin_reply: replyContent })
@@ -376,10 +389,10 @@ function showReplyModal(inquiryId) {
             if (response.ok) {
                 alert('답변이 등록되었습니다.');
                 modal.remove();
-                await loadInquiries();
+                yield loadInquiries();
             }
             else {
-                const error = await response.json();
+                const error = yield response.json();
                 alert(error.detail || '답변 등록에 실패했습니다.');
             }
         }
@@ -387,7 +400,7 @@ function showReplyModal(inquiryId) {
             console.error('답변 등록 오류:', error);
             alert('답변 등록 중 오류가 발생했습니다.');
         }
-    });
+    }));
     modal.addEventListener('click', (e) => {
         if (e.target === modal)
             modal.remove();
@@ -445,26 +458,28 @@ function showLoginRequired() {
     `;
 }
 // ==================== 공지사항 목록 로드 ====================
-async function loadNotices(page = 1) {
-    try {
-        const user = await getCurrentUser();
-        const limit = 10;
-        const skip = (page - 1) * limit;
-        let url = (user === null || user === void 0 ? void 0 : user.is_admin)
-            ? `${API_BASE_URL}/api/v1/notices/admin/all?skip=${skip}&limit=${limit}`
-            : `${API_BASE_URL}/api/v1/notices?skip=${skip}&limit=${limit}`;
-        const response = await fetch(url, {
-            headers: user ? getAuthHeaders() : { 'Content-Type': 'application/json' }
-        });
-        if (response.ok) {
-            const data = await response.json();
-            renderNotices(data.notices, (user === null || user === void 0 ? void 0 : user.is_admin) || false);
-            renderNoticePagination(data.total, page, limit);
+function loadNotices() {
+    return __awaiter(this, arguments, void 0, function* (page = 1) {
+        try {
+            const user = yield getCurrentUser();
+            const limit = 10;
+            const skip = (page - 1) * limit;
+            let url = (user === null || user === void 0 ? void 0 : user.is_admin)
+                ? `${API_BASE_URL}/api/v1/notices/admin/all?skip=${skip}&limit=${limit}`
+                : `${API_BASE_URL}/api/v1/notices?skip=${skip}&limit=${limit}`;
+            const response = yield fetch(url, {
+                headers: user ? getAuthHeaders() : { 'Content-Type': 'application/json' }
+            });
+            if (response.ok) {
+                const data = yield response.json();
+                renderNotices(data.notices, (user === null || user === void 0 ? void 0 : user.is_admin) || false);
+                renderNoticePagination(data.total, page, limit);
+            }
         }
-    }
-    catch (error) {
-        console.error('공지사항 로드 오류:', error);
-    }
+        catch (error) {
+            console.error('공지사항 로드 오류:', error);
+        }
+    });
 }
 // ==================== 공지사항 렌더링 ====================
 function renderNotices(notices, isAdmin) {
@@ -565,14 +580,14 @@ function showNoticeCreateModal() {
     `;
     document.body.appendChild(modal);
     (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
-    (_b = modal.querySelector('#noticeCreateForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', async (e) => {
+    (_b = modal.querySelector('#noticeCreateForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         e.preventDefault();
         const type = document.getElementById('noticeType').value;
         const title = document.getElementById('noticeTitle').value;
         const content = document.getElementById('noticeContent').value;
         const is_published = document.getElementById('noticePublished').checked;
         try {
-            const response = await fetch(`${API_BASE_URL}/api/v1/notices/admin`, {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices/admin`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({ type, title, content, is_published })
@@ -580,10 +595,10 @@ function showNoticeCreateModal() {
             if (response.ok) {
                 alert('공지사항이 작성되었습니다.');
                 modal.remove();
-                await loadNotices();
+                yield loadNotices();
             }
             else {
-                const error = await response.json();
+                const error = yield response.json();
                 alert(error.detail || '공지사항 작성에 실패했습니다.');
             }
         }
@@ -591,27 +606,28 @@ function showNoticeCreateModal() {
             console.error('공지사항 작성 오류:', error);
             alert('공지사항 작성 중 오류가 발생했습니다.');
         }
-    });
+    }));
     modal.addEventListener('click', (e) => {
         if (e.target === modal)
             modal.remove();
     });
 }
 // ==================== 공지사항 수정 모달 ====================
-async function showNoticeEditModal(noticeId) {
-    var _a, _b;
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
-            headers: getAuthHeaders()
-        });
-        if (!response.ok) {
-            alert('공지사항을 불러올 수 없습니다.');
-            return;
-        }
-        const notice = await response.json();
-        const modal = document.createElement('div');
-        modal.className = 'modal-overlay';
-        modal.innerHTML = `
+function showNoticeEditModal(noticeId) {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a, _b;
+        try {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
+                headers: getAuthHeaders()
+            });
+            if (!response.ok) {
+                alert('공지사항을 불러올 수 없습니다.');
+                return;
+            }
+            const notice = yield response.json();
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
             <div class="modal-content" style="max-width: 700px; background: white; padding: 40px; border: 3px solid #000; box-shadow: 8px 8px 0 #000;">
                 <h2 style="font-size: 24px; font-weight: 700; margin-bottom: 24px;">✏️ 공지사항 수정</h2>
                 <form id="noticeEditForm">
@@ -646,81 +662,85 @@ async function showNoticeEditModal(noticeId) {
                 </form>
             </div>
         `;
-        document.body.appendChild(modal);
-        (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
-        (_b = modal.querySelector('#noticeEditForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const type = document.getElementById('noticeType').value;
-            const title = document.getElementById('noticeTitle').value;
-            const content = document.getElementById('noticeContent').value;
-            const is_published = document.getElementById('noticePublished').checked;
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
-                    method: 'PUT',
-                    headers: getAuthHeaders(),
-                    body: JSON.stringify({ type, title, content, is_published })
-                });
-                if (response.ok) {
-                    alert('공지사항이 수정되었습니다.');
+            document.body.appendChild(modal);
+            (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
+            (_b = modal.querySelector('#noticeEditForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
+                e.preventDefault();
+                const type = document.getElementById('noticeType').value;
+                const title = document.getElementById('noticeTitle').value;
+                const content = document.getElementById('noticeContent').value;
+                const is_published = document.getElementById('noticePublished').checked;
+                try {
+                    const response = yield fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
+                        method: 'PUT',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ type, title, content, is_published })
+                    });
+                    if (response.ok) {
+                        alert('공지사항이 수정되었습니다.');
+                        modal.remove();
+                        yield loadNotices();
+                    }
+                    else {
+                        const error = yield response.json();
+                        alert(error.detail || '공지사항 수정에 실패했습니다.');
+                    }
+                }
+                catch (error) {
+                    console.error('공지사항 수정 오류:', error);
+                    alert('공지사항 수정 중 오류가 발생했습니다.');
+                }
+            }));
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal)
                     modal.remove();
-                    await loadNotices();
-                }
-                else {
-                    const error = await response.json();
-                    alert(error.detail || '공지사항 수정에 실패했습니다.');
-                }
-            }
-            catch (error) {
-                console.error('공지사항 수정 오류:', error);
-                alert('공지사항 수정 중 오류가 발생했습니다.');
-            }
-        });
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal)
-                modal.remove();
-        });
-    }
-    catch (error) {
-        console.error('공지사항 수정 모달 오류:', error);
-        alert('공지사항을 불러오는 중 오류가 발생했습니다.');
-    }
+            });
+        }
+        catch (error) {
+            console.error('공지사항 수정 모달 오류:', error);
+            alert('공지사항을 불러오는 중 오류가 발생했습니다.');
+        }
+    });
 }
 // ==================== 공지사항 삭제 ====================
-async function deleteNotice(noticeId) {
-    if (!confirm('정말로 이 공지사항을 삭제하시겠습니까?'))
-        return;
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
-        });
-        if (response.ok) {
-            alert('공지사항이 삭제되었습니다.');
-            await loadNotices();
+function deleteNotice(noticeId) {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!confirm('정말로 이 공지사항을 삭제하시겠습니까?'))
+            return;
+        try {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            if (response.ok) {
+                alert('공지사항이 삭제되었습니다.');
+                yield loadNotices();
+            }
+            else {
+                const error = yield response.json();
+                alert(error.detail || '공지사항 삭제에 실패했습니다.');
+            }
         }
-        else {
-            const error = await response.json();
-            alert(error.detail || '공지사항 삭제에 실패했습니다.');
+        catch (error) {
+            console.error('공지사항 삭제 오류:', error);
+            alert('공지사항 삭제 중 오류가 발생했습니다.');
         }
-    }
-    catch (error) {
-        console.error('공지사항 삭제 오류:', error);
-        alert('공지사항 삭제 중 오류가 발생했습니다.');
-    }
+    });
 }
 // ==================== 공지사항 상세보기 ====================
-async function showNoticeDetail(noticeId) {
-    var _a;
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/v1/notices/${noticeId}`);
-        if (!response.ok) {
-            alert('공지사항을 불러올 수 없습니다.');
-            return;
-        }
-        const notice = await response.json();
-        const modal = document.createElement('div');
-        modal.className = 'modal-overlay';
-        modal.innerHTML = `
+function showNoticeDetail(noticeId) {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        try {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices/${noticeId}`);
+            if (!response.ok) {
+                alert('공지사항을 불러올 수 없습니다.');
+                return;
+            }
+            const notice = yield response.json();
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
             <div class="modal-content" style="max-width: 700px; background: white; padding: 40px; border: 3px solid #000; box-shadow: 8px 8px 0 #000;">
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 24px;">
                     <div>
@@ -735,17 +755,18 @@ async function showNoticeDetail(noticeId) {
                 <button class="btn-submit" id="closeModalBtn" style="width: 100%; padding: 14px; border: 2px solid #000; background: #000; color: white; font-weight: 600; cursor: pointer; margin-top: 24px;">닫기</button>
             </div>
         `;
-        document.body.appendChild(modal);
-        (_a = modal.querySelector('#closeModalBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal)
-                modal.remove();
-        });
-    }
-    catch (error) {
-        console.error('공지사항 상세 조회 오류:', error);
-        alert('공지사항을 불러오는 중 오류가 발생했습니다.');
-    }
+            document.body.appendChild(modal);
+            (_a = modal.querySelector('#closeModalBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal)
+                    modal.remove();
+            });
+        }
+        catch (error) {
+            console.error('공지사항 상세 조회 오류:', error);
+            alert('공지사항을 불러오는 중 오류가 발생했습니다.');
+        }
+    });
 }
 // ==================== 공지사항 페이지네이션 ====================
 function renderNoticePagination(total, currentPage, limit) {
@@ -780,25 +801,27 @@ function renderNoticePagination(total, currentPage, limit) {
     });
 }
 // ==================== 공지사항 초기화 ====================
-async function initNotices() {
-    const user = await getCurrentUser();
-    if (user === null || user === void 0 ? void 0 : user.is_admin) {
-        const noticeContent = document.querySelector('#notice');
-        if (noticeContent) {
-            const titleElement = noticeContent.querySelector('.section-title');
-            if (titleElement && titleElement.parentElement) {
-                titleElement.parentElement.style.position = 'relative';
-                const createButton = document.createElement('button');
-                createButton.className = 'btn-create-notice';
-                createButton.textContent = '+ 공지사항 작성';
-                createButton.style.cssText = 'position: absolute; top: 0; right: 0; padding: 12px 24px; background: #4A90E2; color: white; border: 2px solid #000; border-radius: 4px; font-weight: 600; cursor: pointer; box-shadow: 4px 4px 0 #000;';
-                titleElement.parentElement.appendChild(createButton);
-                createButton.addEventListener('click', showNoticeCreateModal);
+function initNotices() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const user = yield getCurrentUser();
+        if (user === null || user === void 0 ? void 0 : user.is_admin) {
+            const noticeContent = document.querySelector('#notice');
+            if (noticeContent) {
+                const titleElement = noticeContent.querySelector('.section-title');
+                if (titleElement && titleElement.parentElement) {
+                    titleElement.parentElement.style.position = 'relative';
+                    const createButton = document.createElement('button');
+                    createButton.className = 'btn-create-notice';
+                    createButton.textContent = '+ 공지사항 작성';
+                    createButton.style.cssText = 'position: absolute; top: 0; right: 0; padding: 12px 24px; background: #4A90E2; color: white; border: 2px solid #000; border-radius: 4px; font-weight: 600; cursor: pointer; box-shadow: 4px 4px 0 #000;';
+                    titleElement.parentElement.appendChild(createButton);
+                    createButton.addEventListener('click', showNoticeCreateModal);
+                }
             }
         }
-    }
-    await loadNotices();
-    console.log('✅ 공지사항 초기화 완료');
+        yield loadNotices();
+        console.log('✅ 공지사항 초기화 완료');
+    });
 }
 // ==================== 유틸리티 함수 ====================
 function formatDate(dateString) {
@@ -881,27 +904,29 @@ function handleURLHash() {
     console.log('✅ URL 해시 처리 완료');
 }
 // ==================== 메인 초기화 ====================
-async function initCS() {
-    var _a;
-    console.log('🎬 ChaekMate CS 초기화 시작...');
-    initSearch();
-    initCSSearch();
-    initTabs();
-    initFAQCategories();
-    initFAQAccordion();
-    initInquiryForm();
-    initNotices();
-    initQuickMenu();
-    initStatusFilters();
-    handleURLHash();
-    const currentTab = (_a = document.querySelector('.cs-tab.active')) === null || _a === void 0 ? void 0 : _a.getAttribute('data-tab');
-    if (currentTab === 'inquiry') {
-        await loadInquiries();
-    }
-    else if (currentTab === 'notice') {
-        await loadNotices();
-    }
-    console.log('✨ ChaekMate CS 초기화 완료!');
+function initCS() {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        console.log('🎬 ChaekMate CS 초기화 시작...');
+        initSearch();
+        initCSSearch();
+        initTabs();
+        initFAQCategories();
+        initFAQAccordion();
+        initInquiryForm();
+        initNotices();
+        initQuickMenu();
+        initStatusFilters();
+        handleURLHash();
+        const currentTab = (_a = document.querySelector('.cs-tab.active')) === null || _a === void 0 ? void 0 : _a.getAttribute('data-tab');
+        if (currentTab === 'inquiry') {
+            yield loadInquiries();
+        }
+        else if (currentTab === 'notice') {
+            yield loadNotices();
+        }
+        console.log('✨ ChaekMate CS 초기화 완료!');
+    });
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initCS);

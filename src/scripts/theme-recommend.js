@@ -1,3 +1,12 @@
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('🎨 ChaekMate Theme Recommend 로드 완료!');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // 테마 데이터
@@ -82,27 +91,29 @@ function updateThemeInfo(theme) {
     console.log('✅ 테마 정보 업데이트:', theme);
 }
 // ==================== 테마별 도서 API 호출 ====================
-async function loadThemeBooks(theme, page = 1, sort = 'popular') {
-    console.log('테마별 도서 로딩:', { theme, page, sort });
-    try {
-        let url = `${API_BASE_URL}/books/theme/${theme}?page=${page}&limit=21&sort=${sort}`;
-        const response = await fetch(url);
-        const data = await response.json();
-        if (data.success && data.data) {
-            renderBooks(data.data);
-            if (data.pagination) {
-                updatePagination(data.pagination);
-                updateBookCount(data.pagination.total);
+function loadThemeBooks(theme_1) {
+    return __awaiter(this, arguments, void 0, function* (theme, page = 1, sort = 'popular') {
+        console.log('테마별 도서 로딩:', { theme, page, sort });
+        try {
+            let url = `${API_BASE_URL}/books/theme/${theme}?page=${page}&limit=21&sort=${sort}`;
+            const response = yield fetch(url);
+            const data = yield response.json();
+            if (data.success && data.data) {
+                renderBooks(data.data);
+                if (data.pagination) {
+                    updatePagination(data.pagination);
+                    updateBookCount(data.pagination.total);
+                }
+            }
+            else {
+                showEmptyState();
             }
         }
-        else {
+        catch (error) {
+            console.error('테마별 도서 로드 에러:', error);
             showEmptyState();
         }
-    }
-    catch (error) {
-        console.error('테마별 도서 로드 에러:', error);
-        showEmptyState();
-    }
+    });
 }
 // ==================== 도서 렌더링 ====================
 function renderBooks(books) {

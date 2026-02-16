@@ -2,6 +2,15 @@
  * ChaekMate Notice Detail TypeScript
  * 공지사항 상세 페이지 기능 관리
  */
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('📄 ChaekMate Notice Detail 로드 완료!');
 // ==================== API 설정 ====================
 const API_BASE_URL = 'http://localhost:8000';
@@ -15,23 +24,25 @@ function getAuthHeaders() {
     return Object.assign({ 'Content-Type': 'application/json' }, (token ? { 'Authorization': `Bearer ${token}` } : {}));
 }
 // 현재 사용자 정보 가져오기
-async function getCurrentUser() {
-    try {
-        const token = getToken();
-        if (!token)
+function getCurrentUser() {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const token = getToken();
+            if (!token)
+                return null;
+            const response = yield fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+                headers: getAuthHeaders()
+            });
+            if (response.ok) {
+                return yield response.json();
+            }
             return null;
-        const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
-            headers: getAuthHeaders()
-        });
-        if (response.ok) {
-            return await response.json();
         }
-        return null;
-    }
-    catch (error) {
-        console.error('사용자 정보 조회 실패:', error);
-        return null;
-    }
+        catch (error) {
+            console.error('사용자 정보 조회 실패:', error);
+            return null;
+        }
+    });
 }
 // ==================== URL 파라미터 가져오기 ====================
 function getNoticeIdFromURL() {
@@ -40,32 +51,34 @@ function getNoticeIdFromURL() {
     return id ? parseInt(id) : null;
 }
 // ==================== 공지사항 불러오기 ====================
-async function loadNoticeDetail() {
-    const noticeId = getNoticeIdFromURL();
-    if (!noticeId) {
-        showError();
-        return;
-    }
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/v1/notices/${noticeId}`);
-        if (!response.ok) {
+function loadNoticeDetail() {
+    return __awaiter(this, void 0, void 0, function* () {
+        const noticeId = getNoticeIdFromURL();
+        if (!noticeId) {
             showError();
             return;
         }
-        const notice = await response.json();
-        renderNoticeDetail(notice);
-        // 관리자 권한 확인
-        const user = await getCurrentUser();
-        if (user === null || user === void 0 ? void 0 : user.is_admin) {
-            showAdminActions(noticeId);
+        try {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices/${noticeId}`);
+            if (!response.ok) {
+                showError();
+                return;
+            }
+            const notice = yield response.json();
+            renderNoticeDetail(notice);
+            // 관리자 권한 확인
+            const user = yield getCurrentUser();
+            if (user === null || user === void 0 ? void 0 : user.is_admin) {
+                showAdminActions(noticeId);
+            }
+            // 이전/다음 글 로드
+            yield loadAdjacentNotices(noticeId);
         }
-        // 이전/다음 글 로드
-        await loadAdjacentNotices(noticeId);
-    }
-    catch (error) {
-        console.error('공지사항 로드 오류:', error);
-        showError();
-    }
+        catch (error) {
+            console.error('공지사항 로드 오류:', error);
+            showError();
+        }
+    });
 }
 // ==================== 공지사항 렌더링 ====================
 function renderNoticeDetail(notice) {
@@ -119,11 +132,11 @@ function showAdminActions(noticeId) {
     });
     // 삭제 버튼
     const btnDelete = document.getElementById('btnDelete');
-    btnDelete === null || btnDelete === void 0 ? void 0 : btnDelete.addEventListener('click', async () => {
+    btnDelete === null || btnDelete === void 0 ? void 0 : btnDelete.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
         if (!confirm('정말로 이 공지사항을 삭제하시겠습니까?'))
             return;
         try {
-            const response = await fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
                 method: 'DELETE',
                 headers: getAuthHeaders()
             });
@@ -132,7 +145,7 @@ function showAdminActions(noticeId) {
                 window.location.href = '/cs.html#notice';
             }
             else {
-                const error = await response.json();
+                const error = yield response.json();
                 alert(error.detail || '공지사항 삭제에 실패했습니다.');
             }
         }
@@ -140,35 +153,37 @@ function showAdminActions(noticeId) {
             console.error('공지사항 삭제 오류:', error);
             alert('공지사항 삭제 중 오류가 발생했습니다.');
         }
-    });
+    }));
 }
 // ==================== 이전/다음 글 로드 ====================
-async function loadAdjacentNotices(currentId) {
-    try {
-        // 공지사항 목록을 가져와서 이전/다음 글 찾기
-        const response = await fetch(`${API_BASE_URL}/api/v1/notices?skip=0&limit=100`);
-        if (!response.ok)
-            return;
-        const data = await response.json();
-        const notices = data.notices;
-        // 현재 공지사항의 인덱스 찾기
-        const currentIndex = notices.findIndex(n => n.id === currentId);
-        if (currentIndex === -1)
-            return;
-        // 이전 글 (더 최신 글)
-        if (currentIndex > 0) {
-            const prevNotice = notices[currentIndex - 1];
-            showPrevNotice(prevNotice);
+function loadAdjacentNotices(currentId) {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            // 공지사항 목록을 가져와서 이전/다음 글 찾기
+            const response = yield fetch(`${API_BASE_URL}/api/v1/notices?skip=0&limit=100`);
+            if (!response.ok)
+                return;
+            const data = yield response.json();
+            const notices = data.notices;
+            // 현재 공지사항의 인덱스 찾기
+            const currentIndex = notices.findIndex(n => n.id === currentId);
+            if (currentIndex === -1)
+                return;
+            // 이전 글 (더 최신 글)
+            if (currentIndex > 0) {
+                const prevNotice = notices[currentIndex - 1];
+                showPrevNotice(prevNotice);
+            }
+            // 다음 글 (더 오래된 글)
+            if (currentIndex < notices.length - 1) {
+                const nextNotice = notices[currentIndex + 1];
+                showNextNotice(nextNotice);
+            }
         }
-        // 다음 글 (더 오래된 글)
-        if (currentIndex < notices.length - 1) {
-            const nextNotice = notices[currentIndex + 1];
-            showNextNotice(nextNotice);
+        catch (error) {
+            console.error('이전/다음 글 로드 오류:', error);
         }
-    }
-    catch (error) {
-        console.error('이전/다음 글 로드 오류:', error);
-    }
+    });
 }
 // ==================== 이전 글 표시 ====================
 function showPrevNotice(notice) {
@@ -259,11 +274,13 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 // ==================== 메인 초기화 ====================
-async function initNoticeDetail() {
-    console.log('🎬 Notice Detail 초기화 시작...');
-    initSearch();
-    await loadNoticeDetail();
-    console.log('✨ Notice Detail 초기화 완료!');
+function initNoticeDetail() {
+    return __awaiter(this, void 0, void 0, function* () {
+        console.log('🎬 Notice Detail 초기화 시작...');
+        initSearch();
+        yield loadNoticeDetail();
+        console.log('✨ Notice Detail 초기화 완료!');
+    });
 }
 // DOM 로드 완료 시 초기화
 if (document.readyState === 'loading') {
