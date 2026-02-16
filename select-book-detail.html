@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서 선택 상세 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/select-book-detail.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="detail-main">
+        <section class="breadcrumb-bar">
+            <div class="breadcrumb">
+                <a href="/home.html">HOME</a>
+                <i class="fa-solid fa-chevron-right"></i>
+                <a href="/all-book.html">ALL BOOKS</a>
+                <i class="fa-solid fa-chevron-right"></i>
+                <span id="breadcrumbTitle">도서 상세</span>
+            </div>
+            <button type="button" id="backToListBtn" class="back-btn">
+                <i class="fa-solid fa-arrow-left"></i> Back to List
+            </button>
+        </section>
+
+        <section class="book-detail-wrap">
+            <div class="book-visual">
+                <div class="book-main-image">
+                    <img id="bookImage" src="" alt="도서 표지">
+                </div>
+            </div>
+
+            <div class="book-info">
+                <div class="book-head">
+                    <p class="book-category" id="bookCategory">CATEGORY</p>
+                    <h1 class="book-title" id="bookTitle">도서 제목</h1>
+                    <p class="book-meta">
+                        <span id="bookAuthor">저자</span>
+                        <span class="dot"></span>
+                        <span id="bookPublisher">출판사</span>
+                    </p>
+                </div>
+
+                <div class="insight-box">
+                    <p class="insight-label"><i class="fa-solid fa-microchip"></i> Book Insight</p>
+                    <p class="insight-text" id="bookDescription">도서 설명을 불러오는 중입니다.</p>
+                </div>
+
+                <div class="book-price-row">
+                    <span class="price" id="bookPrice">0원</span>
+                    <span class="rating" id="bookRating">★ 0.0</span>
+                </div>
+
+                <div class="book-actions">
+                    <button type="button" id="selectThisBookBtn" class="primary-btn">이 도서 선택하기</button>
+                    <button type="button" id="goCompareBtn" class="line-btn">취소</button>
+                </div>
+
+                <div class="spec-grid">
+                    <div>
+                        <p class="spec-label">ISBN</p>
+                        <p class="spec-value" id="bookIsbn">-</p>
+                    </div>
+                    <div>
+                        <p class="spec-label">출간일</p>
+                        <p class="spec-value" id="bookPublishedDate">-</p>
+                    </div>
+                    <div>
+                        <p class="spec-label">페이지</p>
+                        <p class="spec-value" id="bookPageCount">-</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="related-section">
+            <div class="related-head">
+                <h2>Related Books</h2>
+            </div>
+            <div class="related-grid" id="relatedGrid"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/select-book-detail.js"></script>
+</body>
+</html>

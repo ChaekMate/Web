@@ -100,7 +100,8 @@ function renderLoggedOutHeader(headerRight: Element): void {
 }
 
 const updateHeader = async (): Promise<void> => {
-  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+  const accessToken = localStorage.getItem('access_token');
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || Boolean(accessToken);
   const headerRight = document.querySelector('.header-right');
   if (!headerRight) return;
 
@@ -110,6 +111,11 @@ const updateHeader = async (): Promise<void> => {
   if (!isLoggedIn) {
     renderLoggedOutHeader(headerRight);
     return;
+  }
+
+  // 토큰이 있는데 플래그가 누락된 케이스 보정
+  if (accessToken && localStorage.getItem('isLoggedIn') !== 'true') {
+    localStorage.setItem('isLoggedIn', 'true');
   }
 
   const serverInfo = await hydrateUserInfoFromServer();
