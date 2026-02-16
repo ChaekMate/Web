@@ -66,10 +66,12 @@ const initSignupForm = (): void => {
 
       if (result.access_token) {
         localStorage.setItem('access_token', result.access_token);
+        localStorage.setItem('token', result.access_token);
       }
       if (result.refresh_token) {
         localStorage.setItem('refresh_token', result.refresh_token);
       }
+      localStorage.setItem('isLoggedIn', 'true');
 
       alert('회원가입 성공! 환영합니다.');
       window.location.href = '/home.html';

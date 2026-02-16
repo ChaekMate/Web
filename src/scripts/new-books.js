@@ -1,3 +1,12 @@
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('📚 ChaekMate New Books 로드 완료!');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // 현재 필터 상태
@@ -9,46 +18,48 @@ let currentFilters = {
 };
 const ITEMS_PER_PAGE = 9;
 // API 호출: 신간 도서 조회
-async function loadNewBooks() {
-    var _a;
-    console.log(`신간 도서 로드: 페이지 ${currentFilters.page}`);
-    showLoading();
-    try {
-        const params = new URLSearchParams({
-            sort: currentFilters.sort,
-            page: currentFilters.page.toString(),
-            limit: ITEMS_PER_PAGE.toString()
-        });
-        // ✨ period가 있을 때만 추가
-        if (currentFilters.period) {
-            params.append('period', currentFilters.period);
-        }
-        // category가 'all'이 아닐 때만 추가
-        if (currentFilters.category !== 'all') {
-            params.append('category', currentFilters.category);
-        }
-        console.log('현재 필터:', currentFilters);
-        console.log('API 호출:', `${API_BASE_URL}/books/new-books?${params}`);
-        const response = await fetch(`${API_BASE_URL}/books/new-books?${params}`);
-        const data = await response.json();
-        console.log('API 응답:', data);
-        console.log('받은 도서 개수:', (_a = data.data) === null || _a === void 0 ? void 0 : _a.length);
-        hideLoading();
-        if (data.success && data.data.length > 0) {
-            renderBooks(data.data);
-            if (data.pagination) {
-                renderPagination(data.pagination.total, data.pagination.total_pages);
+function loadNewBooks() {
+    return __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        console.log(`신간 도서 로드: 페이지 ${currentFilters.page}`);
+        showLoading();
+        try {
+            const params = new URLSearchParams({
+                sort: currentFilters.sort,
+                page: currentFilters.page.toString(),
+                limit: ITEMS_PER_PAGE.toString()
+            });
+            // ✨ period가 있을 때만 추가
+            if (currentFilters.period) {
+                params.append('period', currentFilters.period);
+            }
+            // category가 'all'이 아닐 때만 추가
+            if (currentFilters.category !== 'all') {
+                params.append('category', currentFilters.category);
+            }
+            console.log('현재 필터:', currentFilters);
+            console.log('API 호출:', `${API_BASE_URL}/books/new-books?${params}`);
+            const response = yield fetch(`${API_BASE_URL}/books/new-books?${params}`);
+            const data = yield response.json();
+            console.log('API 응답:', data);
+            console.log('받은 도서 개수:', (_a = data.data) === null || _a === void 0 ? void 0 : _a.length);
+            hideLoading();
+            if (data.success && data.data.length > 0) {
+                renderBooks(data.data);
+                if (data.pagination) {
+                    renderPagination(data.pagination.total, data.pagination.total_pages);
+                }
+            }
+            else {
+                showEmptyState();
             }
         }
-        else {
+        catch (error) {
+            console.error('신간 도서 로드 에러:', error);
+            hideLoading();
             showEmptyState();
         }
-    }
-    catch (error) {
-        console.error('신간 도서 로드 에러:', error);
-        hideLoading();
-        showEmptyState();
-    }
+    });
 }
 // 도서 렌더링
 function renderBooks(books) {

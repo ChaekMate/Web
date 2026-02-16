@@ -2,6 +2,15 @@
  * ChaekMate Find Password TypeScript
  * 비밀번호 찾기 페이지 기능 관리
  */
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('🔑 ChaekMate Find Password 로드 완료!');
 let currentStep = 1;
 let userEmail = '';
@@ -34,7 +43,7 @@ function goToStep(step) {
 function initStep1() {
     const emailForm = document.getElementById('emailForm');
     const emailInput = document.getElementById('email');
-    emailForm === null || emailForm === void 0 ? void 0 : emailForm.addEventListener('submit', async (e) => {
+    emailForm === null || emailForm === void 0 ? void 0 : emailForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         e.preventDefault();
         const email = emailInput.value.trim();
         if (!email) {
@@ -60,7 +69,7 @@ function initStep1() {
         // 다음 단계로
         goToStep(2);
         startTimer();
-    });
+    }));
     console.log('✅ Step 1 초기화 완료');
 }
 // ==================== Step 2: 인증번호 확인 ====================
@@ -97,7 +106,7 @@ function initStep2() {
         startTimer();
     });
     // 인증번호 확인
-    verifyForm === null || verifyForm === void 0 ? void 0 : verifyForm.addEventListener('submit', async (e) => {
+    verifyForm === null || verifyForm === void 0 ? void 0 : verifyForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         e.preventDefault();
         const code = verifyCodeInput.value.trim();
         if (!code || code.length !== 6) {
@@ -115,7 +124,7 @@ function initStep2() {
         else {
             alert('인증번호가 일치하지 않습니다.');
         }
-    });
+    }));
     console.log('✅ Step 2 초기화 완료');
 }
 // ==================== Step 3: 비밀번호 재설정 ====================
@@ -151,7 +160,7 @@ function initStep3() {
         }
     });
     // 폼 제출
-    passwordForm === null || passwordForm === void 0 ? void 0 : passwordForm.addEventListener('submit', async (e) => {
+    passwordForm === null || passwordForm === void 0 ? void 0 : passwordForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         var _a, _b;
         e.preventDefault();
         const password = newPasswordInput.value;
@@ -171,7 +180,7 @@ function initStep3() {
         // 완료 화면으로
         (_a = document.getElementById('step3')) === null || _a === void 0 ? void 0 : _a.classList.remove('active');
         (_b = document.getElementById('complete')) === null || _b === void 0 ? void 0 : _b.classList.add('active');
-    });
+    }));
     console.log('✅ Step 3 초기화 완료');
 }
 // ==================== 비밀번호 강도 체크 ====================

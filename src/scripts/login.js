@@ -11,6 +11,15 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 console.log('🔐 ChaekMate Login 로드 완료!');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+function persistAuthTokens(accessToken, refreshToken) {
+    if (accessToken) {
+        localStorage.setItem('access_token', accessToken);
+        localStorage.setItem('token', accessToken);
+    }
+    if (refreshToken) {
+        localStorage.setItem('refresh_token', refreshToken);
+    }
+}
 // 로그인 API 호출
 const login = (email, password) => __awaiter(this, void 0, void 0, function* () {
     try {
@@ -83,17 +92,14 @@ const initLoginForm = () => {
             const data = yield login(email, password);
             console.log('✅ 로그인 성공:', data);
             // 토큰 저장
-            if (data.access_token) {
-                localStorage.setItem('access_token', data.access_token);
-                // 레거시 코드 호환
-                localStorage.setItem('token', data.access_token);
-            }
-            if (data.refresh_token) {
-                localStorage.setItem('refresh_token', data.refresh_token);
-            }
+            persistAuthTokens(data.access_token || data.token, data.refresh_token);
             // 헤더바 업데이트를 위한 localStorage 설정
+            const resolvedAccessToken = data.access_token || data.token;
+            if (!resolvedAccessToken) {
+                throw new Error('로그인 토큰을 받지 못했습니다.');
+            }
             localStorage.setItem('isLoggedIn', 'true');
-            const headerUserInfo = yield fetchHeaderUserInfo(data.access_token, email);
+            const headerUserInfo = yield fetchHeaderUserInfo(resolvedAccessToken, email);
             localStorage.setItem('userInfo', JSON.stringify(headerUserInfo));
             alert('로그인 성공!');
             // 홈으로 이동

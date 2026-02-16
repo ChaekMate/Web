@@ -9,6 +9,55 @@ interface UserInfo {
   isPremium?: boolean;
 }
 
+function clearAuthStorage(): void {
+  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('userInfo');
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('token');
+  localStorage.removeItem('refresh_token');
+}
+
+function decodeJwtPayload(token: string): any | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+    const payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payloadJson = decodeURIComponent(
+      atob(payloadBase64)
+        .split('')
+        .map((char) => `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`)
+        .join(''),
+    );
+    return JSON.parse(payloadJson);
+  } catch {
+    return null;
+  }
+}
+
+function getValidAccessToken(): string | null {
+  const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
+  if (!raw) return null;
+
+  const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+  if (!token) return null;
+
+  const payload = decodeJwtPayload(token);
+  const exp = typeof payload?.exp === 'number' ? payload.exp : null;
+  if (exp && Date.now() >= exp * 1000) {
+    clearAuthStorage();
+    return null;
+  }
+
+  if (localStorage.getItem('access_token') !== token) {
+    localStorage.setItem('access_token', token);
+  }
+  if (localStorage.getItem('token') !== token) {
+    localStorage.setItem('token', token);
+  }
+
+  return token;
+}
+
 function getStoredUserInfo(): UserInfo | null {
   const userInfoStr = localStorage.getItem('userInfo');
   if (!userInfoStr) return null;
@@ -26,7 +75,7 @@ function getStoredUserInfo(): UserInfo | null {
 }
 
 async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
-  const token = localStorage.getItem('access_token');
+  const token = getValidAccessToken();
   if (!token) return null;
 
   try {
@@ -35,6 +84,10 @@ async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
       headers: { Authorization: `Bearer ${token}` },
     });
 
+    if (response.status === 401) {
+      clearAuthStorage();
+      return null;
+    }
     if (!response.ok) return null;
 
     const result = await response.json();
@@ -127,8 +180,7 @@ const updateHeader = async (): Promise<void> => {
     return;
   }
 
-  localStorage.removeItem('isLoggedIn');
-  localStorage.removeItem('userInfo');
+  clearAuthStorage();
   renderLoggedOutHeader(headerRight);
 };
 
@@ -228,10 +280,7 @@ const toggleProfileDropdown = (profileArea: HTMLElement): void => {
 const handleLogout = (): void => {
   if (!confirm('로그아웃 하시겠습니까?')) return;
 
-  localStorage.removeItem('isLoggedIn');
-  localStorage.removeItem('userInfo');
-  localStorage.removeItem('access_token');
-  localStorage.removeItem('refresh_token');
+  clearAuthStorage();
   alert('로그아웃 되었습니다.');
   window.location.replace('/home.html');
 };

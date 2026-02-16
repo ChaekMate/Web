@@ -1,3 +1,12 @@
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
 console.log('✍️ ChaekMate Review Write 로드 완료!');
 let currentRating = 0;
 let isEditMode = false;
@@ -109,7 +118,7 @@ function initCharCounter() {
 // ==================== 폼 유효성 검사 ====================
 function initFormValidation() {
     const reviewForm = document.getElementById('reviewForm');
-    reviewForm === null || reviewForm === void 0 ? void 0 : reviewForm.addEventListener('submit', async (e) => {
+    reviewForm === null || reviewForm === void 0 ? void 0 : reviewForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
         e.preventDefault();
         // 별점 체크
         if (currentRating === 0) {
@@ -143,12 +152,12 @@ function initFormValidation() {
         try {
             if (isEditMode) {
                 // 수정
-                await updateReview(reviewId, formData);
+                yield updateReview(reviewId, formData);
                 alert('리뷰가 수정되었습니다.');
             }
             else {
                 // 등록
-                await createReview(formData);
+                yield createReview(formData);
                 alert('리뷰가 등록되었습니다.');
             }
             // 도서 상세 페이지로 이동
@@ -159,7 +168,7 @@ function initFormValidation() {
             console.error('리뷰 제출 오류:', error);
             alert('리뷰 제출 중 오류가 발생했습니다. 다시 시도해주세요.');
         }
-    });
+    }));
 }
 // ==================== 폼 데이터 수집 ====================
 function collectFormData() {
@@ -316,26 +325,30 @@ function loadReviewData(reviewId) {
     // setFormData(reviewData);
 }
 // ==================== API: 리뷰 등록 ====================
-async function createReview(data) {
-    // TODO: 실제 API 호출
-    console.log('리뷰 등록:', data);
-    // const response = await fetch('/api/reviews', {
-    //     method: 'POST',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify(data)
-    // });
-    // return response.json();
+function createReview(data) {
+    return __awaiter(this, void 0, void 0, function* () {
+        // TODO: 실제 API 호출
+        console.log('리뷰 등록:', data);
+        // const response = await fetch('/api/reviews', {
+        //     method: 'POST',
+        //     headers: { 'Content-Type': 'application/json' },
+        //     body: JSON.stringify(data)
+        // });
+        // return response.json();
+    });
 }
 // ==================== API: 리뷰 수정 ====================
-async function updateReview(reviewId, data) {
-    // TODO: 실제 API 호출
-    console.log('리뷰 수정:', reviewId, data);
-    // const response = await fetch(`/api/reviews/${reviewId}`, {
-    //     method: 'PUT',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify(data)
-    // });
-    // return response.json();
+function updateReview(reviewId, data) {
+    return __awaiter(this, void 0, void 0, function* () {
+        // TODO: 실제 API 호출
+        console.log('리뷰 수정:', reviewId, data);
+        // const response = await fetch(`/api/reviews/${reviewId}`, {
+        //     method: 'PUT',
+        //     headers: { 'Content-Type': 'application/json' },
+        //     body: JSON.stringify(data)
+        // });
+        // return response.json();
+    });
 }
 // DOMContentLoaded 이벤트에서 초기화
 if (document.readyState === 'loading') {
