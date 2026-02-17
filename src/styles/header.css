@@ -254,12 +254,38 @@
         height: 70px;
     }
 
+    .header-left {
+        gap: 16px;
+    }
+
+    #top-nav {
+        gap: 10px;
+    }
+
+    #top-nav a {
+        font-size: 13px;
+    }
+
     #search-bar {
         width: clamp(200px, 25vw, 300px);
     }
 
     #user-action-area {
         gap: 16px;
+    }
+}
+
+@media (max-width: 900px) {
+    #top-nav {
+        display: none;
+    }
+
+    .header-right {
+        margin-left: auto;
+    }
+
+    #search-bar {
+        width: min(52vw, 280px);
     }
 }
 
@@ -335,10 +361,6 @@
         font-size: 18px;
     }
 
-    #top-nav {
-        display: none;
-    }
-
     .header-right {
         gap: 8px;
     }
@@ -373,4 +395,45 @@
         width: 36px;
         height: 36px;
     }
+}
+
+/* ==================== Fixed Desktop Layout ==================== */
+html,
+body {
+    min-width: 1280px;
+    overflow-x: auto;
+}
+
+/* 프로젝트 전체 페이지 공통: 화면 축소 시 레이아웃 재배치 대신 고정 폭 유지 */
+main,
+.main,
+#content-grid,
+.container,
+.page-container,
+.content-container,
+.layout-container {
+    min-width: 1200px !important;
+}
+
+#main-header {
+    min-width: 1280px;
+    height: 80px !important;
+    padding: 0 40px !important;
+}
+
+.header-left {
+    gap: 32px !important;
+}
+
+#top-nav {
+    display: flex !important;
+    gap: 24px !important;
+}
+
+#top-nav a {
+    font-size: 14px !important;
+}
+
+#search-bar {
+    width: 360px !important;
 }
