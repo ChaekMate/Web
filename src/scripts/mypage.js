@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('ChaekMate MyPage loaded');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const REVIEWS_PAGE_SIZE = 6;
@@ -230,32 +221,30 @@ function updatePaginationUI(prefix, meta) {
     if (next)
         next.disabled = !meta.has_next;
 }
-function saveSettings() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const emailNotice = document.getElementById('emailNoticeToggle');
-        const smsNotice = document.getElementById('smsNoticeToggle');
-        const marketingNotice = document.getElementById('marketingNoticeToggle');
-        if (!emailNotice || !smsNotice || !marketingNotice)
-            return;
-        const response = yield fetch(`${API_BASE_URL}/mypage/settings`, {
-            method: 'PATCH',
-            headers: getAuthHeaders(),
-            body: JSON.stringify({
-                email_notice: emailNotice.checked,
-                sms_notice: smsNotice.checked,
-                marketing_notice: marketingNotice.checked,
-            }),
-        });
-        if (response.status === 401) {
-            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
-            window.location.href = '/login.html';
-            return;
-        }
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            throw new Error('설정 저장에 실패했습니다.');
-        }
+async function saveSettings() {
+    const emailNotice = document.getElementById('emailNoticeToggle');
+    const smsNotice = document.getElementById('smsNoticeToggle');
+    const marketingNotice = document.getElementById('marketingNoticeToggle');
+    if (!emailNotice || !smsNotice || !marketingNotice)
+        return;
+    const response = await fetch(`${API_BASE_URL}/mypage/settings`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+            email_notice: emailNotice.checked,
+            sms_notice: smsNotice.checked,
+            marketing_notice: marketingNotice.checked,
+        }),
     });
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('설정 저장에 실패했습니다.');
+    }
 }
 function initSettingsActions() {
     const toggleIds = ['emailNoticeToggle', 'smsNoticeToggle', 'marketingNoticeToggle'];
@@ -263,95 +252,89 @@ function initSettingsActions() {
         const toggle = document.getElementById(id);
         if (!toggle)
             return;
-        toggle.addEventListener('change', () => __awaiter(this, void 0, void 0, function* () {
+        toggle.addEventListener('change', async () => {
             try {
-                yield saveSettings();
+                await saveSettings();
             }
             catch (error) {
                 console.error(error);
                 alert('설정 저장 중 오류가 발생했습니다.');
             }
-        }));
+        });
     });
 }
-function loadReviewPage(page) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const response = yield fetch(`${API_BASE_URL}/mypage/reviews?page=${page}&limit=${REVIEWS_PAGE_SIZE}`, { headers: getAuthHeaders() });
-        if (response.status === 401) {
-            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
-            window.location.href = '/login.html';
-            return;
-        }
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            throw new Error('리뷰 목록을 불러오지 못했습니다.');
-        }
-        reviewPagination = result.data.pagination;
-        renderReviews(result.data.items);
-        updatePaginationUI('reviews', reviewPagination);
-    });
+async function loadReviewPage(page) {
+    const response = await fetch(`${API_BASE_URL}/mypage/reviews?page=${page}&limit=${REVIEWS_PAGE_SIZE}`, { headers: getAuthHeaders() });
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('리뷰 목록을 불러오지 못했습니다.');
+    }
+    reviewPagination = result.data.pagination;
+    renderReviews(result.data.items);
+    updatePaginationUI('reviews', reviewPagination);
 }
-function loadWishlistPage(page) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const response = yield fetch(`${API_BASE_URL}/mypage/wishlist?page=${page}&limit=${WISHLIST_PAGE_SIZE}`, { headers: getAuthHeaders() });
-        if (response.status === 401) {
-            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
-            window.location.href = '/login.html';
-            return;
-        }
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            throw new Error('위시리스트를 불러오지 못했습니다.');
-        }
-        wishlistPagination = result.data.pagination;
-        renderWishlist(result.data.items, wishlistPagination.total);
-        updatePaginationUI('wishlist', wishlistPagination);
-    });
+async function loadWishlistPage(page) {
+    const response = await fetch(`${API_BASE_URL}/mypage/wishlist?page=${page}&limit=${WISHLIST_PAGE_SIZE}`, { headers: getAuthHeaders() });
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('위시리스트를 불러오지 못했습니다.');
+    }
+    wishlistPagination = result.data.pagination;
+    renderWishlist(result.data.items, wishlistPagination.total);
+    updatePaginationUI('wishlist', wishlistPagination);
 }
 function initPaginationActions() {
     const reviewsPrevBtn = document.getElementById('reviewsPrevBtn');
     const reviewsNextBtn = document.getElementById('reviewsNextBtn');
     const wishlistPrevBtn = document.getElementById('wishlistPrevBtn');
     const wishlistNextBtn = document.getElementById('wishlistNextBtn');
-    reviewsPrevBtn === null || reviewsPrevBtn === void 0 ? void 0 : reviewsPrevBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+    reviewsPrevBtn === null || reviewsPrevBtn === void 0 ? void 0 : reviewsPrevBtn.addEventListener('click', async () => {
         if (!reviewPagination.has_prev)
             return;
-        yield loadReviewPage(reviewPagination.page - 1);
-    }));
-    reviewsNextBtn === null || reviewsNextBtn === void 0 ? void 0 : reviewsNextBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+        await loadReviewPage(reviewPagination.page - 1);
+    });
+    reviewsNextBtn === null || reviewsNextBtn === void 0 ? void 0 : reviewsNextBtn.addEventListener('click', async () => {
         if (!reviewPagination.has_next)
             return;
-        yield loadReviewPage(reviewPagination.page + 1);
-    }));
-    wishlistPrevBtn === null || wishlistPrevBtn === void 0 ? void 0 : wishlistPrevBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+        await loadReviewPage(reviewPagination.page + 1);
+    });
+    wishlistPrevBtn === null || wishlistPrevBtn === void 0 ? void 0 : wishlistPrevBtn.addEventListener('click', async () => {
         if (!wishlistPagination.has_prev)
             return;
-        yield loadWishlistPage(wishlistPagination.page - 1);
-    }));
-    wishlistNextBtn === null || wishlistNextBtn === void 0 ? void 0 : wishlistNextBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+        await loadWishlistPage(wishlistPagination.page - 1);
+    });
+    wishlistNextBtn === null || wishlistNextBtn === void 0 ? void 0 : wishlistNextBtn.addEventListener('click', async () => {
         if (!wishlistPagination.has_next)
             return;
-        yield loadWishlistPage(wishlistPagination.page + 1);
-    }));
-}
-function loadMyPageOverview() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const response = yield fetch(`${API_BASE_URL}/mypage/overview`, {
-            headers: getAuthHeaders(),
-        });
-        if (response.status === 401) {
-            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
-            window.location.href = '/login.html';
-            return;
-        }
-        const result = yield response.json();
-        if (!result.success) {
-            throw new Error('마이페이지 데이터를 불러오지 못했습니다.');
-        }
-        renderProfile(result.data);
-        renderRecords(result.data);
-        applySettings(result.data);
+        await loadWishlistPage(wishlistPagination.page + 1);
     });
+}
+async function loadMyPageOverview() {
+    const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+        headers: getAuthHeaders(),
+    });
+    if (response.status === 401) {
+        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return;
+    }
+    const result = await response.json();
+    if (!result.success) {
+        throw new Error('마이페이지 데이터를 불러오지 못했습니다.');
+    }
+    renderProfile(result.data);
+    renderRecords(result.data);
+    applySettings(result.data);
 }
 function initTabs() {
     const tabs = document.querySelectorAll('.profile-tab');
@@ -395,7 +378,7 @@ function initActions() {
     avatarEditBtn === null || avatarEditBtn === void 0 ? void 0 : avatarEditBtn.addEventListener('click', () => {
         avatarFileInput === null || avatarFileInput === void 0 ? void 0 : avatarFileInput.click();
     });
-    avatarFileInput === null || avatarFileInput === void 0 ? void 0 : avatarFileInput.addEventListener('change', () => __awaiter(this, void 0, void 0, function* () {
+    avatarFileInput === null || avatarFileInput === void 0 ? void 0 : avatarFileInput.addEventListener('change', async () => {
         var _a;
         const file = (_a = avatarFileInput.files) === null || _a === void 0 ? void 0 : _a[0];
         if (!file)
@@ -415,12 +398,12 @@ function initActions() {
             const token = localStorage.getItem('access_token');
             const formData = new FormData();
             formData.append('file', file);
-            const response = yield fetch(`${API_BASE_URL}/mypage/avatar/upload`, {
+            const response = await fetch(`${API_BASE_URL}/mypage/avatar/upload`, {
                 method: 'POST',
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
                 body: formData,
             });
-            const result = yield response.json();
+            const result = await response.json();
             if (!response.ok || !result.success) {
                 throw new Error('프로필 사진 변경에 실패했습니다.');
             }
@@ -441,20 +424,20 @@ function initActions() {
         finally {
             avatarFileInput.value = '';
         }
-    }));
-    editProfileBtn === null || editProfileBtn === void 0 ? void 0 : editProfileBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+    });
+    editProfileBtn === null || editProfileBtn === void 0 ? void 0 : editProfileBtn.addEventListener('click', async () => {
         var _a;
         const currentName = (((_a = document.getElementById('profileName')) === null || _a === void 0 ? void 0 : _a.textContent) || '').trim();
         const nextName = prompt('변경할 이름을 입력하세요.', currentName);
         if (!nextName)
             return;
         try {
-            const response = yield fetch(`${API_BASE_URL}/mypage/profile`, {
+            const response = await fetch(`${API_BASE_URL}/mypage/profile`, {
                 method: 'PATCH',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({ name: nextName }),
             });
-            const result = yield response.json();
+            const result = await response.json();
             if (!response.ok || !result.success) {
                 throw new Error(result.detail || '이름 변경에 실패했습니다.');
             }
@@ -473,7 +456,7 @@ function initActions() {
             console.error(error);
             alert('이름 수정 중 오류가 발생했습니다.');
         }
-    }));
+    });
     changePasswordBtn === null || changePasswordBtn === void 0 ? void 0 : changePasswordBtn.addEventListener('click', () => {
         window.location.href = '/find-password.html';
     });
@@ -490,25 +473,23 @@ function handleUrlHash() {
     const targetTab = document.querySelector(`.profile-tab[data-tab="${hash}"]`);
     targetTab === null || targetTab === void 0 ? void 0 : targetTab.click();
 }
-function initMyPage() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (!ensureLogin())
-            return;
-        initTabs();
-        initSearch();
-        initActions();
-        initSettingsActions();
-        initPaginationActions();
-        handleUrlHash();
-        try {
-            yield loadMyPageOverview();
-            yield Promise.all([loadReviewPage(1), loadWishlistPage(1)]);
-        }
-        catch (error) {
-            console.error('MyPage load failed:', error);
-            alert('마이페이지 데이터를 불러오지 못했습니다.');
-        }
-    });
+async function initMyPage() {
+    if (!ensureLogin())
+        return;
+    initTabs();
+    initSearch();
+    initActions();
+    initSettingsActions();
+    initPaginationActions();
+    handleUrlHash();
+    try {
+        await loadMyPageOverview();
+        await Promise.all([loadReviewPage(1), loadWishlistPage(1)]);
+    }
+    catch (error) {
+        console.error('MyPage load failed:', error);
+        alert('마이페이지 데이터를 불러오지 못했습니다.');
+    }
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

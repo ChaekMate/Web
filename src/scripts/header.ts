@@ -1,7 +1,9 @@
+export {};
+
 console.log('HEADER TS START');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
-const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 
 interface UserInfo {
   username: string;
@@ -66,7 +68,7 @@ function getStoredUserInfo(): UserInfo | null {
     const parsed = JSON.parse(userInfoStr) as Partial<UserInfo>;
     return {
       username: parsed.username || '사용자',
-      profileImage: parsed.profileImage || DEFAULT_PROFILE_IMAGE,
+      profileImage: parsed.profileImage || HEADER_DEFAULT_PROFILE_IMAGE,
       isPremium: Boolean(parsed.isPremium),
     };
   } catch {
@@ -79,7 +81,7 @@ async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
   if (!token) return null;
 
   try {
-    const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+    const response = await fetch(`${HEADER_API_BASE_URL}/mypage/overview`, {
       cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -95,7 +97,7 @@ async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
 
     const serverUserInfo: UserInfo = {
       username: result.data.profile.name || '사용자',
-      profileImage: result.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
+      profileImage: result.data.profile.profile_image || HEADER_DEFAULT_PROFILE_IMAGE,
       isPremium: false,
     };
 
@@ -123,7 +125,7 @@ function renderLoggedInHeader(headerRight: Element, userInfo: UserInfo): void {
           <span class="user-name">${userInfo.username}</span>
         </div>
         <div class="profile-image-wrapper">
-          <img src="${userInfo.profileImage || DEFAULT_PROFILE_IMAGE}" alt="User profile image">
+          <img src="${userInfo.profileImage || HEADER_DEFAULT_PROFILE_IMAGE}" alt="User profile image">
         </div>
         <button class="profile-dropdown-btn" id="profile-dropdown-toggle">
           <i class="fa-solid fa-chevron-down"></i>
@@ -285,7 +287,7 @@ const handleLogout = (): void => {
   window.location.replace('/home.html');
 };
 
-const handleSearch = (): void => {
+const handleHeaderSearch = (): void => {
   const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
   if (!searchInput || !searchInput.value.trim()) return;
   location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
@@ -295,11 +297,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   await updateHeader();
 
   const searchBtn = document.getElementById('searchBtn');
-  searchBtn?.addEventListener('click', handleSearch);
+  searchBtn?.addEventListener('click', handleHeaderSearch);
 
   const searchInput = document.getElementById('searchInput');
   searchInput?.addEventListener('keypress', (e: KeyboardEvent) => {
-    if (e.key === 'Enter') handleSearch();
+    if (e.key === 'Enter') handleHeaderSearch();
   });
 });
 

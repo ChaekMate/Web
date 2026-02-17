@@ -1,6 +1,8 @@
+export {};
+
 console.log('📚 ChaekMate Bestseller 로드 완료!');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BESTSELLER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
 interface Book {
     id: number;
@@ -53,7 +55,7 @@ async function loadBestsellers(): Promise<void> {
             params.append('theme', currentFilters.theme);
         }
         
-        const response = await fetch(`${API_BASE_URL}/books/popular?${params.toString()}`);
+        const response = await fetch(`${BESTSELLER_API_BASE_URL}/books/popular?${params.toString()}`);
         const data: BestsellerResponse = await response.json();
         
         hideLoading();

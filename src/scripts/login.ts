@@ -1,8 +1,10 @@
+export {};
+
 // login.ts 수정
 console.log('🔐 ChaekMate Login 로드 완료!');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
-const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const LOGIN_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOGIN_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 
 function persistAuthTokens(accessToken?: string, refreshToken?: string): void {
   if (accessToken) {
@@ -17,7 +19,7 @@ function persistAuthTokens(accessToken?: string, refreshToken?: string): void {
 // 로그인 API 호출
 const login = async (email: string, password: string): Promise<any> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await fetch(`${LOGIN_API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -39,7 +41,7 @@ const login = async (email: string, password: string): Promise<any> => {
 
 const fetchHeaderUserInfo = async (token: string, fallbackEmail: string): Promise<{ username: string; profileImage: string; isPremium: boolean; }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+    const response = await fetch(`${LOGIN_API_BASE_URL}/mypage/overview`, {
       cache: 'no-store',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -54,7 +56,7 @@ const fetchHeaderUserInfo = async (token: string, fallbackEmail: string): Promis
     if (data?.success && data?.data?.profile) {
       return {
         username: data.data.profile.name || fallbackEmail.split('@')[0] || '사용자',
-        profileImage: data.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
+        profileImage: data.data.profile.profile_image || LOGIN_DEFAULT_PROFILE_IMAGE,
         isPremium: false,
       };
     }
@@ -64,7 +66,7 @@ const fetchHeaderUserInfo = async (token: string, fallbackEmail: string): Promis
 
   return {
     username: fallbackEmail.split('@')[0] || '사용자',
-    profileImage: DEFAULT_PROFILE_IMAGE,
+    profileImage: LOGIN_DEFAULT_PROFILE_IMAGE,
     isPremium: false,
   };
 };
@@ -142,7 +144,7 @@ const initSocialLogin = (): void => {
       try {
         console.log('🔍 Google 로그인 시작...');
 
-        const response = await fetch(`${API_BASE_URL}/auth/google`);
+        const response = await fetch(`${LOGIN_API_BASE_URL}/auth/google`);
         const data = await response.json();
 
         if (data.success && data.auth_url) {
@@ -165,7 +167,7 @@ const initSocialLogin = (): void => {
       try {
         console.log('🔍 Kakao 로그인 시작...');
 
-        const response = await fetch(`${API_BASE_URL}/auth/kakao`);
+        const response = await fetch(`${LOGIN_API_BASE_URL}/auth/kakao`);
         const data = await response.json();
 
         if (data.success && data.auth_url) {
@@ -187,7 +189,7 @@ const initSocialLogin = (): void => {
       try {
         console.log('🔍 Naver 로그인 시작...');
 
-        const response = await fetch(`${API_BASE_URL}/auth/naver`);
+        const response = await fetch(`${LOGIN_API_BASE_URL}/auth/naver`);
         const data = await response.json();
 
         if (data.success && data.auth_url) {

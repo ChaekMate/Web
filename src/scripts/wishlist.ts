@@ -1,5 +1,7 @@
+export {};
+
 // API Base URL 설정
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+const WISHLIST_API_BASE_URL = 'http://localhost:8000/api/v1';
 
 // 인증 헤더 생성 함수
 function getAuthHeaders(): HeadersInit {
@@ -85,7 +87,7 @@ function setupEventListeners() {
 // 위시리스트 불러오기
 async function loadWishlist() {
     try {
-        const response = await fetch(`${API_BASE_URL}/wishlist`, {
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/wishlist`, {
             headers: getAuthHeaders()
         });
 
@@ -207,7 +209,7 @@ async function deleteSelectedItems() {
     }
 
     try {
-        const response = await fetch(`${API_BASE_URL}/wishlist/batch-delete`, {
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/wishlist/batch-delete`, {
             method: 'DELETE',
             headers: getAuthHeaders(),
             body: JSON.stringify({ ids: selectedIds })
@@ -239,7 +241,7 @@ async function deleteItem(id: number) {
     }
 
     try {
-        const response = await fetch(`${API_BASE_URL}/wishlist/${id}`, {
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/wishlist/${id}`, {
             method: 'DELETE',
             headers: getAuthHeaders()
         });
@@ -294,7 +296,7 @@ function closeModal() {
 async function handleStorePurchase(store: string, book: WishlistItem) {
     try {
         // 구매 클릭 이벤트 기록 (애널리틱스용)
-        await fetch(`${API_BASE_URL}/analytics/purchase-click`, {
+        await fetch(`${WISHLIST_API_BASE_URL}/analytics/purchase-click`, {
             method: 'POST',
             headers: getAuthHeaders(),
             body: JSON.stringify({
@@ -305,7 +307,7 @@ async function handleStorePurchase(store: string, book: WishlistItem) {
         });
 
         // 서점 URL 가져오기
-        const response = await fetch(`${API_BASE_URL}/books/${book.book_id}/store-link?store=${store}`, {
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/books/${book.book_id}/store-link?store=${store}`, {
             headers: getAuthHeaders()
         });
 
@@ -334,7 +336,7 @@ async function loadRecommendedBooks() {
     if (!recommendedGrid) return;
 
     try {
-        const response = await fetch(`${API_BASE_URL}/books/random?limit=8`);
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/books/random?limit=8`);
 
         if (!response.ok) {
             throw new Error('추천 도서를 불러올 수 없습니다');
@@ -404,7 +406,7 @@ function renderRecommendedBooks(books: any[]) {
 // 위시리스트에 추가
 async function addToWishlist(bookId: number, button: HTMLElement) {
     try {
-        const response = await fetch(`${API_BASE_URL}/wishlist`, {
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/wishlist`, {
             method: 'POST',
             headers: getAuthHeaders(),
             body: JSON.stringify({ book_id: bookId })

@@ -1,6 +1,8 @@
+export {};
+
 console.log('HOME TS START');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HOME_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
 interface Book {
   id: number;
@@ -24,7 +26,7 @@ const BOOKS_PER_PAGE = 4;
 
 const fetchBooks = async (endpoint: string): Promise<Book[]> => {
   try {
-    const response = await fetch(API_BASE_URL + endpoint);
+    const response = await fetch(HOME_API_BASE_URL + endpoint);
     const data: ApiResponse = await response.json();
     return data.data || [];
   } catch (error) {
@@ -161,7 +163,7 @@ const loadAllBooks = async (): Promise<void> => {
 };
 
 // 검색 기능
-const handleSearch = (): void => {
+const handleHomeSearch = (): void => {
   const searchInput = document.getElementById('searchInput') as HTMLInputElement;
   if (searchInput && searchInput.value.trim()) {
     location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
@@ -177,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (searchInput) {
     searchInput.addEventListener('keypress', (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
-        handleSearch();
+        handleHomeSearch();
       }
     });
   }

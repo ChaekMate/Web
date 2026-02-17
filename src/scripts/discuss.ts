@@ -1,3 +1,5 @@
+export {};
+
 console.log('💬 ChaekMate Discuss 로드 완료!');
 
 interface Book {

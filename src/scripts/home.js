@@ -1,29 +1,20 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('HOME TS START');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HOME_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // 베스트셀러 페이지네이션 상태
 let bestsellersData = [];
 let currentBestsellerPage = 0;
 const BOOKS_PER_PAGE = 4;
-const fetchBooks = (endpoint) => __awaiter(this, void 0, void 0, function* () {
+const fetchBooks = async (endpoint) => {
     try {
-        const response = yield fetch(API_BASE_URL + endpoint);
-        const data = yield response.json();
+        const response = await fetch(HOME_API_BASE_URL + endpoint);
+        const data = await response.json();
         return data.data || [];
     }
     catch (error) {
         console.error('Error:', error);
         return [];
     }
-});
+};
 // V-BOOKS 스타일 베스트셀러 렌더링
 const renderBestsellers = (books, containerSelector) => {
     const container = document.querySelector(containerSelector);
@@ -111,11 +102,11 @@ const renderCuratorPicks = (books, containerSelector) => {
     container.innerHTML = html;
     console.log('Rendered', books.length, 'curator picks');
 };
-const loadAllBooks = () => __awaiter(this, void 0, void 0, function* () {
+const loadAllBooks = async () => {
     console.log('Loading all books...');
     // 베스트셀러 20권, 큐레이터 추천 5권
-    const popular = yield fetchBooks('/books/popular?limit=20');
-    const curatorPicks = yield fetchBooks('/books/curator-picks?limit=5');
+    const popular = await fetchBooks('/books/popular?limit=20');
+    const curatorPicks = await fetchBooks('/books/curator-picks?limit=5');
     console.log('Popular:', popular.length);
     console.log('Curator Picks:', curatorPicks.length);
     // 베스트셀러 데이터 저장
@@ -128,9 +119,9 @@ const loadAllBooks = () => __awaiter(this, void 0, void 0, function* () {
     renderCuratorPicks(curatorPicks, '#curator-list');
     // 네비게이션 버튼 설정
     setupNavigationButtons();
-});
+};
 // 검색 기능
-const handleSearch = () => {
+const handleHomeSearch = () => {
     const searchInput = document.getElementById('searchInput');
     if (searchInput && searchInput.value.trim()) {
         location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
@@ -144,9 +135,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchInput) {
         searchInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
-                handleSearch();
+                handleHomeSearch();
             }
         });
     }
 });
 console.log('HOME TS END');
+export {};

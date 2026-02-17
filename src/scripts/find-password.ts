@@ -1,3 +1,5 @@
+export {};
+
 /**
  * ChaekMate Find Password TypeScript
  * 비밀번호 찾기 페이지 기능 관리

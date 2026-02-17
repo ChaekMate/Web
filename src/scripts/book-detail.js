@@ -1,14 +1,5 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('📖 ChaekMate Book Detail 로드 완료!');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // ✨ 전역 변수로 현재 도서 정보 저장
 let currentBook = null;
 // URL에서 책 ID 가져오기
@@ -17,32 +8,30 @@ function getBookIdFromUrl() {
     return urlParams.get('id');
 }
 // 책 데이터 로드 및 렌더링
-function loadBookData() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const bookId = getBookIdFromUrl();
-        if (!bookId) {
-            console.error('책 ID가 없습니다.');
-            alert('잘못된 접근입니다.');
-            window.location.href = '/home.html';
-            return;
+async function loadBookData() {
+    const bookId = getBookIdFromUrl();
+    if (!bookId) {
+        console.error('책 ID가 없습니다.');
+        alert('잘못된 접근입니다.');
+        window.location.href = '/home.html';
+        return;
+    }
+    console.log('책 ID:', bookId);
+    try {
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}`);
+        const data = await response.json();
+        if (data.success && data.data) {
+            renderBookData(data.data);
         }
-        console.log('책 ID:', bookId);
-        try {
-            const response = yield fetch(`${API_BASE_URL}/books/${bookId}`);
-            const data = yield response.json();
-            if (data.success && data.data) {
-                renderBookData(data.data);
-            }
-            else {
-                throw new Error('도서 정보를 불러올 수 없습니다.');
-            }
+        else {
+            throw new Error('도서 정보를 불러올 수 없습니다.');
         }
-        catch (error) {
-            console.error('책 데이터 로드 에러:', error);
-            alert('도서 정보를 불러오는 중 오류가 발생했습니다.');
-            window.location.href = '/home.html';
-        }
-    });
+    }
+    catch (error) {
+        console.error('책 데이터 로드 에러:', error);
+        alert('도서 정보를 불러오는 중 오류가 발생했습니다.');
+        window.location.href = '/home.html';
+    }
 }
 // 책 데이터 렌더링
 function renderBookData(book) {
@@ -199,7 +188,7 @@ function initPurchaseModal() {
     });
     // 서점 선택
     storeItems.forEach(item => {
-        item.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+        item.addEventListener('click', async () => {
             var _a;
             const store = item.getAttribute('data-store');
             if (!store || !currentBook)
@@ -207,7 +196,7 @@ function initPurchaseModal() {
             const storeName = ((_a = item.querySelector('.store-name')) === null || _a === void 0 ? void 0 : _a.textContent) || store;
             // ✨ 클릭 추적 API 호출
             try {
-                yield fetch(`${API_BASE_URL}/books/${currentBook.id}/track-click`, {
+                await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${currentBook.id}/track-click`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -244,7 +233,7 @@ function initPurchaseModal() {
             else {
                 alert(`${storeName} 링크를 준비 중입니다.`);
             }
-        }));
+        });
     });
     console.log('✅ 구매 모달 초기화 완료');
 }
@@ -350,27 +339,25 @@ function initReviewHelpful() {
     console.log('✅ 리뷰 도움됨 초기화 완료');
 }
 // 추천 도서 로드 및 클릭
-function initRecommendedBooks() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const bookId = getBookIdFromUrl();
-        if (!bookId)
-            return;
-        try {
-            // API 호출하여 관련 도서 가져오기
-            const response = yield fetch(`${API_BASE_URL}/books/${bookId}/related?limit=4`);
-            const data = yield response.json();
-            if (data.success && data.data && data.data.length > 0) {
-                renderRecommendedBooks(data.data);
-            }
-            else {
-                console.log('관련 도서가 없습니다.');
-            }
+async function initRecommendedBooks() {
+    const bookId = getBookIdFromUrl();
+    if (!bookId)
+        return;
+    try {
+        // API 호출하여 관련 도서 가져오기
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}/related?limit=4`);
+        const data = await response.json();
+        if (data.success && data.data && data.data.length > 0) {
+            renderRecommendedBooks(data.data);
         }
-        catch (error) {
-            console.error('관련 도서 로드 실패:', error);
+        else {
+            console.log('관련 도서가 없습니다.');
         }
-        console.log('✅ 추천 도서 초기화 완료');
-    });
+    }
+    catch (error) {
+        console.error('관련 도서 로드 실패:', error);
+    }
+    console.log('✅ 추천 도서 초기화 완료');
 }
 // 추천 도서 렌더링
 function renderRecommendedBooks(books) {
@@ -422,3 +409,4 @@ if (document.readyState === 'loading') {
 else {
     initBookDetail();
 }
+export {};
