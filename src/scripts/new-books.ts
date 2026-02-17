@@ -37,6 +37,7 @@ let currentFilters = {
 };
 
 const ITEMS_PER_PAGE = 9;
+const PAGE_GROUP_SIZE = 5;
 
 // API 호출: 신간 도서 조회
 async function loadNewBooks(): Promise<void> {
@@ -160,17 +161,15 @@ function renderPagination(total: number, totalPages: number): void {
         return;
     }
 
-    let html = `<button class="page-btn prev" ${currentFilters.page === 1 ? 'disabled' : ''}>이전</button>`;
-
-    // 페이지 번호 (현재 페이지 기준 ±2)
-    const startPage = Math.max(1, currentFilters.page - 2);
-    const endPage = Math.min(totalPages, currentFilters.page + 2);
+    const startPage = Math.floor((currentFilters.page - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+    let html = `<button class="page-btn prev" ${startPage === 1 ? 'disabled' : ''}>이전</button>`;
 
     for (let i = startPage; i <= endPage; i++) {
         html += `<button class="page-btn ${i === currentFilters.page ? 'active' : ''}" data-page="${i}">${i}</button>`;
     }
 
-    html += `<button class="page-btn next" ${currentFilters.page === totalPages ? 'disabled' : ''}>다음</button>`;
+    html += `<button class="page-btn next" ${endPage >= totalPages ? 'disabled' : ''}>다음</button>`;
 
     pagination.innerHTML = html;
 
@@ -296,15 +295,16 @@ function initPagination(totalPages: number): void {
         btn.addEventListener('click', () => {
             if (btn.hasAttribute('disabled')) return;
 
+            const currentGroupStart = Math.floor((currentFilters.page - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+
             if (btn.classList.contains('prev')) {
-                if (currentFilters.page > 1) {
-                    currentFilters.page--;
-                    loadNewBooks();
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
+                currentFilters.page = Math.max(1, currentGroupStart - PAGE_GROUP_SIZE);
+                loadNewBooks();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             } else if (btn.classList.contains('next')) {
-                if (currentFilters.page < totalPages) {
-                    currentFilters.page++;
+                const nextGroupStart = currentGroupStart + PAGE_GROUP_SIZE;
+                if (nextGroupStart <= totalPages) {
+                    currentFilters.page = nextGroupStart;
                     loadNewBooks();
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 }

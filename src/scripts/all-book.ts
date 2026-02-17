@@ -2,6 +2,7 @@ export {};
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 20;
+const PAGE_GROUP_SIZE = 5;
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
 
 interface BookSummary {
@@ -333,16 +334,18 @@ function renderPagination(): void {
         return;
     }
 
-    let html = `<button class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>이전</button>`;
+    const startPage = Math.floor((currentPage - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+    const prevGroupPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
+    const nextGroupPage = startPage + PAGE_GROUP_SIZE;
 
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, currentPage + 2);
+    let html = `<button class="page-btn" data-page="${prevGroupPage}" ${startPage === 1 ? 'disabled' : ''}>이전</button>`;
 
     for (let page = startPage; page <= endPage; page += 1) {
         html += `<button class="page-btn ${page === currentPage ? 'active' : ''}" data-page="${page}">${page}</button>`;
     }
 
-    html += `<button class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>다음</button>`;
+    html += `<button class="page-btn" data-page="${nextGroupPage}" ${nextGroupPage > totalPages ? 'disabled' : ''}>다음</button>`;
 
     pagination.innerHTML = html;
 

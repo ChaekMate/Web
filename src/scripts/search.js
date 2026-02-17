@@ -1,15 +1,7 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('🔍 ChaekMate Search 로드 완료!');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const SEARCH_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 10;
+const PAGE_GROUP_SIZE = 5;
 const MAX_CATEGORY_SELECTION = 4;
 function createStars(rating) {
     const filled = Math.floor(rating);
@@ -41,25 +33,23 @@ function getSearchParams() {
     }
 }
 // ==================== 카테고리 조회 ====================
-function fetchCategories() {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const params = new URLSearchParams();
-            params.set('search_type', currentSearchType);
-            if (currentKeyword)
-                params.set('q', currentKeyword);
-            const response = yield fetch(`${API_BASE_URL}/books/categories?${params.toString()}`);
-            const data = yield response.json();
-            if (!data.success)
-                return;
-            categoriesData = data.data;
-            updateFilterCounts(data.search_type_counts, data.total);
-            renderCategories(data.data);
-        }
-        catch (error) {
-            console.error('카테고리 조회 에러:', error);
-        }
-    });
+async function fetchCategories() {
+    try {
+        const params = new URLSearchParams();
+        params.set('search_type', currentSearchType);
+        if (currentKeyword)
+            params.set('q', currentKeyword);
+        const response = await fetch(`${SEARCH_API_BASE_URL}/books/categories?${params.toString()}`);
+        const data = await response.json();
+        if (!data.success)
+            return;
+        categoriesData = data.data;
+        updateFilterCounts(data.search_type_counts, data.total);
+        renderCategories(data.data);
+    }
+    catch (error) {
+        console.error('카테고리 조회 에러:', error);
+    }
 }
 // ==================== 필터 개수 업데이트 ====================
 function updateFilterCounts(counts, fallbackTotal = 0) {
@@ -244,50 +234,48 @@ function sortBooks(books) {
     return sorted;
 }
 // ==================== 검색 API 호출 ====================
-function performSearch() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (!currentKeyword) {
-            showNoResults();
-            renderPagination(0);
-            return;
-        }
-        showLoadingAnimation();
-        try {
-            const offset = (currentPage - 1) * PAGE_SIZE;
-            const params = new URLSearchParams();
-            params.set('q', currentKeyword);
-            params.set('limit', PAGE_SIZE.toString());
-            params.set('offset', offset.toString());
-            params.set('search_type', currentSearchType);
-            selectedCategoryIds.forEach((categoryId) => {
-                params.append('category_id', categoryId.toString());
-            });
-            const response = yield fetch(`${API_BASE_URL}/books/search?${params.toString()}`);
-            const data = yield response.json();
-            hideLoadingAnimation();
-            if (data.success) {
-                totalResults = data.total;
-                if (data.data.length > 0) {
-                    renderSearchResults(sortBooks(data.data), data.total);
-                }
-                else {
-                    showNoResults();
-                }
-                renderPagination(data.total);
-                yield fetchCategories();
+async function performSearch() {
+    if (!currentKeyword) {
+        showNoResults();
+        renderPagination(0);
+        return;
+    }
+    showLoadingAnimation();
+    try {
+        const offset = (currentPage - 1) * PAGE_SIZE;
+        const params = new URLSearchParams();
+        params.set('q', currentKeyword);
+        params.set('limit', PAGE_SIZE.toString());
+        params.set('offset', offset.toString());
+        params.set('search_type', currentSearchType);
+        selectedCategoryIds.forEach((categoryId) => {
+            params.append('category_id', categoryId.toString());
+        });
+        const response = await fetch(`${SEARCH_API_BASE_URL}/books/search?${params.toString()}`);
+        const data = await response.json();
+        hideLoadingAnimation();
+        if (data.success) {
+            totalResults = data.total;
+            if (data.data.length > 0) {
+                renderSearchResults(sortBooks(data.data), data.total);
             }
             else {
                 showNoResults();
-                renderPagination(0);
             }
+            renderPagination(data.total);
+            await fetchCategories();
         }
-        catch (error) {
-            console.error('검색 에러:', error);
-            hideLoadingAnimation();
+        else {
             showNoResults();
             renderPagination(0);
         }
-    });
+    }
+    catch (error) {
+        console.error('검색 에러:', error);
+        hideLoadingAnimation();
+        showNoResults();
+        renderPagination(0);
+    }
 }
 // ==================== 검색 결과 렌더링 ====================
 function renderSearchResults(books, total) {
@@ -336,23 +324,23 @@ function renderPagination(total) {
         return;
     }
     pagination.style.display = 'flex';
-    prevBtn.disabled = currentPage <= 1;
-    nextBtn.disabled = currentPage >= totalPages;
+    const startPage = Math.floor((currentPage - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+    prevBtn.disabled = startPage === 1;
+    nextBtn.disabled = endPage >= totalPages;
     prevBtn.onclick = () => {
-        if (currentPage <= 1)
+        if (startPage === 1)
             return;
-        currentPage -= 1;
+        currentPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
         performSearch();
     };
     nextBtn.onclick = () => {
-        if (currentPage >= totalPages)
+        const nextGroupStart = startPage + PAGE_GROUP_SIZE;
+        if (nextGroupStart > totalPages)
             return;
-        currentPage += 1;
+        currentPage = nextGroupStart;
         performSearch();
     };
-    const maxVisible = 5;
-    const startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
-    const endPage = Math.min(totalPages, startPage + maxVisible - 1);
     pageNumbers.innerHTML = '';
     for (let page = startPage; page <= endPage; page += 1) {
         const btn = document.createElement('button');
@@ -472,3 +460,4 @@ if (document.readyState === 'loading') {
 else {
     initSearchPage();
 }
+export {};

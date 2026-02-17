@@ -1,7 +1,10 @@
+export {};
+
 console.log('🔍 ChaekMate Search 로드 완료!');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const SEARCH_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 10;
+const PAGE_GROUP_SIZE = 5;
 const MAX_CATEGORY_SELECTION = 4;
 
 function createStars(rating: number): string {
@@ -86,7 +89,7 @@ async function fetchCategories(): Promise<void> {
         params.set('search_type', currentSearchType);
         if (currentKeyword) params.set('q', currentKeyword);
 
-        const response = await fetch(`${API_BASE_URL}/books/categories?${params.toString()}`);
+        const response = await fetch(`${SEARCH_API_BASE_URL}/books/categories?${params.toString()}`);
         const data: CategoriesResponse = await response.json();
 
         if (!data.success) return;
@@ -329,7 +332,7 @@ async function performSearch(): Promise<void> {
             params.append('category_id', categoryId.toString());
         });
 
-        const response = await fetch(`${API_BASE_URL}/books/search?${params.toString()}`);
+        const response = await fetch(`${SEARCH_API_BASE_URL}/books/search?${params.toString()}`);
         const data: SearchResponse = await response.json();
 
         hideLoadingAnimation();
@@ -408,24 +411,24 @@ function renderPagination(total: number): void {
 
     pagination.style.display = 'flex';
 
-    prevBtn.disabled = currentPage <= 1;
-    nextBtn.disabled = currentPage >= totalPages;
+    const startPage = Math.floor((currentPage - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+
+    prevBtn.disabled = startPage === 1;
+    nextBtn.disabled = endPage >= totalPages;
 
     prevBtn.onclick = () => {
-        if (currentPage <= 1) return;
-        currentPage -= 1;
+        if (startPage === 1) return;
+        currentPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
         performSearch();
     };
 
     nextBtn.onclick = () => {
-        if (currentPage >= totalPages) return;
-        currentPage += 1;
+        const nextGroupStart = startPage + PAGE_GROUP_SIZE;
+        if (nextGroupStart > totalPages) return;
+        currentPage = nextGroupStart;
         performSearch();
     };
-
-    const maxVisible = 5;
-    const startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
-    const endPage = Math.min(totalPages, startPage + maxVisible - 1);
 
     pageNumbers.innerHTML = '';
     for (let page = startPage; page <= endPage; page += 1) {
