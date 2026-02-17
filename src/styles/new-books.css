@@ -57,6 +57,7 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     margin-bottom: 30px;
     padding: 15px 20px;
     background-color: #f9f9f9;
@@ -66,6 +67,8 @@ button {
 .filter-left {
     display: flex;
     gap: 8px;
+    flex: 1 1 360px;
+    min-width: 0;
 }
 
 .filter-btn {
@@ -91,6 +94,10 @@ button {
 .filter-right {
     display: flex;
     gap: 8px;
+    flex: 1 1 320px;
+    min-width: 0;
+    justify-content: flex-end;
+    flex-wrap: wrap;
 }
 
 .category-select,
@@ -102,6 +109,15 @@ button {
     font-size: 14px;
     cursor: pointer;
     border-radius: 4px;
+}
+
+.filter-left .category-select {
+    flex: 1 1 240px;
+    min-width: 180px;
+}
+
+#categoryKeywordSearchBtn {
+    white-space: nowrap;
 }
 
 .category-select:focus,
@@ -292,7 +308,7 @@ button {
 /* ==================== 반응형 디자인 ==================== */
 @media (max-width: 1024px) {
     .books-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 30px 20px;
     }
 }
@@ -311,6 +327,10 @@ button {
     .filter-right {
         width: 100%;
         justify-content: center;
+    }
+
+    .filter-left .category-select {
+        min-width: 0;
     }
 
     .books-grid {
@@ -332,8 +352,36 @@ button {
         flex-wrap: wrap;
     }
 
+    .filter-right {
+        justify-content: stretch;
+    }
+
+    .filter-right .category-select,
+    .filter-right .sort-select {
+        width: 100%;
+    }
+
     .books-grid {
         grid-template-columns: 1fr;
         gap: 30px;
     }
+}
+
+/* ==================== Fixed Desktop Layout ==================== */
+.main .container {
+    min-width: 1200px;
+}
+
+.filter-section {
+    flex-wrap: nowrap !important;
+}
+
+.filter-left,
+.filter-right {
+    width: auto !important;
+    justify-content: flex-start !important;
+}
+
+.books-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
 }

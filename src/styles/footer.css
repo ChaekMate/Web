@@ -3,10 +3,12 @@
     color: #fff;
     padding: 60px 0 30px;
     margin-top: 60px;
+    min-width: 1280px;
 }
 
 .footer-container {
     max-width: 1200px;
+    min-width: 1200px;
     margin: 0 auto;
     padding: 0 30px;
 }
