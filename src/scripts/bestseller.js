@@ -1,53 +1,42 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('📚 ChaekMate Bestseller 로드 완료!');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BESTSELLER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // 현재 필터 상태
 let currentFilters = {
     period: 'all',
     theme: 'all'
 };
 // API 호출: 베스트셀러 조회
-function loadBestsellers() {
-    return __awaiter(this, void 0, void 0, function* () {
-        console.log(`베스트셀러 로드: 기간=${currentFilters.period}, 테마=${currentFilters.theme}`);
-        showLoading();
-        try {
-            // 쿼리 파라미터 구성
-            const params = new URLSearchParams({
-                limit: '20'
-            });
-            // period가 'all'이 아닐 때만 추가
-            if (currentFilters.period !== 'all') {
-                params.append('period', currentFilters.period);
-            }
-            // 테마 필터
-            if (currentFilters.theme && currentFilters.theme !== 'all') {
-                params.append('theme', currentFilters.theme);
-            }
-            const response = yield fetch(`${API_BASE_URL}/books/popular?${params.toString()}`);
-            const data = yield response.json();
-            hideLoading();
-            if (data.success && data.data.length > 0) {
-                renderBooks(data.data);
-            }
-            else {
-                showEmptyState();
-            }
+async function loadBestsellers() {
+    console.log(`베스트셀러 로드: 기간=${currentFilters.period}, 테마=${currentFilters.theme}`);
+    showLoading();
+    try {
+        // 쿼리 파라미터 구성
+        const params = new URLSearchParams({
+            limit: '20'
+        });
+        // period가 'all'이 아닐 때만 추가
+        if (currentFilters.period !== 'all') {
+            params.append('period', currentFilters.period);
         }
-        catch (error) {
-            console.error('베스트셀러 로드 에러:', error);
-            hideLoading();
+        // 테마 필터
+        if (currentFilters.theme && currentFilters.theme !== 'all') {
+            params.append('theme', currentFilters.theme);
+        }
+        const response = await fetch(`${BESTSELLER_API_BASE_URL}/books/popular?${params.toString()}`);
+        const data = await response.json();
+        hideLoading();
+        if (data.success && data.data.length > 0) {
+            renderBooks(data.data);
+        }
+        else {
             showEmptyState();
         }
-    });
+    }
+    catch (error) {
+        console.error('베스트셀러 로드 에러:', error);
+        hideLoading();
+        showEmptyState();
+    }
 }
 // 도서 렌더링
 function renderBooks(books) {
@@ -188,3 +177,4 @@ if (document.readyState === 'loading') {
 else {
     initBestseller();
 }
+export {};

@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 let selectedBook = null;
 const hashtags = [];
@@ -127,26 +118,24 @@ function renderBookSearchResults(books) {
         });
     });
 }
-function searchBooks(keyword) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const params = new URLSearchParams();
-            params.set('q', keyword);
-            params.set('limit', '10');
-            params.set('offset', '0');
-            params.set('search_type', 'book');
-            const response = yield fetch(`${API_BASE_URL}/books/search?${params.toString()}`);
-            const result = yield response.json();
-            if (!response.ok || !result.success) {
-                throw new Error('도서 검색 실패');
-            }
-            renderBookSearchResults(result.data || []);
+async function searchBooks(keyword) {
+    try {
+        const params = new URLSearchParams();
+        params.set('q', keyword);
+        params.set('limit', '10');
+        params.set('offset', '0');
+        params.set('search_type', 'book');
+        const response = await fetch(`${API_BASE_URL}/books/search?${params.toString()}`);
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error('도서 검색 실패');
         }
-        catch (error) {
-            console.error(error);
-            renderBookSearchResults([]);
-        }
-    });
+        renderBookSearchResults(result.data || []);
+    }
+    catch (error) {
+        console.error(error);
+        renderBookSearchResults([]);
+    }
 }
 function initBookSearch() {
     const searchBtn = document.querySelector('.btn-search-book');
@@ -397,26 +386,24 @@ function initPostImageUpload() {
         }
     });
 }
-function uploadPostImageIfNeeded(token) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        if (!selectedPostImageFile)
-            return null;
-        const formData = new FormData();
-        formData.append('file', selectedPostImageFile);
-        const response = yield fetch(`${API_BASE_URL}/sentences/images/upload`, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-            body: formData,
-        });
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            throw new Error(result.detail || '이미지 업로드 실패');
-        }
-        return ((_a = result.data) === null || _a === void 0 ? void 0 : _a.image_url) || null;
+async function uploadPostImageIfNeeded(token) {
+    var _a;
+    if (!selectedPostImageFile)
+        return null;
+    const formData = new FormData();
+    formData.append('file', selectedPostImageFile);
+    const response = await fetch(`${API_BASE_URL}/sentences/images/upload`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+        body: formData,
     });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error(result.detail || '이미지 업로드 실패');
+    }
+    return ((_a = result.data) === null || _a === void 0 ? void 0 : _a.image_url) || null;
 }
 function applyEditModeUI(item) {
     document.title = '문장 수정하기 - ChaekMate';
@@ -470,122 +457,118 @@ function applyEditModeUI(item) {
     if (pageNumberInput)
         pageNumberInput.disabled = true;
 }
-function loadEditTarget(id) {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const token = getValidAccessToken();
-        if (!token) {
-            alert('로그인 후 수정할 수 있습니다.');
-            window.location.href = '/login.html';
-            return;
+async function loadEditTarget(id) {
+    var _a;
+    const token = getValidAccessToken();
+    if (!token) {
+        alert('로그인 후 수정할 수 있습니다.');
+        window.location.href = '/login.html';
+        return;
+    }
+    const response = await fetch(`${API_BASE_URL}/sentences/${id}`, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success || !((_a = result.data) === null || _a === void 0 ? void 0 : _a.item)) {
+        alert('수정할 게시글 정보를 불러오지 못했습니다.');
+        window.location.href = '/sentence-sns.html';
+        return;
+    }
+    if (!result.data.is_mine) {
+        alert('본인 게시글만 수정할 수 있습니다.');
+        window.location.href = `/sentence-detail.html?id=${id}`;
+        return;
+    }
+    applySelectedBook(result.data.item.book);
+    applyEditModeUI(result.data.item);
+}
+async function submitSentencePost() {
+    var _a;
+    const token = getValidAccessToken();
+    if (!token) {
+        alert('로그인 후 작성할 수 있습니다.');
+        window.location.href = '/login.html';
+        return null;
+    }
+    if (!isEditMode && !selectedBook) {
+        alert('책을 선택해주세요.');
+        return null;
+    }
+    const sentenceInput = document.getElementById('sentenceText');
+    const pageNumber = document.getElementById('pageNumber');
+    const thoughts = document.getElementById('myThoughts');
+    const visibilityRadio = document.querySelector('input[name="visibility"]:checked');
+    const sentenceRaw = (sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.value) || '';
+    const sentenceCore = extractSentenceCoreForSubmit(sentenceRaw);
+    if (sentenceCore.length < 2) {
+        alert('문장은 최소 2자 이상 입력해주세요.');
+        sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.focus();
+        return null;
+    }
+    const sentence = normalizeSentenceForSubmit(sentenceRaw);
+    let response;
+    if (isEditMode && editSentenceId) {
+        const payload = {
+            sentence,
+            thoughts: ((thoughts === null || thoughts === void 0 ? void 0 : thoughts.value) || '').trim() || null,
+            hashtags,
+        };
+        if (selectedPostImageFile) {
+            const uploadedImageUrl = await uploadPostImageIfNeeded(token);
+            payload.image_url = uploadedImageUrl;
         }
-        const response = yield fetch(`${API_BASE_URL}/sentences/${id}`, {
+        else if (isEditImageDirty) {
+            payload.image_url = null;
+        }
+        response = await fetch(`${API_BASE_URL}/sentences/${editSentenceId}`, {
+            method: 'PUT',
             headers: {
+                'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`,
             },
+            body: JSON.stringify(payload),
         });
-        const result = yield response.json();
-        if (!response.ok || !result.success || !((_a = result.data) === null || _a === void 0 ? void 0 : _a.item)) {
-            alert('수정할 게시글 정보를 불러오지 못했습니다.');
-            window.location.href = '/sentence-sns.html';
-            return;
-        }
-        if (!result.data.is_mine) {
-            alert('본인 게시글만 수정할 수 있습니다.');
-            window.location.href = `/sentence-detail.html?id=${id}`;
-            return;
-        }
-        applySelectedBook(result.data.item.book);
-        applyEditModeUI(result.data.item);
-    });
-}
-function submitSentencePost() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const token = getValidAccessToken();
-        if (!token) {
-            alert('로그인 후 작성할 수 있습니다.');
-            window.location.href = '/login.html';
-            return null;
-        }
-        if (!isEditMode && !selectedBook) {
-            alert('책을 선택해주세요.');
-            return null;
-        }
-        const sentenceInput = document.getElementById('sentenceText');
-        const pageNumber = document.getElementById('pageNumber');
-        const thoughts = document.getElementById('myThoughts');
-        const visibilityRadio = document.querySelector('input[name="visibility"]:checked');
-        const sentenceRaw = (sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.value) || '';
-        const sentenceCore = extractSentenceCoreForSubmit(sentenceRaw);
-        if (sentenceCore.length < 2) {
-            alert('문장은 최소 2자 이상 입력해주세요.');
-            sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.focus();
-            return null;
-        }
-        const sentence = normalizeSentenceForSubmit(sentenceRaw);
-        let response;
-        if (isEditMode && editSentenceId) {
-            const payload = {
-                sentence,
-                thoughts: ((thoughts === null || thoughts === void 0 ? void 0 : thoughts.value) || '').trim() || null,
-                hashtags,
-            };
-            if (selectedPostImageFile) {
-                const uploadedImageUrl = yield uploadPostImageIfNeeded(token);
-                payload.image_url = uploadedImageUrl;
-            }
-            else if (isEditImageDirty) {
-                payload.image_url = null;
-            }
-            response = yield fetch(`${API_BASE_URL}/sentences/${editSentenceId}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify(payload),
-            });
-        }
-        else {
-            const uploadedImageUrl = yield uploadPostImageIfNeeded(token);
-            const payload = {
-                book_id: selectedBook.id,
-                sentence,
-                page_number: (pageNumber === null || pageNumber === void 0 ? void 0 : pageNumber.value) ? Number(pageNumber.value) : null,
-                thoughts: ((thoughts === null || thoughts === void 0 ? void 0 : thoughts.value) || '').trim() || null,
-                image_url: uploadedImageUrl,
-                hashtags,
-                visibility: (visibilityRadio === null || visibilityRadio === void 0 ? void 0 : visibilityRadio.value) || 'public',
-            };
-            response = yield fetch(`${API_BASE_URL}/sentences`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify(payload),
-            });
-        }
-        const result = yield response.json();
-        if (response.status === 401) {
-            clearAuthStorage();
-            alert('로그인 정보가 만료되었습니다. 다시 로그인해주세요.');
-            window.location.href = '/login.html';
-            return null;
-        }
-        if (!response.ok || !result.success) {
-            throw new Error(result.detail || result.message || (isEditMode ? '게시글 수정 실패' : '게시글 등록 실패'));
-        }
-        return Number(((_a = result.data) === null || _a === void 0 ? void 0 : _a.id) || editSentenceId || 0) || null;
-    });
+    }
+    else {
+        const uploadedImageUrl = await uploadPostImageIfNeeded(token);
+        const payload = {
+            book_id: selectedBook.id,
+            sentence,
+            page_number: (pageNumber === null || pageNumber === void 0 ? void 0 : pageNumber.value) ? Number(pageNumber.value) : null,
+            thoughts: ((thoughts === null || thoughts === void 0 ? void 0 : thoughts.value) || '').trim() || null,
+            image_url: uploadedImageUrl,
+            hashtags,
+            visibility: (visibilityRadio === null || visibilityRadio === void 0 ? void 0 : visibilityRadio.value) || 'public',
+        };
+        response = await fetch(`${API_BASE_URL}/sentences`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+        });
+    }
+    const result = await response.json();
+    if (response.status === 401) {
+        clearAuthStorage();
+        alert('로그인 정보가 만료되었습니다. 다시 로그인해주세요.');
+        window.location.href = '/login.html';
+        return null;
+    }
+    if (!response.ok || !result.success) {
+        throw new Error(result.detail || result.message || (isEditMode ? '게시글 수정 실패' : '게시글 등록 실패'));
+    }
+    return Number(((_a = result.data) === null || _a === void 0 ? void 0 : _a.id) || editSentenceId || 0) || null;
 }
 function initFormSubmit() {
     const form = document.getElementById('sentenceForm');
-    form === null || form === void 0 ? void 0 : form.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
+    form === null || form === void 0 ? void 0 : form.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
-            const targetId = yield submitSentencePost();
+            const targetId = await submitSentencePost();
             if (isEditMode) {
                 alert('문장이 수정되었습니다.');
                 if (targetId) {
@@ -603,7 +586,7 @@ function initFormSubmit() {
             console.error(error);
             alert(isEditMode ? '문장 수정에 실패했습니다.' : '문장 게시에 실패했습니다.');
         }
-    }));
+    });
 }
 function initCancelButton() {
     const cancelBtn = document.getElementById('cancelBtn');
@@ -613,26 +596,24 @@ function initCancelButton() {
         }
     });
 }
-function initSentenceWrite() {
-    return __awaiter(this, void 0, void 0, function* () {
-        editSentenceId = getEditSentenceIdFromQuery();
-        isEditMode = Boolean(editSentenceId);
-        initDate();
-        initSearch();
-        initBookSearch();
-        initRemoveBook();
-        initAlignmentControls();
-        initTextCounters();
-        initSentenceAutoQuotes();
-        initAiAnalysisPlaceholder();
-        initHashtags();
-        initPostImageUpload();
-        initFormSubmit();
-        initCancelButton();
-        if (isEditMode && editSentenceId) {
-            yield loadEditTarget(editSentenceId);
-        }
-    });
+async function initSentenceWrite() {
+    editSentenceId = getEditSentenceIdFromQuery();
+    isEditMode = Boolean(editSentenceId);
+    initDate();
+    initSearch();
+    initBookSearch();
+    initRemoveBook();
+    initAlignmentControls();
+    initTextCounters();
+    initSentenceAutoQuotes();
+    initAiAnalysisPlaceholder();
+    initHashtags();
+    initPostImageUpload();
+    initFormSubmit();
+    initCancelButton();
+    if (isEditMode && editSentenceId) {
+        await loadEditTarget(editSentenceId);
+    }
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

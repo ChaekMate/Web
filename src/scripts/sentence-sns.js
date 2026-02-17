@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 12;
 const MASONRY_ROW_HEIGHT = 1;
@@ -183,31 +174,29 @@ function getCardMarkup(item) {
         </article>
     `;
 }
-function postCountAction(sentenceId, action, delta) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const response = yield fetch(`${API_BASE_URL}/sentences/${sentenceId}/${action}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ delta }),
-            });
-            const result = yield response.json();
-            if (!response.ok || !result.success)
-                return null;
-            const value = action === 'like' ? result.data.likes : result.data.bookmarks;
-            return Number(value);
-        }
-        catch (error) {
-            console.error(error);
+async function postCountAction(sentenceId, action, delta) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/sentences/${sentenceId}/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ delta }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success)
             return null;
-        }
-    });
+        const value = action === 'like' ? result.data.likes : result.data.bookmarks;
+        return Number(value);
+    }
+    catch (error) {
+        console.error(error);
+        return null;
+    }
 }
 function bindFeedEvents() {
     const feedGrid = document.getElementById('feedGrid');
     if (!feedGrid || isFeedEventsBound)
         return;
-    feedGrid.addEventListener('click', (event) => __awaiter(this, void 0, void 0, function* () {
+    feedGrid.addEventListener('click', async (event) => {
         const target = event.target;
         const card = target.closest('.sentence-card');
         if (!card)
@@ -224,7 +213,7 @@ function bindFeedEvents() {
             const bookmarkBtn = target.closest('.btn-bookmark');
             const isActive = bookmarkBtn.classList.contains('active');
             const delta = isActive ? -1 : 1;
-            const serverCount = yield postCountAction(sentenceId, 'bookmark', delta);
+            const serverCount = await postCountAction(sentenceId, 'bookmark', delta);
             if (serverCount === null)
                 return;
             bookmarkBtn.classList.toggle('active', !isActive);
@@ -244,7 +233,7 @@ function bindFeedEvents() {
             const likedSet = getStoredIdSet(LIKED_STORAGE_KEY);
             const isActive = likeBtn.classList.contains('active');
             const delta = isActive ? -1 : 1;
-            const serverCount = yield postCountAction(sentenceId, 'like', delta);
+            const serverCount = await postCountAction(sentenceId, 'like', delta);
             if (serverCount === null)
                 return;
             likeBtn.classList.toggle('active', !isActive);
@@ -270,12 +259,12 @@ function bindFeedEvents() {
                 return;
             const shareUrl = `${window.location.origin}/sentence-detail.html?id=${sentenceId}`;
             try {
-                yield fetch(`${API_BASE_URL}/sentences/${sentenceId}/share`, { method: 'POST' });
+                await fetch(`${API_BASE_URL}/sentences/${sentenceId}/share`, { method: 'POST' });
                 if (navigator.share) {
-                    yield navigator.share({ title: '문장 SNS', url: shareUrl });
+                    await navigator.share({ title: '문장 SNS', url: shareUrl });
                 }
                 else if (navigator.clipboard) {
-                    yield navigator.clipboard.writeText(shareUrl);
+                    await navigator.clipboard.writeText(shareUrl);
                 }
                 alert('공유 링크가 준비되었습니다.');
             }
@@ -296,7 +285,7 @@ function bindFeedEvents() {
         if (!requireLoginRedirect('게시글 보기는 로그인 후 이용할 수 있습니다.'))
             return;
         window.location.href = `/sentence-detail.html?id=${sentenceId}`;
-    }));
+    });
     isFeedEventsBound = true;
 }
 function applyMasonryLayout() {
@@ -370,9 +359,7 @@ function renderFeature(feature, items) {
         seen.add(avatar);
         avatarUrls.push(avatar);
     }
-    featureAvatars.innerHTML = avatarUrls
-        .map((url) => `<img src="${escapeHtml(url)}" alt="user">`)
-        .join('');
+    featureAvatars.innerHTML = avatarUrls.map((url) => `<img src="${escapeHtml(url)}" alt="user">`).join('');
 }
 function renderTrendingTags(tags) {
     const { trendingTags } = getFeedElements();
@@ -465,49 +452,47 @@ function initFeedInfiniteScroll() {
     });
     isFeedScrollBound = true;
 }
-function loadSentenceFeed(replace) {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (isLoading)
-            return;
-        isLoading = true;
-        try {
-            const params = new URLSearchParams();
-            params.set('sort', currentSort);
-            params.set('limit', String(PAGE_SIZE));
-            params.set('offset', String(currentOffset));
-            if (currentTag) {
-                params.set('tag', currentTag.replace(/^#/, ''));
-            }
-            if (currentCategory) {
-                params.set('category', currentCategory);
-            }
-            const response = yield fetch(`${API_BASE_URL}/sentences?${params.toString()}`);
-            const result = yield response.json();
-            if (!response.ok || !result.success) {
-                throw new Error('문장 피드 조회 실패');
-            }
-            const nextItems = result.data.items || [];
-            currentTotal = Number(result.data.total || 0);
-            if (replace) {
-                renderFeature(result.data.feature, result.data.items || []);
-                renderTrendingTags(result.data.trending_tags || []);
-                renderCategoryTags(result.data.categories || []);
-                currentOffset = 0;
-            }
-            renderFeed(nextItems, replace);
-            currentOffset += nextItems.length;
-            ensureFeedFilled();
+async function loadSentenceFeed(replace) {
+    if (isLoading)
+        return;
+    isLoading = true;
+    try {
+        const params = new URLSearchParams();
+        params.set('sort', currentSort);
+        params.set('limit', String(PAGE_SIZE));
+        params.set('offset', String(currentOffset));
+        if (currentTag) {
+            params.set('tag', currentTag.replace(/^#/, ''));
         }
-        catch (error) {
-            console.error(error);
-            if (replace) {
-                renderFeed([], true);
-            }
+        if (currentCategory) {
+            params.set('category', currentCategory);
         }
-        finally {
-            isLoading = false;
+        const response = await fetch(`${API_BASE_URL}/sentences?${params.toString()}`);
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error('문장 피드 조회 실패');
         }
-    });
+        const nextItems = result.data.items || [];
+        currentTotal = Number(result.data.total || 0);
+        if (replace) {
+            renderFeature(result.data.feature, result.data.items || []);
+            renderTrendingTags(result.data.trending_tags || []);
+            renderCategoryTags(result.data.categories || []);
+            currentOffset = 0;
+        }
+        renderFeed(nextItems, replace);
+        currentOffset += nextItems.length;
+        ensureFeedFilled();
+    }
+    catch (error) {
+        console.error(error);
+        if (replace) {
+            renderFeed([], true);
+        }
+    }
+    finally {
+        isLoading = false;
+    }
 }
 function initSearch() {
     const searchBtn = document.getElementById('searchBtn');

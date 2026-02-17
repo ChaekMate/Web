@@ -1,6 +1,8 @@
+export {};
+
 console.log('AI Recommend Start');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const AI_RECOMMEND_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
 interface Book {
   id: number;
@@ -270,7 +272,7 @@ const getRecommendation = async (message: string): Promise<RecommendResponse | n
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_BASE_URL}/recommendations/chat`, {
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/recommendations/chat`, {
       method: 'POST',
       headers: headers,
       body: JSON.stringify({ message })

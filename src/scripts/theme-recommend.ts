@@ -59,6 +59,7 @@ const themes: Record<string, { icon: string; title: string; description: string 
 let currentTheme = 'work';
 let currentPage = 1;
 let currentSort = 'popular';
+const PAGE_GROUP_SIZE = 5;
 
 // ==================== 검색 기능 ====================
 function initSearch(): void {
@@ -185,36 +186,20 @@ function updatePagination(pagination: Pagination): void {
     if (!paginationDiv) return;
 
     const { page, total_pages } = pagination;
+    const startPage = Math.floor((page - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(total_pages, startPage + PAGE_GROUP_SIZE - 1);
+    const prevGroupPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
+    const nextGroupPage = startPage + PAGE_GROUP_SIZE;
 
     let html = '';
 
-    // 이전 버튼
-    html += `<button class="page-btn prev" ${page === 1 ? 'disabled' : ''} data-page="${page - 1}">이전</button>`;
-
-    // 페이지 번호들
-    const startPage = Math.max(1, page - 2);
-    const endPage = Math.min(total_pages, page + 2);
-
-    if (startPage > 1) {
-        html += `<button class="page-btn" data-page="1">1</button>`;
-        if (startPage > 2) {
-            html += `<span class="page-dots">...</span>`;
-        }
-    }
+    html += `<button class="page-btn prev" ${startPage === 1 ? 'disabled' : ''} data-page="${prevGroupPage}">이전</button>`;
 
     for (let i = startPage; i <= endPage; i++) {
         html += `<button class="page-btn ${i === page ? 'active' : ''}" data-page="${i}">${i}</button>`;
     }
 
-    if (endPage < total_pages) {
-        if (endPage < total_pages - 1) {
-            html += `<span class="page-dots">...</span>`;
-        }
-        html += `<button class="page-btn" data-page="${total_pages}">${total_pages}</button>`;
-    }
-
-    // 다음 버튼
-    html += `<button class="page-btn next" ${page === total_pages ? 'disabled' : ''} data-page="${page + 1}">다음</button>`;
+    html += `<button class="page-btn next" ${nextGroupPage > total_pages ? 'disabled' : ''} data-page="${nextGroupPage}">다음</button>`;
 
     paginationDiv.innerHTML = html;
 

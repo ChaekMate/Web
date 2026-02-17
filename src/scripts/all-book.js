@@ -1,14 +1,6 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 20;
+const PAGE_GROUP_SIZE = 5;
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
 const categoryLabelMap = {
     novel: '소설/시/희곡',
@@ -285,13 +277,15 @@ function renderPagination() {
         pagination.innerHTML = '';
         return;
     }
-    let html = `<button class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>이전</button>`;
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, currentPage + 2);
+    const startPage = Math.floor((currentPage - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+    const prevGroupPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
+    const nextGroupPage = startPage + PAGE_GROUP_SIZE;
+    let html = `<button class="page-btn" data-page="${prevGroupPage}" ${startPage === 1 ? 'disabled' : ''}>이전</button>`;
     for (let page = startPage; page <= endPage; page += 1) {
         html += `<button class="page-btn ${page === currentPage ? 'active' : ''}" data-page="${page}">${page}</button>`;
     }
-    html += `<button class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>다음</button>`;
+    html += `<button class="page-btn" data-page="${nextGroupPage}" ${nextGroupPage > totalPages ? 'disabled' : ''}>다음</button>`;
     pagination.innerHTML = html;
     pagination.querySelectorAll('.page-btn').forEach((button) => {
         button.addEventListener('click', () => {
@@ -311,41 +305,39 @@ function renderCurrentPage() {
     renderBookGrid();
     renderPagination();
 }
-function loadAllBooks() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const grid = document.getElementById('bookGrid');
+async function loadAllBooks() {
+    const grid = document.getElementById('bookGrid');
+    if (grid) {
+        grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오는 중입니다...</p>';
+    }
+    try {
+        const response = await fetch(`${API_BASE_URL}/books/all`);
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error('전체 도서 조회 실패');
+        }
+        allBooks = result.data || [];
+        filteredBooks = [...allBooks].sort((a, b) => b.id - a.id);
+        selectedBookIds = loadStoredSelectedBookIds()
+            .filter((id) => allBooks.some((book) => book.id === id))
+            .slice(0, 3);
+        const preselectId = Number(new URLSearchParams(window.location.search).get('select') || '0');
+        if (preselectId && selectedBookIds.indexOf(preselectId) < 0 && allBooks.some((book) => book.id === preselectId)) {
+            if (selectedBookIds.length >= 3) {
+                selectedBookIds = selectedBookIds.slice(1);
+            }
+            selectedBookIds.push(preselectId);
+        }
+        persistSelectedBookIds();
+        renderSelectedList();
+        renderCurrentPage();
+    }
+    catch (error) {
+        console.error(error);
         if (grid) {
-            grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오는 중입니다...</p>';
+            grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오지 못했습니다.</p>';
         }
-        try {
-            const response = yield fetch(`${API_BASE_URL}/books/all`);
-            const result = yield response.json();
-            if (!response.ok || !result.success) {
-                throw new Error('전체 도서 조회 실패');
-            }
-            allBooks = result.data || [];
-            filteredBooks = [...allBooks].sort((a, b) => b.id - a.id);
-            selectedBookIds = loadStoredSelectedBookIds()
-                .filter((id) => allBooks.some((book) => book.id === id))
-                .slice(0, 3);
-            const preselectId = Number(new URLSearchParams(window.location.search).get('select') || '0');
-            if (preselectId && selectedBookIds.indexOf(preselectId) < 0 && allBooks.some((book) => book.id === preselectId)) {
-                if (selectedBookIds.length >= 3) {
-                    selectedBookIds = selectedBookIds.slice(1);
-                }
-                selectedBookIds.push(preselectId);
-            }
-            persistSelectedBookIds();
-            renderSelectedList();
-            renderCurrentPage();
-        }
-        catch (error) {
-            console.error(error);
-            if (grid) {
-                grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오지 못했습니다.</p>';
-            }
-        }
-    });
+    }
 }
 function initHeaderSearchBridge() {
     const searchBtn = document.getElementById('searchBtn');

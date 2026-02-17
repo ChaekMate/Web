@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const DEFAULT_IMAGE = 'https://via.placeholder.com/420x600/e0e0e0/999999?text=No+Image';
 function formatDate(input) {
@@ -111,30 +102,26 @@ function renderRelatedBooks(books) {
         });
     });
 }
-function loadBookDetail(bookId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const response = yield fetch(`${API_BASE_URL}/books/${bookId}`);
-        const result = yield response.json();
-        if (!response.ok || !result.success || !result.data) {
-            throw new Error('도서 상세 데이터를 불러오지 못했습니다.');
-        }
-        renderBookDetail(result.data);
-    });
+async function loadBookDetail(bookId) {
+    const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.data) {
+        throw new Error('도서 상세 데이터를 불러오지 못했습니다.');
+    }
+    renderBookDetail(result.data);
 }
-function loadRelatedBooks(bookId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        try {
-            const response = yield fetch(`${API_BASE_URL}/books/${bookId}/related?limit=4`);
-            const result = yield response.json();
-            if (!response.ok || !result.success || !result.data) {
-                return;
-            }
-            renderRelatedBooks(result.data);
+async function loadRelatedBooks(bookId) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/books/${bookId}/related?limit=4`);
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.data) {
+            return;
         }
-        catch (error) {
-            console.error(error);
-        }
-    });
+        renderRelatedBooks(result.data);
+    }
+    catch (error) {
+        console.error(error);
+    }
 }
 function initHeaderSearchBridge() {
     const searchBtn = document.getElementById('searchBtn');
@@ -165,24 +152,22 @@ function initPageActions(bookId) {
         window.location.href = '/all-book.html';
     });
 }
-function initSelectBookDetailPage() {
-    return __awaiter(this, void 0, void 0, function* () {
-        initHeaderSearchBridge();
-        const bookId = getBookIdFromQuery();
-        if (!bookId) {
-            renderError('잘못된 도서 접근입니다. 다시 선택해주세요.');
-            return;
-        }
-        initPageActions(bookId);
-        try {
-            yield loadBookDetail(bookId);
-            yield loadRelatedBooks(bookId);
-        }
-        catch (error) {
-            console.error(error);
-            renderError('도서 상세 정보를 불러오지 못했습니다.');
-        }
-    });
+async function initSelectBookDetailPage() {
+    initHeaderSearchBridge();
+    const bookId = getBookIdFromQuery();
+    if (!bookId) {
+        renderError('잘못된 도서 접근입니다. 다시 선택해주세요.');
+        return;
+    }
+    initPageActions(bookId);
+    try {
+        await loadBookDetail(bookId);
+        await loadRelatedBooks(bookId);
+    }
+    catch (error) {
+        console.error(error);
+        renderError('도서 상세 정보를 불러오지 못했습니다.');
+    }
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

@@ -1,6 +1,8 @@
+export {};
+
 console.log('📖 ChaekMate Book Detail 로드 완료!');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
 interface BookData {
     id: number;
@@ -46,7 +48,7 @@ async function loadBookData(): Promise<void> {
     console.log('책 ID:', bookId);
 
     try {
-        const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}`);
         const data = await response.json();
 
         if (data.success && data.data) {
@@ -243,7 +245,7 @@ function initPurchaseModal(): void {
 
             // ✨ 클릭 추적 API 호출
             try {
-                await fetch(`${API_BASE_URL}/books/${currentBook.id}/track-click`, {
+                await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${currentBook.id}/track-click`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -417,7 +419,7 @@ async function initRecommendedBooks(): Promise<void> {
 
     try {
         // API 호출하여 관련 도서 가져오기
-        const response = await fetch(`${API_BASE_URL}/books/${bookId}/related?limit=4`);
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}/related?limit=4`);
         const data = await response.json();
 
         if (data.success && data.data && data.data.length > 0) {

@@ -1,22 +1,13 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('📝 ChaekMate Signup 로드 완료!');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
-const register = (data) => __awaiter(this, void 0, void 0, function* () {
+const SIGNUP_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const register = async (data) => {
     try {
-        const response = yield fetch(`${API_BASE_URL}/auth/register`, {
+        const response = await fetch(`${SIGNUP_API_BASE_URL}/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
-        const result = yield response.json();
+        const result = await response.json();
         if (!response.ok) {
             throw new Error(result.detail || '회원가입에 실패했습니다.');
         }
@@ -25,12 +16,12 @@ const register = (data) => __awaiter(this, void 0, void 0, function* () {
     catch (error) {
         throw error;
     }
-});
+};
 const initSignupForm = () => {
     const signupForm = document.getElementById('signupForm');
     if (!signupForm)
         return;
-    signupForm.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
+    signupForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const formData = new FormData(signupForm);
         const name = String(formData.get('name') || '').trim();
@@ -51,7 +42,7 @@ const initSignupForm = () => {
         const marketingChecked = formData.get('marketing') === 'on';
         console.log('회원가입 시도:', { name, email });
         try {
-            const result = yield register({
+            const result = await register({
                 name,
                 email,
                 password,
@@ -76,7 +67,7 @@ const initSignupForm = () => {
             console.error('❌ 회원가입 실패:', error);
             alert(error.message || '회원가입 중 오류가 발생했습니다.');
         }
-    }));
+    });
     console.log('✅ 회원가입 폼 초기화 완료');
 };
 const initSignupAgreeAll = () => {
@@ -193,3 +184,4 @@ const initSignup = () => {
     console.log('✨ ChaekMate Signup 초기화 완료!');
 };
 document.addEventListener('DOMContentLoaded', initSignup);
+export {};

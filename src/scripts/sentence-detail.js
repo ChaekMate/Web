@@ -1,12 +1,3 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const DEFAULT_IMAGE = '/src/images/default-profile.svg';
 const COMMENTS_PAGE_SIZE = 8;
@@ -114,6 +105,7 @@ function parseAiMetricScore(value) {
     return null;
 }
 function renderAiInsight(item) {
+    var _a, _b, _c;
     const aiInsightEl = document.getElementById('detailAiInsight');
     const aiTitleEl = document.getElementById('detailAiTitle');
     const aiDescriptionEl = document.getElementById('detailAiDescription');
@@ -125,19 +117,16 @@ function renderAiInsight(item) {
         return;
     }
     const ai = item.ai_analysis || null;
-    const description = ((ai && ai.description) || '').trim();
+    const description = ((ai === null || ai === void 0 ? void 0 : ai.description) || '').trim();
     if (!description) {
         aiInsightEl.style.display = 'none';
         return;
     }
     aiInsightEl.style.display = 'block';
-    aiTitleEl.textContent = ((ai && ai.title) || 'AI 분석').trim();
+    aiTitleEl.textContent = ((ai === null || ai === void 0 ? void 0 : ai.title) || 'AI 분석').trim();
     aiDescriptionEl.textContent = description;
-    const metricLabel = ((ai && ai.metric_label) || (ai && ai.metric && ai.metric.label) || '').trim();
-    const rawMetricScore = (ai && ai.metric_score) != null
-        ? ai.metric_score
-        : (ai && ai.metric && ai.metric.score);
-    const metricScore = parseAiMetricScore(rawMetricScore);
+    const metricLabel = ((ai === null || ai === void 0 ? void 0 : ai.metric_label) || ((_a = ai === null || ai === void 0 ? void 0 : ai.metric) === null || _a === void 0 ? void 0 : _a.label) || '').trim();
+    const metricScore = parseAiMetricScore((_b = ai === null || ai === void 0 ? void 0 : ai.metric_score) !== null && _b !== void 0 ? _b : (_c = ai === null || ai === void 0 ? void 0 : ai.metric) === null || _c === void 0 ? void 0 : _c.score);
     if (metricLabel && metricScore !== null) {
         const clamped = Math.max(0, Math.min(100, metricScore));
         aiMetricEl.style.display = 'block';
@@ -202,19 +191,17 @@ function renderRelated(related) {
         window.location.href = '/sentence-sns.html';
     });
 }
-function updateCountAction(sentenceId, action, nextActive) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const delta = nextActive ? 1 : -1;
-        const response = yield fetch(`${API_BASE_URL}/sentences/${sentenceId}/${action}`, {
-            method: 'POST',
-            headers: authHeaders(),
-            body: JSON.stringify({ delta }),
-        });
-        const result = yield response.json();
-        if (!response.ok || !result.success)
-            return null;
-        return action === 'like' ? Number(result.data.likes) : Number(result.data.bookmarks);
+async function updateCountAction(sentenceId, action, nextActive) {
+    const delta = nextActive ? 1 : -1;
+    const response = await fetch(`${API_BASE_URL}/sentences/${sentenceId}/${action}`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ delta }),
     });
+    const result = await response.json();
+    if (!response.ok || !result.success)
+        return null;
+    return action === 'like' ? Number(result.data.likes) : Number(result.data.bookmarks);
 }
 function bindLikeBookmarkButtons(item) {
     const likeBtn = document.querySelector('.like-btn');
@@ -225,150 +212,144 @@ function bindLikeBookmarkButtons(item) {
         likeCountEl.textContent = String(item.stats.likes);
     if (bookmarkCountEl)
         bookmarkCountEl.textContent = String(item.stats.bookmarks);
-    likeBtn === null || likeBtn === void 0 ? void 0 : likeBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+    likeBtn === null || likeBtn === void 0 ? void 0 : likeBtn.addEventListener('click', async () => {
         if (!requireLoginRedirect('좋아요는 로그인 후 이용할 수 있습니다.'))
             return;
         const nextActive = !likeBtn.classList.contains('active');
-        const nextCount = yield updateCountAction(item.id, 'like', nextActive);
+        const nextCount = await updateCountAction(item.id, 'like', nextActive);
         if (nextCount === null)
             return;
         likeBtn.classList.toggle('active', nextActive);
         if (likeCountEl)
             likeCountEl.textContent = String(nextCount);
-    }));
-    bookmarkBtn === null || bookmarkBtn === void 0 ? void 0 : bookmarkBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+    });
+    bookmarkBtn === null || bookmarkBtn === void 0 ? void 0 : bookmarkBtn.addEventListener('click', async () => {
         if (!requireLoginRedirect('저장은 로그인 후 이용할 수 있습니다.'))
             return;
         const nextActive = !bookmarkBtn.classList.contains('active');
-        const nextCount = yield updateCountAction(item.id, 'bookmark', nextActive);
+        const nextCount = await updateCountAction(item.id, 'bookmark', nextActive);
         if (nextCount === null)
             return;
         bookmarkBtn.classList.toggle('active', nextActive);
         if (bookmarkCountEl)
             bookmarkCountEl.textContent = String(nextCount);
-    }));
+    });
 }
 function bindShareButton(sentenceId) {
     const shareBtn = document.querySelector('.share-btn');
-    shareBtn === null || shareBtn === void 0 ? void 0 : shareBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
+    shareBtn === null || shareBtn === void 0 ? void 0 : shareBtn.addEventListener('click', async () => {
         if (!requireLoginRedirect('공유는 로그인 후 이용할 수 있습니다.'))
             return;
         const shareUrl = `${window.location.origin}/sentence-detail.html?id=${sentenceId}`;
         try {
-            yield fetch(`${API_BASE_URL}/sentences/${sentenceId}/share`, { method: 'POST' });
+            await fetch(`${API_BASE_URL}/sentences/${sentenceId}/share`, { method: 'POST' });
             if (navigator.share) {
-                yield navigator.share({
+                await navigator.share({
                     title: '문장 공유',
                     text: '이 문장을 확인해보세요.',
                     url: shareUrl,
                 });
             }
             else if (navigator.clipboard) {
-                yield navigator.clipboard.writeText(shareUrl);
+                await navigator.clipboard.writeText(shareUrl);
                 alert('링크가 복사되었습니다.');
             }
         }
         catch (error) {
             console.error(error);
         }
-    }));
-}
-function bindDeleteButton(isMine) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const deleteBtn = document.getElementById('deletePostBtn');
-        if (!deleteBtn)
-            return;
-        const canShow = isMine || Boolean(getToken());
-        if (!canShow) {
-            deleteBtn.style.display = 'none';
-            return;
-        }
-        deleteBtn.style.display = 'inline-flex';
-        deleteBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
-            if (!confirm('이 게시글을 삭제하시겠습니까?'))
-                return;
-            const response = yield fetch(`${API_BASE_URL}/sentences/${currentSentenceId}`, {
-                method: 'DELETE',
-                headers: authHeaders(),
-            });
-            const result = yield response.json();
-            if (!response.ok || !result.success) {
-                alert(result.detail || '게시글 삭제에 실패했습니다.');
-                return;
-            }
-            alert('게시글이 삭제되었습니다.');
-            window.location.href = '/sentence-sns.html';
-        }));
     });
 }
-function bindEditButton(isMine) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const editBtn = document.getElementById('editPostBtn');
-        if (!editBtn)
+async function bindDeleteButton(isMine) {
+    const deleteBtn = document.getElementById('deletePostBtn');
+    if (!deleteBtn)
+        return;
+    const canShow = isMine || Boolean(getToken());
+    if (!canShow) {
+        deleteBtn.style.display = 'none';
+        return;
+    }
+    deleteBtn.style.display = 'inline-flex';
+    deleteBtn.addEventListener('click', async () => {
+        if (!confirm('이 게시글을 삭제하시겠습니까?'))
             return;
-        const canShow = isMine;
-        if (!canShow) {
-            editBtn.style.display = 'none';
-            return;
-        }
-        editBtn.style.display = 'inline-flex';
-        editBtn.addEventListener('click', () => {
-            if (!currentSentenceId)
-                return;
-            window.location.href = `/sentence-write.html?editId=${currentSentenceId}`;
+        const response = await fetch(`${API_BASE_URL}/sentences/${currentSentenceId}`, {
+            method: 'DELETE',
+            headers: authHeaders(),
         });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            alert(result.detail || '게시글 삭제에 실패했습니다.');
+            return;
+        }
+        alert('게시글이 삭제되었습니다.');
+        window.location.href = '/sentence-sns.html';
     });
 }
-function applyFollowStatus() {
-    return __awaiter(this, void 0, void 0, function* () {
-        const followBtn = document.getElementById('followAuthorBtn');
-        if (!followBtn)
+async function bindEditButton(isMine) {
+    const editBtn = document.getElementById('editPostBtn');
+    if (!editBtn)
+        return;
+    const canShow = isMine;
+    if (!canShow) {
+        editBtn.style.display = 'none';
+        return;
+    }
+    editBtn.style.display = 'inline-flex';
+    editBtn.addEventListener('click', () => {
+        if (!currentSentenceId)
             return;
-        if (!currentAuthorId) {
-            followBtn.style.display = 'none';
-            return;
-        }
-        const token = getToken();
-        if (!token) {
-            followBtn.textContent = '팔로우';
-            followBtn.classList.remove('active');
-            followBtn.onclick = () => {
-                if (confirm('로그인 후 팔로우할 수 있습니다. 로그인 페이지로 이동할까요?')) {
-                    window.location.href = '/login.html';
-                }
-            };
-            return;
-        }
-        const statusResponse = yield fetch(`${API_BASE_URL}/sentences/users/${currentAuthorId}/follow-status`, {
+        window.location.href = `/sentence-write.html?editId=${currentSentenceId}`;
+    });
+}
+async function applyFollowStatus() {
+    const followBtn = document.getElementById('followAuthorBtn');
+    if (!followBtn)
+        return;
+    if (!currentAuthorId) {
+        followBtn.style.display = 'none';
+        return;
+    }
+    const token = getToken();
+    if (!token) {
+        followBtn.textContent = '팔로우';
+        followBtn.classList.remove('active');
+        followBtn.onclick = () => {
+            if (confirm('로그인 후 팔로우할 수 있습니다. 로그인 페이지로 이동할까요?')) {
+                window.location.href = '/login.html';
+            }
+        };
+        return;
+    }
+    const statusResponse = await fetch(`${API_BASE_URL}/sentences/users/${currentAuthorId}/follow-status`, {
+        headers: authHeaders(false),
+    });
+    const statusResult = await statusResponse.json();
+    if (!statusResponse.ok || !statusResult.success) {
+        followBtn.style.display = 'none';
+        return;
+    }
+    if (statusResult.data.self) {
+        followBtn.style.display = 'none';
+        return;
+    }
+    const setText = (following) => {
+        followBtn.textContent = following ? '팔로잉' : '팔로우';
+        followBtn.classList.toggle('active', following);
+    };
+    setText(Boolean(statusResult.data.following));
+    followBtn.onclick = async () => {
+        const response = await fetch(`${API_BASE_URL}/sentences/users/${currentAuthorId}/follow`, {
+            method: 'POST',
             headers: authHeaders(false),
         });
-        const statusResult = yield statusResponse.json();
-        if (!statusResponse.ok || !statusResult.success) {
-            followBtn.style.display = 'none';
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            alert(result.detail || '팔로우 처리에 실패했습니다.');
             return;
         }
-        if (statusResult.data.self) {
-            followBtn.style.display = 'none';
-            return;
-        }
-        const setText = (following) => {
-            followBtn.textContent = following ? '팔로잉' : '팔로우';
-            followBtn.classList.toggle('active', following);
-        };
-        setText(Boolean(statusResult.data.following));
-        followBtn.onclick = () => __awaiter(this, void 0, void 0, function* () {
-            const response = yield fetch(`${API_BASE_URL}/sentences/users/${currentAuthorId}/follow`, {
-                method: 'POST',
-                headers: authHeaders(false),
-            });
-            const result = yield response.json();
-            if (!response.ok || !result.success) {
-                alert(result.detail || '팔로우 처리에 실패했습니다.');
-                return;
-            }
-            setText(Boolean(result.data.following));
-        });
-    });
+        setText(Boolean(result.data.following));
+    };
 }
 function renderCommentCount(total) {
     const commentCountBadge = document.getElementById('commentCountBadge');
@@ -396,27 +377,25 @@ function renderComments(items, append) {
                         <div class="comment-meta-row">
                             <p class="comment-date">${escapeHtml(item.date_text)}</p>
                             ${item.is_mine
-            ? `<button type="button" class="comment-delete-btn" data-comment-id="${item.id}">삭제</button>`
-            : ''}
+        ? `<button type="button" class="comment-delete-btn" data-comment-id="${item.id}">삭제</button>`
+        : ''}
                         </div>
                     </div>
                 </div>
             `)
         .join(''));
 }
-function deleteComment(commentId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const response = yield fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments/${commentId}`, {
-            method: 'DELETE',
-            headers: authHeaders(false),
-        });
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            alert(result.detail || '댓글 삭제에 실패했습니다.');
-            return false;
-        }
-        return true;
+async function deleteComment(commentId) {
+    const response = await fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: authHeaders(false),
     });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        alert(result.detail || '댓글 삭제에 실패했습니다.');
+        return false;
+    }
+    return true;
 }
 function updateLoadMoreVisibility() {
     const btn = document.getElementById('loadMoreCommentsBtn');
@@ -424,30 +403,28 @@ function updateLoadMoreVisibility() {
         return;
     btn.style.display = commentOffset < commentTotal ? 'block' : 'none';
 }
-function loadComments(append) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const params = new URLSearchParams();
-        params.set('limit', String(COMMENTS_PAGE_SIZE));
-        params.set('offset', String(commentOffset));
-        const response = yield fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments?${params.toString()}`, {
-            headers: authHeaders(false),
-        });
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            if (response.status === 401) {
-                alert('로그인이 만료되었습니다. 다시 로그인해 주세요.');
-                window.location.href = '/login.html';
-                return;
-            }
-            alert('댓글을 불러오지 못했습니다.');
+async function loadComments(append) {
+    const params = new URLSearchParams();
+    params.set('limit', String(COMMENTS_PAGE_SIZE));
+    params.set('offset', String(commentOffset));
+    const response = await fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments?${params.toString()}`, {
+        headers: authHeaders(false),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        if (response.status === 401) {
+            alert('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+            window.location.href = '/login.html';
             return;
         }
-        commentTotal = result.data.total || 0;
-        commentOffset += (result.data.items || []).length;
-        renderCommentCount(commentTotal);
-        renderComments(result.data.items || [], append);
-        updateLoadMoreVisibility();
-    });
+        alert('댓글을 불러오지 못했습니다.');
+        return;
+    }
+    commentTotal = result.data.total || 0;
+    commentOffset += (result.data.items || []).length;
+    renderCommentCount(commentTotal);
+    renderComments(result.data.items || [], append);
+    updateLoadMoreVisibility();
 }
 function bindCommentForm() {
     const form = document.getElementById('commentForm');
@@ -459,7 +436,7 @@ function bindCommentForm() {
         if (commentCount)
             commentCount.textContent = String(commentInput.value.length);
     });
-    form === null || form === void 0 ? void 0 : form.addEventListener('submit', (e) => __awaiter(this, void 0, void 0, function* () {
+    form === null || form === void 0 ? void 0 : form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const token = getToken();
         if (!token) {
@@ -470,12 +447,12 @@ function bindCommentForm() {
         const content = ((commentInput === null || commentInput === void 0 ? void 0 : commentInput.value) || '').trim();
         if (!content)
             return;
-        const response = yield fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments`, {
+        const response = await fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments`, {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ content }),
         });
-        const result = yield response.json();
+        const result = await response.json();
         if (!response.ok || !result.success) {
             alert(result.detail || '댓글 작성 실패');
             return;
@@ -485,12 +462,12 @@ function bindCommentForm() {
         if (commentCount)
             commentCount.textContent = '0';
         commentOffset = 0;
-        yield loadComments(false);
-    }));
-    loadMoreBtn === null || loadMoreBtn === void 0 ? void 0 : loadMoreBtn.addEventListener('click', () => __awaiter(this, void 0, void 0, function* () {
-        yield loadComments(true);
-    }));
-    commentsList === null || commentsList === void 0 ? void 0 : commentsList.addEventListener('click', (e) => __awaiter(this, void 0, void 0, function* () {
+        await loadComments(false);
+    });
+    loadMoreBtn === null || loadMoreBtn === void 0 ? void 0 : loadMoreBtn.addEventListener('click', async () => {
+        await loadComments(true);
+    });
+    commentsList === null || commentsList === void 0 ? void 0 : commentsList.addEventListener('click', async (e) => {
         const target = e.target;
         const deleteBtn = target.closest('.comment-delete-btn');
         if (!deleteBtn)
@@ -500,12 +477,12 @@ function bindCommentForm() {
             return;
         if (!confirm('댓글을 삭제하시겠습니까?'))
             return;
-        const ok = yield deleteComment(commentId);
+        const ok = await deleteComment(commentId);
         if (!ok)
             return;
         commentOffset = 0;
-        yield loadComments(false);
-    }));
+        await loadComments(false);
+    });
 }
 function renderDetail(item) {
     currentSentenceId = item.id;
@@ -611,47 +588,43 @@ function renderDetail(item) {
     bindLikeBookmarkButtons(item);
     bindShareButton(item.id);
 }
-function fetchSentenceDetail(sentenceId) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const response = yield fetch(`${API_BASE_URL}/sentences/${sentenceId}`, {
-            headers: authHeaders(false),
-        });
-        const result = yield response.json();
-        if (!response.ok || !result.success) {
-            throw new Error('문장 상세 조회 실패');
-        }
-        return result.data;
+async function fetchSentenceDetail(sentenceId) {
+    const response = await fetch(`${API_BASE_URL}/sentences/${sentenceId}`, {
+        headers: authHeaders(false),
     });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error('문장 상세 조회 실패');
+    }
+    return result.data;
 }
-function initSentenceDetail() {
-    return __awaiter(this, void 0, void 0, function* () {
-        if (!requireLoginRedirect('게시글 보기는 로그인 후 이용할 수 있습니다.'))
-            return;
-        initSearch();
-        bindCommentForm();
-        const sentenceId = getSentenceIdFromQuery();
-        if (!sentenceId) {
-            alert('잘못된 접근입니다.');
-            window.location.href = '/sentence-sns.html';
-            return;
-        }
-        try {
-            const data = yield fetchSentenceDetail(sentenceId);
-            renderDetail(data.item);
-            renderRelated(data.related || []);
-            const resolvedIsMine = Boolean(data.is_mine) || isMineByLocalUserInfo(data.item);
-            yield bindEditButton(resolvedIsMine);
-            yield bindDeleteButton(resolvedIsMine);
-            yield applyFollowStatus();
-            commentOffset = 0;
-            yield loadComments(false);
-        }
-        catch (error) {
-            console.error(error);
-            alert('게시글을 불러오지 못했습니다.');
-            window.location.href = '/sentence-sns.html';
-        }
-    });
+async function initSentenceDetail() {
+    if (!requireLoginRedirect('게시글 보기는 로그인 후 이용할 수 있습니다.'))
+        return;
+    initSearch();
+    bindCommentForm();
+    const sentenceId = getSentenceIdFromQuery();
+    if (!sentenceId) {
+        alert('잘못된 접근입니다.');
+        window.location.href = '/sentence-sns.html';
+        return;
+    }
+    try {
+        const data = await fetchSentenceDetail(sentenceId);
+        renderDetail(data.item);
+        renderRelated(data.related || []);
+        const resolvedIsMine = Boolean(data.is_mine) || isMineByLocalUserInfo(data.item);
+        await bindEditButton(resolvedIsMine);
+        await bindDeleteButton(resolvedIsMine);
+        await applyFollowStatus();
+        commentOffset = 0;
+        await loadComments(false);
+    }
+    catch (error) {
+        console.error(error);
+        alert('게시글을 불러오지 못했습니다.');
+        window.location.href = '/sentence-sns.html';
+    }
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

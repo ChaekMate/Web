@@ -51,6 +51,7 @@ interface User {
 
 // ==================== API 설정 ====================
 const API_BASE_URL = 'http://localhost:8000';
+const PAGE_GROUP_SIZE = 5;
 
 // JWT 토큰 가져오기
 function getToken(): string | null {
@@ -518,12 +519,14 @@ function renderPagination(total: number, currentPage: number, limit: number): vo
         return;
     }
 
-    let paginationHTML = `
-        <button class="page-btn prev" ${currentPage === 1 ? 'disabled' : ''} data-page="${currentPage - 1}">이전</button>
-    `;
+    const startPage = Math.floor((currentPage - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+    const prevGroupPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
+    const nextGroupPage = startPage + PAGE_GROUP_SIZE;
 
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, startPage + 4);
+    let paginationHTML = `
+        <button class="page-btn prev" ${startPage === 1 ? 'disabled' : ''} data-page="${prevGroupPage}">이전</button>
+    `;
 
     for (let i = startPage; i <= endPage; i++) {
         paginationHTML += `
@@ -532,7 +535,7 @@ function renderPagination(total: number, currentPage: number, limit: number): vo
     }
 
     paginationHTML += `
-        <button class="page-btn next" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">다음</button>
+        <button class="page-btn next" ${nextGroupPage > totalPages ? 'disabled' : ''} data-page="${nextGroupPage}">다음</button>
     `;
 
     paginationContainer.innerHTML = paginationHTML;
@@ -894,12 +897,14 @@ function renderNoticePagination(total: number, currentPage: number, limit: numbe
         return;
     }
 
-    let paginationHTML = `
-        <button class="page-btn prev" ${currentPage === 1 ? 'disabled' : ''} data-page="${currentPage - 1}">이전</button>
-    `;
+    const startPage = Math.floor((currentPage - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+    const prevGroupPage = Math.max(1, startPage - PAGE_GROUP_SIZE);
+    const nextGroupPage = startPage + PAGE_GROUP_SIZE;
 
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, startPage + 4);
+    let paginationHTML = `
+        <button class="page-btn prev" ${startPage === 1 ? 'disabled' : ''} data-page="${prevGroupPage}">이전</button>
+    `;
 
     for (let i = startPage; i <= endPage; i++) {
         paginationHTML += `
@@ -908,7 +913,7 @@ function renderNoticePagination(total: number, currentPage: number, limit: numbe
     }
 
     paginationHTML += `
-        <button class="page-btn next" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">다음</button>
+        <button class="page-btn next" ${nextGroupPage > totalPages ? 'disabled' : ''} data-page="${nextGroupPage}">다음</button>
     `;
 
     paginationContainer.innerHTML = paginationHTML;

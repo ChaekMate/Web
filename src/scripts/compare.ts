@@ -1,6 +1,8 @@
+export {};
+
 console.log('📊 ChaekMate Compare 로드 완료!');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const COMPARE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 let selectedBookIds: number[] = [];
 
 interface Book {
@@ -125,7 +127,7 @@ async function compareBooks(bookIds: number[]): Promise<void> {
         errorState.style.display = 'none';
         compareContainer.style.display = 'none';
         
-        const response = await fetch(`${API_BASE_URL}/books/compare`, {
+        const response = await fetch(`${COMPARE_API_BASE_URL}/books/compare`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

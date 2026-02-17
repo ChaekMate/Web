@@ -1,364 +1,368 @@
-// 도서 인터페이스
+export {};
+
+const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const ITEMS_PER_PAGE = 9;
+const PAGE_GROUP_SIZE = 5;
+
 interface Book {
     id: number;
     title: string;
     author: string;
     publisher: string;
-    year: number;
-    rating: number;
     price: number;
-    coverImage: string;
+    cover_image: string;
+    rating: number;
+    category?: string;
+    theme?: string;
 }
 
-// 카테고리 정보
+interface BooksResponse {
+    success: boolean;
+    data: Book[];
+    pagination?: {
+        total: number;
+        page: number;
+        limit: number;
+        total_pages: number;
+    };
+}
+
 interface CategoryInfo {
     name: string;
     description: string;
 }
 
-// 카테고리 매핑
-const categories: Record<string, CategoryInfo> = {
-    'novel': {
-        name: '소설',
-        description: '다양한 감동과 이야기가 담긴 소설 작품들'
+const categoryInfoMap: Record<string, CategoryInfo> = {
+    all: {
+        name: '전체 도서',
+        description: '카테고리와 상관없이 전체 도서를 보여드립니다'
     },
-    'essay': {
-        name: '에세이',
-        description: '작가의 생각과 감성이 담긴 에세이 모음'
+    novel: {
+        name: '소설/시/희곡',
+        description: '서사와 감성이 담긴 문학 도서를 모아봤습니다'
+    },
+    humanities: {
+        name: '인문/사회/역사',
+        description: '인간과 사회를 이해하는 깊이 있는 도서 모음'
+    },
+    economics: {
+        name: '경제/경영',
+        description: '비즈니스와 경제 흐름을 읽는 핵심 도서를 모았습니다'
     },
     'self-improvement': {
         name: '자기계발',
-        description: '더 나은 자신을 위한 성장의 책들'
+        description: '습관, 목표, 동기부여 중심의 성장 도서 모음'
     },
-    'economics': {
-        name: '경제경영',
-        description: '비즈니스와 경제를 이해하는 필독서'
+    science: {
+        name: '과학/기술',
+        description: '최신 과학 지식과 기술 트렌드를 다루는 도서'
     },
-    'humanities': {
-        name: '인문',
-        description: '인간과 세상에 대한 깊이 있는 통찰'
+    art: {
+        name: '예술/디자인',
+        description: '창의성과 영감을 채워주는 예술·디자인 도서'
     },
-    'science': {
-        name: '과학',
-        description: '세상을 이해하는 과학적 지식'
+    essay: {
+        name: '에세이',
+        description: '생각과 감정을 담은 에세이 도서 컬렉션'
+    },
+    children: {
+        name: '아동',
+        description: '어린이 눈높이에 맞춘 지식과 이야기 도서'
     }
 };
 
-// 더미 도서 데이터
-const dummyBooks: Book[] = [
-    {
-        id: 1,
-        title: '채식주의자',
-        author: '한강',
-        publisher: '창비',
-        year: 2007,
-        rating: 4.2,
-        price: 12600,
-        coverImage: 'https://via.placeholder.com/180x260?text=채식주의자'
-    },
-    {
-        id: 2,
-        title: '82년생 김지영',
-        author: '조남주',
-        publisher: '민음사',
-        year: 2016,
-        rating: 4.5,
-        price: 13800,
-        coverImage: 'https://via.placeholder.com/180x260?text=82년생+김지영'
-    },
-    {
-        id: 3,
-        title: '달러구트 꿈 백화점',
-        author: '이미예',
-        publisher: '팩토리나인',
-        year: 2020,
-        rating: 4.8,
-        price: 14400,
-        coverImage: 'https://via.placeholder.com/180x260?text=달러구트'
-    },
-    {
-        id: 4,
-        title: '미드나잇 라이브러리',
-        author: '매트 헤이그',
-        publisher: '인플루엔셜',
-        year: 2021,
-        rating: 4.3,
-        price: 15120,
-        coverImage: 'https://via.placeholder.com/180x260?text=미드나잇'
-    }
-];
+const themeLabelMap: Record<string, string> = {
+    work: '업무/성장',
+    healing: '힐링/위로',
+    growth: '자기계발',
+    goals: '목표달성',
+    novel: '소설',
+    essay: '에세이',
+    'self-improvement': '자기계발',
+    economics: '경제경영',
+    humanities: '인문',
+    science: '과학',
+    children: '아동',
+    comic: '만화',
+    art: '예술/디자인'
+};
 
-// 별점 렌더링
-function renderStars(rating: number): string {
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 >= 0.5;
-    const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-    
-    return '★'.repeat(fullStars) + 
-           (hasHalfStar ? '☆' : '') + 
-           '☆'.repeat(emptyStars);
+const state = {
+    category: 'all',
+    sort: 'recent',
+    page: 1,
+    keyword: ''
+};
+
+function getInitialCategory(): string {
+    const params = new URLSearchParams(window.location.search);
+    const rawCategory = params.get('id') || params.get('category') || 'all';
+    return categoryInfoMap[rawCategory] ? rawCategory : 'all';
 }
 
-// 도서 카드 생성
-function createBookCard(book: Book): string {
-    return `
+function getInitialKeyword(): string {
+    const params = new URLSearchParams(window.location.search);
+    return (params.get('q') || '').trim();
+}
+
+function syncFiltersToUrl(): void {
+    const url = new URL(window.location.href);
+    url.searchParams.set('id', state.category);
+    if (state.keyword) {
+        url.searchParams.set('q', state.keyword);
+    } else {
+        url.searchParams.delete('q');
+    }
+    url.searchParams.delete('category');
+    window.history.replaceState({}, '', url.toString());
+}
+
+function updateCategoryHeader(category: string): void {
+    const categoryInfo = categoryInfoMap[category] || categoryInfoMap.all;
+    const titleEl = document.getElementById('categoryTitle');
+    const descEl = document.getElementById('categoryDescription');
+
+    if (titleEl) {
+        titleEl.textContent = categoryInfo.name;
+    }
+    if (descEl) {
+        descEl.textContent = categoryInfo.description;
+    }
+
+    document.title = `${categoryInfo.name} - ChaekMate`;
+}
+
+function getThemeLabel(theme: string): string {
+    return themeLabelMap[theme] || theme || '도서';
+}
+
+function getStarRating(rating: number): string {
+    const safeRating = Number.isFinite(rating) ? rating : 0;
+    const fullStars = Math.floor(safeRating);
+    const emptyStars = Math.max(0, 5 - fullStars);
+    return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
+}
+
+function renderBooks(books: Book[]): void {
+    const booksGrid = document.getElementById('booksGrid');
+    if (!booksGrid) {
+        return;
+    }
+
+    booksGrid.innerHTML = books.map((book) => `
         <div class="book-card" data-book-id="${book.id}">
             <div class="book-cover">
-                <img src="${book.coverImage}" alt="${book.title}">
-                <div class="book-overlay">
-                    <button class="quick-view-btn">미리보기</button>
-                </div>
+                <img src="${book.cover_image}" alt="${book.title}"
+                    onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'200\\' height=\\'280\\'%3E%3Crect fill=\\'%23ddd\\' width=\\'200\\' height=\\'280\\'/%3E%3Ctext x=\\'50%25\\' y=\\'50%25\\' text-anchor=\\'middle\\' dy=\\'.3em\\' fill=\\'%23999\\' font-size=\\'16\\'%3E이미지 없음%3C/text%3E%3C/svg%3E'">
             </div>
             <div class="book-info">
                 <h3 class="book-title">${book.title}</h3>
-                <p class="book-author">${book.author}</p>
-                <p class="book-publisher">${book.publisher} · ${book.year}</p>
+                <p class="book-author">${book.author || '-'}</p>
+                <p class="book-publisher">${book.publisher || '-'}</p>
                 <div class="book-rating">
-                    <span class="stars">${renderStars(book.rating)}</span>
-                    <span class="rating-score">${book.rating}</span>
+                    <span class="stars">${getStarRating(book.rating)}</span>
+                    <span class="rating-score">${(book.rating || 0).toFixed(1)}</span>
                 </div>
-                <p class="book-price">${book.price.toLocaleString()}원</p>
+                <p class="book-price"><span class="price">${(book.price || 0).toLocaleString()}원</span></p>
             </div>
         </div>
-    `;
+    `).join('');
+
+    bindBookClick();
 }
 
-// 검색 기능
-function initBookListSearch(): void {
-    const searchBtn = document.getElementById('searchBtn');
-    const searchOverlay = document.getElementById('searchOverlay');
-    const searchClose = document.getElementById('searchClose');
-    const searchInput = document.getElementById('searchInput') as HTMLInputElement;
-
-    if (searchBtn && searchOverlay && searchClose && searchInput) {
-        searchBtn.addEventListener('click', () => {
-            searchOverlay.classList.add('active');
-            searchInput.focus();
-        });
-
-        searchClose.addEventListener('click', () => {
-            searchOverlay.classList.remove('active');
-            searchInput.value = '';
-        });
-
-        searchOverlay.addEventListener('click', (e) => {
-            if (e.target === searchOverlay) {
-                searchOverlay.classList.remove('active');
-                searchInput.value = '';
-            }
-        });
-
-        searchInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && searchInput.value.trim()) {
-                console.log('검색:', searchInput.value);
-                // TODO: 실제 검색 API 연동
-                window.location.href = `/search.html?q=${encodeURIComponent(searchInput.value)}`;
-            }
-        });
+function showEmptyState(): void {
+    const booksGrid = document.getElementById('booksGrid');
+    if (!booksGrid) {
+        return;
     }
-
-    console.log('✅ 검색 기능 초기화 완료');
+    booksGrid.innerHTML = '<p style="text-align:center; padding:100px 0; color:#666;">해당 조건의 도서가 없습니다.</p>';
 }
 
-// 정렬 필터
-function initSortFilter(): void {
-    const sortFilter = document.getElementById('sortFilter') as HTMLSelectElement;
-    
-    if (sortFilter) {
-        sortFilter.addEventListener('change', () => {
-            const sortType = sortFilter.value;
-            console.log('정렬 기준:', sortType);
-            // TODO: 정렬 로직 구현
+function showLoading(): void {
+    const booksGrid = document.getElementById('booksGrid');
+    if (!booksGrid) {
+        return;
+    }
+    booksGrid.innerHTML = '<p style="text-align:center; padding:100px 0; color:#666;">로딩 중...</p>';
+}
+
+function renderPagination(totalPages: number): void {
+    const pagination = document.getElementById('pagination');
+    if (!pagination) {
+        return;
+    }
+
+    if (totalPages <= 0) {
+        pagination.innerHTML = '';
+        return;
+    }
+
+    const startPage = Math.floor((state.page - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+    const endPage = Math.min(totalPages, startPage + PAGE_GROUP_SIZE - 1);
+
+    let html = `<button class="page-btn prev" ${startPage === 1 ? 'disabled' : ''}>이전</button>`;
+    for (let page = startPage; page <= endPage; page += 1) {
+        html += `<button class="page-btn ${page === state.page ? 'active' : ''}" data-page="${page}">${page}</button>`;
+    }
+    html += `<button class="page-btn next" ${endPage >= totalPages ? 'disabled' : ''}>다음</button>`;
+
+    pagination.innerHTML = html;
+    bindPagination(totalPages);
+}
+
+async function loadBooks(): Promise<void> {
+    showLoading();
+
+    try {
+        const params = new URLSearchParams({
+            sort: state.sort,
+            page: String(state.page),
+            limit: String(ITEMS_PER_PAGE)
         });
-    }
 
-    console.log('✅ 정렬 필터 초기화 완료');
-}
-
-// 카테고리 정보 설정
-function setCategoryInfo(): void {
-    const urlParams = new URLSearchParams(window.location.search);
-    const category = urlParams.get('category') || 'novel';
-    
-    const categoryInfo: CategoryInfo = (categories[category] || categories['novel']) as CategoryInfo;
-    
-    const titleElement = document.getElementById('categoryTitle');
-    const descriptionElement = document.getElementById('categoryDescription');
-    
-    if (titleElement) {
-        titleElement.textContent = categoryInfo.name;
-    }
-    
-    if (descriptionElement) {
-        descriptionElement.textContent = categoryInfo.description;
-    }
-    
-    document.title = `${categoryInfo.name} - ChaekMate`;
-
-    console.log('✅ 카테고리 정보 설정 완료:', categoryInfo.name);
-}
-
-// 도서 목록 로드
-function loadBooks(): void {
-    const bookGrid = document.getElementById('bookGrid');
-    
-    if (bookGrid) {
-        // 기존 카드 제거 (초기 더미 데이터)
-        bookGrid.innerHTML = '';
-        
-        // 더미 데이터로 카드 생성
-        dummyBooks.forEach(book => {
-            bookGrid.innerHTML += createBookCard(book);
-        });
-        
-        // ✅ 추가: 카드 생성 후 클릭 이벤트 등록
-        attachBookCardEvents();
-        
-        // TODO: 실제 API에서 데이터 가져오기
-        // const category = new URLSearchParams(window.location.search).get('category');
-        // fetch(`/api/books?category=${category}`)
-        //     .then(response => response.json())
-        //     .then(books => {
-        //         books.forEach(book => {
-        //             bookGrid.innerHTML += createBookCard(book);
-        //         });
-        //         attachBookCardEvents();
-        //     });
-    }
-
-    console.log('✅ 도서 목록 로드 완료');
-}
-
-// 더보기 버튼
-function initLoadMore(): void {
-    const loadMoreBtn = document.getElementById('loadMoreBtn');
-    
-    if (loadMoreBtn) {
-        loadMoreBtn.addEventListener('click', () => {
-            console.log('더 많은 도서 로드');
-            // TODO: 페이지네이션 구현
-            // 현재는 더미 데이터 추가
-            const bookGrid = document.getElementById('bookGrid');
-            if (bookGrid) {
-                dummyBooks.forEach(book => {
-                    bookGrid.innerHTML += createBookCard(book);
-                });
-                
-                // ✅ 추가: 새로 생성된 카드에도 이벤트 등록
-                attachBookCardEvents();
-            }
-        });
-    }
-
-    console.log('✅ 더보기 버튼 초기화 완료');
-}
-
-// ✅ 수정: 도서 카드에 클릭 이벤트 등록 (개선된 방식)
-function attachBookCardEvents(): void {
-    const bookCards = document.querySelectorAll('.book-card');
-    
-    bookCards.forEach(card => {
-        // 이미 이벤트가 등록되어 있는지 확인
-        if (card.getAttribute('data-event-attached') === 'true') {
-            return;
+        if (state.category !== 'all') {
+            params.append('category', state.category);
         }
-        
-        // 이벤트 등록 표시
-        card.setAttribute('data-event-attached', 'true');
-        
-        // 미리보기 버튼 클릭
-        const quickViewBtn = card.querySelector('.quick-view-btn');
-        if (quickViewBtn) {
-            quickViewBtn.addEventListener('click', (e) => {
-                e.stopPropagation(); // 카드 클릭 이벤트 전파 방지
-                const bookId = card.getAttribute('data-book-id');
-                console.log('미리보기:', bookId);
-                // TODO: 미리보기 모달 표시
-                alert('미리보기 기능은 준비 중입니다.');
-            });
+        if (state.keyword) {
+            params.append('q', state.keyword);
         }
-        
-        // 카드 전체 클릭 - 상세 페이지 이동
+
+        const response = await fetch(`${API_BASE_URL}/books/new-books?${params.toString()}`);
+        const data: BooksResponse = await response.json();
+
+        if (data.success && data.data.length > 0) {
+            renderBooks(data.data);
+            renderPagination(data.pagination?.total_pages || 0);
+        } else {
+            showEmptyState();
+            renderPagination(0);
+        }
+    } catch (error) {
+        console.error('도서 목록 로드 실패:', error);
+        showEmptyState();
+        renderPagination(0);
+    }
+}
+
+function bindBookClick(): void {
+    const cards = document.querySelectorAll('.book-card');
+    cards.forEach((card) => {
         card.addEventListener('click', () => {
             const bookId = card.getAttribute('data-book-id');
-            
             if (bookId) {
-                console.log('도서 상세로 이동:', bookId);
                 window.location.href = `/book-detail.html?id=${bookId}`;
             }
         });
     });
-
-    console.log('✅ 도서 카드 이벤트 등록 완료:', bookCards.length, '개');
 }
 
-// ✅ 대안: 이벤트 위임 방식 (더 효율적)
-function initBookCardClickDelegation(): void {
-    const bookGrid = document.getElementById('bookGrid');
-    
-    if (!bookGrid) return;
-    
-    bookGrid.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
-        
-        // 미리보기 버튼 클릭
-        if (target.classList.contains('quick-view-btn')) {
-            e.stopPropagation();
-            const bookCard = target.closest('.book-card');
-            const bookId = bookCard?.getAttribute('data-book-id');
-            console.log('미리보기:', bookId);
-            alert('미리보기 기능은 준비 중입니다.');
-            return;
-        }
-        
-        // 도서 카드 클릭
-        const bookCard = target.closest('.book-card');
-        if (bookCard) {
-            const bookId = bookCard.getAttribute('data-book-id');
-            if (bookId) {
-                console.log('도서 상세로 이동:', bookId);
-                window.location.href = `/book-detail.html?id=${bookId}`;
+function bindPagination(totalPages: number): void {
+    const buttons = document.querySelectorAll('#pagination .page-btn');
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            if ((button as HTMLButtonElement).disabled) {
+                return;
             }
+
+            const currentGroupStart = Math.floor((state.page - 1) / PAGE_GROUP_SIZE) * PAGE_GROUP_SIZE + 1;
+
+            if (button.classList.contains('prev')) {
+                state.page = Math.max(1, currentGroupStart - PAGE_GROUP_SIZE);
+            } else if (button.classList.contains('next')) {
+                const nextGroupStart = currentGroupStart + PAGE_GROUP_SIZE;
+                if (nextGroupStart <= totalPages) {
+                    state.page = nextGroupStart;
+                }
+            } else {
+                const page = Number(button.getAttribute('data-page') || '1');
+                state.page = Number.isFinite(page) ? page : 1;
+            }
+
+            loadBooks();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+}
+
+function initSearch(): void {
+    const searchBtn = document.getElementById('searchBtn');
+    const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
+
+    const goSearch = (): void => {
+        const keyword = searchInput?.value.trim();
+        if (keyword) {
+            window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
+        }
+    };
+
+    searchBtn?.addEventListener('click', goSearch);
+    searchInput?.addEventListener('keypress', (event: KeyboardEvent) => {
+        if (event.key === 'Enter') {
+            goSearch();
         }
     });
-
-    console.log('✅ 도서 카드 클릭 이벤트 위임 완료');
 }
 
-// 메인 초기화 함수
+function initFilters(): void {
+    const categorySelect = document.getElementById('categorySelect') as HTMLSelectElement | null;
+    const sortSelect = document.getElementById('sortSelect') as HTMLSelectElement | null;
+    const keywordInput = document.getElementById('categoryKeywordInput') as HTMLInputElement | null;
+    const keywordSearchBtn = document.getElementById('categoryKeywordSearchBtn') as HTMLButtonElement | null;
+
+    if (categorySelect) {
+        categorySelect.value = state.category;
+        categorySelect.addEventListener('change', () => {
+            state.category = categorySelect.value;
+            state.page = 1;
+            syncFiltersToUrl();
+            updateCategoryHeader(state.category);
+            loadBooks();
+        });
+    }
+
+    if (sortSelect) {
+        sortSelect.value = state.sort;
+        sortSelect.addEventListener('change', () => {
+            state.sort = sortSelect.value;
+            state.page = 1;
+            loadBooks();
+        });
+    }
+
+    if (keywordInput) {
+        keywordInput.value = state.keyword;
+    }
+
+    const submitCategorySearch = (): void => {
+        const keyword = keywordInput?.value.trim() || '';
+        state.keyword = keyword;
+        state.page = 1;
+        syncFiltersToUrl();
+        loadBooks();
+    };
+
+    keywordSearchBtn?.addEventListener('click', submitCategorySearch);
+    keywordInput?.addEventListener('keypress', (event: KeyboardEvent) => {
+        if (event.key === 'Enter') {
+            submitCategorySearch();
+        }
+    });
+}
+
 function initBookList(): void {
-    console.log('📚 ChaekMate Book List 로드 완료!');
-    
-    // 카테고리 정보 설정
-    setCategoryInfo();
-    
-    // 도서 목록 로드
+    state.category = getInitialCategory();
+    state.keyword = getInitialKeyword();
+    syncFiltersToUrl();
+    updateCategoryHeader(state.category);
+
+    initSearch();
+    initFilters();
     loadBooks();
-    
-    // 검색 기능 초기화
-    initBookListSearch();
-    
-    // 정렬 필터 초기화
-    initSortFilter();
-    
-    // 더보기 버튼 초기화
-    initLoadMore();
-    
-    // ✅ 방법 1: 각 카드에 개별 이벤트 등록 (이미 loadBooks()에서 호출됨)
-    // attachBookCardEvents();
-    
-    // ✅ 방법 2: 이벤트 위임 방식 (권장)
-    // 더 효율적이고 동적으로 추가되는 카드에도 자동 적용
-    initBookCardClickDelegation();
-    
-    console.log('✨ ChaekMate Book List 초기화 완료!');
 }
 
-// DOM 로드 완료 후 실행
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initBookList);
 } else {
     initBookList();
 }
-
-export { initBookList };

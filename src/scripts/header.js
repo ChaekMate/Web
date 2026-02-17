@@ -1,15 +1,6 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 console.log('HEADER TS START');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
-const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 function clearAuthStorage() {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userInfo');
@@ -62,7 +53,7 @@ function getStoredUserInfo() {
         const parsed = JSON.parse(userInfoStr);
         return {
             username: parsed.username || '사용자',
-            profileImage: parsed.profileImage || DEFAULT_PROFILE_IMAGE,
+            profileImage: parsed.profileImage || HEADER_DEFAULT_PROFILE_IMAGE,
             isPremium: Boolean(parsed.isPremium),
         };
     }
@@ -70,39 +61,37 @@ function getStoredUserInfo() {
         return null;
     }
 }
-function hydrateUserInfoFromServer() {
-    return __awaiter(this, void 0, void 0, function* () {
-        var _a;
-        const token = getValidAccessToken();
-        if (!token)
-            return null;
-        try {
-            const response = yield fetch(`${API_BASE_URL}/mypage/overview`, {
-                cache: 'no-store',
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            if (response.status === 401) {
-                clearAuthStorage();
-                return null;
-            }
-            if (!response.ok)
-                return null;
-            const result = yield response.json();
-            if (!(result === null || result === void 0 ? void 0 : result.success) || !((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.profile))
-                return null;
-            const serverUserInfo = {
-                username: result.data.profile.name || '사용자',
-                profileImage: result.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
-                isPremium: false,
-            };
-            localStorage.setItem('userInfo', JSON.stringify(serverUserInfo));
-            localStorage.setItem('isLoggedIn', 'true');
-            return serverUserInfo;
-        }
-        catch (_b) {
+async function hydrateUserInfoFromServer() {
+    var _a;
+    const token = getValidAccessToken();
+    if (!token)
+        return null;
+    try {
+        const response = await fetch(`${HEADER_API_BASE_URL}/mypage/overview`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.status === 401) {
+            clearAuthStorage();
             return null;
         }
-    });
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        if (!(result === null || result === void 0 ? void 0 : result.success) || !((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.profile))
+            return null;
+        const serverUserInfo = {
+            username: result.data.profile.name || '사용자',
+            profileImage: result.data.profile.profile_image || HEADER_DEFAULT_PROFILE_IMAGE,
+            isPremium: false,
+        };
+        localStorage.setItem('userInfo', JSON.stringify(serverUserInfo));
+        localStorage.setItem('isLoggedIn', 'true');
+        return serverUserInfo;
+    }
+    catch (_b) {
+        return null;
+    }
 }
 function renderLoggedInHeader(headerRight, userInfo) {
     const actionAreaHTML = `
@@ -120,7 +109,7 @@ function renderLoggedInHeader(headerRight, userInfo) {
           <span class="user-name">${userInfo.username}</span>
         </div>
         <div class="profile-image-wrapper">
-          <img src="${userInfo.profileImage || DEFAULT_PROFILE_IMAGE}" alt="User profile image">
+          <img src="${userInfo.profileImage || HEADER_DEFAULT_PROFILE_IMAGE}" alt="User profile image">
         </div>
         <button class="profile-dropdown-btn" id="profile-dropdown-toggle">
           <i class="fa-solid fa-chevron-down"></i>
@@ -145,7 +134,7 @@ function renderLoggedOutHeader(headerRight) {
     headerRight.insertAdjacentHTML('beforeend', actionAreaHTML);
     attachLoggedOutEvents();
 }
-const updateHeader = () => __awaiter(this, void 0, void 0, function* () {
+const updateHeader = async () => {
     const accessToken = localStorage.getItem('access_token');
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || Boolean(accessToken);
     const headerRight = document.querySelector('.header-right');
@@ -162,7 +151,7 @@ const updateHeader = () => __awaiter(this, void 0, void 0, function* () {
     if (accessToken && localStorage.getItem('isLoggedIn') !== 'true') {
         localStorage.setItem('isLoggedIn', 'true');
     }
-    const serverInfo = yield hydrateUserInfoFromServer();
+    const serverInfo = await hydrateUserInfoFromServer();
     const storedInfo = getStoredUserInfo();
     const userInfo = serverInfo || storedInfo;
     if (userInfo) {
@@ -171,7 +160,7 @@ const updateHeader = () => __awaiter(this, void 0, void 0, function* () {
     }
     clearAuthStorage();
     renderLoggedOutHeader(headerRight);
-});
+};
 const attachLoggedInEvents = () => {
     const notificationsBtn = document.getElementById('btn-notifications');
     const wishlistBtn = document.getElementById('btn-wishlist');
@@ -256,20 +245,21 @@ const handleLogout = () => {
     alert('로그아웃 되었습니다.');
     window.location.replace('/home.html');
 };
-const handleSearch = () => {
+const handleHeaderSearch = () => {
     const searchInput = document.getElementById('searchInput');
     if (!searchInput || !searchInput.value.trim())
         return;
     location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
 };
-document.addEventListener('DOMContentLoaded', () => __awaiter(this, void 0, void 0, function* () {
-    yield updateHeader();
+document.addEventListener('DOMContentLoaded', async () => {
+    await updateHeader();
     const searchBtn = document.getElementById('searchBtn');
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
+    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleHeaderSearch);
     const searchInput = document.getElementById('searchInput');
     searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
-            handleSearch();
+            handleHeaderSearch();
     });
-}));
+});
 console.log('HEADER TS END');
+export {};
