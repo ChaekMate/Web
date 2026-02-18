@@ -89,8 +89,11 @@
                         <button class="btn-purchase" id="purchaseBtn">
                             🛒 구매하기
                         </button>
-                        <button class="btn-wishlist-add" id="addWishlistBtn">
-                            ♡ 위시리스트
+                        <button class="btn-wishlist-add" id="quickReviewBtn">
+                            ✍️ 리뷰 쓰기
+                        </button>
+                        <button class="btn-wishlist-add" id="sentenceRegisterBtn">
+                            📝 문장 기록
                         </button>
                         <div class="ai-dropdown">
                             <button class="btn-ai-features" id="aiDropdownBtn">
@@ -154,7 +157,6 @@
                 <section class="tab-content" id="reviewsTab">
                     <div class="reviews-header">
                         <h2 class="section-title">리뷰</h2>
-                        <a href="/review-write.html" class="btn-write-review" id="writeReviewBtn">리뷰 작성</a>
                     </div>
 
                     <div class="reviews-summary">
@@ -217,6 +219,21 @@
             </div>
         </div>
     </main>
+
+    <div class="bottom-action-bar" id="bottomActionBar" style="display: none;">
+        <div class="bottom-action-inner">
+            <div class="bottom-price-area">
+                <span class="bottom-price-label">정가</span>
+                <strong class="bottom-price-value" id="bottomBarPrice">0원</strong>
+            </div>
+            <div class="bottom-action-buttons">
+                <button type="button" class="bottom-action-btn" id="bottomReviewBtn">리뷰 쓰기</button>
+                <button type="button" class="bottom-action-btn" id="bottomSentenceBtn">문장 기록</button>
+                <button type="button" class="bottom-action-btn" id="bottomCompareBtn">도서 비교</button>
+                <button type="button" class="bottom-action-btn primary" id="bottomPurchaseBtn">구매하기</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ✨ 구매 선택 모달 -->
     <div class="purchase-modal" id="purchaseModal">
