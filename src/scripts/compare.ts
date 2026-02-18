@@ -3,7 +3,10 @@ export {};
 console.log('📊 ChaekMate Compare 로드 완료!');
 
 const COMPARE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
+const FALLBACK_COVER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";
 let selectedBookIds: number[] = [];
+const selectedBooksById: Record<number, Book> = {};
 
 interface Book {
     id: number;
@@ -42,6 +45,94 @@ interface CompareResponse {
     };
 }
 
+function persistSelectedBookIds(): void {
+    try {
+        sessionStorage.setItem(SELECTED_BOOKS_STORAGE_KEY, JSON.stringify(selectedBookIds));
+    } catch (error) {
+        console.error('선택 도서 저장 실패:', error);
+    }
+}
+
+function normalizeAuthor(author: string): string {
+    if (!author) return '저자 미상';
+    const authors = author.split('^').filter(Boolean);
+    if (authors.length >= 2) return `${authors[0]} 외`;
+    return authors[0] || author;
+}
+
+function buildUniqueSelectedBookIds(ids: number[]): number[] {
+    return Array.from(new Set(ids)).filter((id) => Number.isInteger(id) && id > 0).slice(0, 3);
+}
+
+function upsertSelectedBook(book: Book): void {
+    selectedBooksById[book.id] = book;
+}
+
+async function fetchBookById(bookId: number): Promise<Book | null> {
+    try {
+        const response = await fetch(`${COMPARE_API_BASE_URL}/books/${bookId}`);
+        if (!response.ok) return null;
+
+        const result = await response.json();
+        const book = result?.data;
+        if (!book) return null;
+
+        return {
+            id: book.id,
+            title: book.title || `도서 #${book.id}`,
+            author: book.author || '저자 미상',
+            publisher: book.publisher || '출판사 정보 없음',
+            isbn: book.isbn || '',
+            cover_image: book.cover_image || '',
+            description: book.description || '',
+            price: typeof book.price === 'number' ? book.price : 0,
+            rating: typeof book.rating === 'number' ? book.rating : 0,
+            theme: book.theme || ''
+        };
+    } catch (error) {
+        console.error(`도서(${bookId}) 정보 조회 실패:`, error);
+        return null;
+    }
+}
+
+async function hydrateSelectedBooks(ids: number[]): Promise<void> {
+    const missingIds = ids.filter((id) => !selectedBooksById[id]);
+    if (missingIds.length === 0) return;
+
+    const books = await Promise.all(missingIds.map((id) => fetchBookById(id)));
+    books.forEach((book) => {
+        if (book) upsertSelectedBook(book);
+    });
+}
+
+// URL 파라미터에서 도서 정보 추출
+function getBookFromUrl(): Book | null {
+    const urlParams = new URLSearchParams(window.location.search);
+    const raw = urlParams.get('book');
+    if (!raw) return null;
+
+    try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.id !== 'number') return null;
+
+        return {
+            id: parsed.id,
+            title: parsed.title || `도서 #${parsed.id}`,
+            author: parsed.author || '저자 미상',
+            publisher: parsed.publisher || '출판사 정보 없음',
+            isbn: parsed.isbn || '',
+            cover_image: parsed.cover_image || '',
+            description: parsed.description || '',
+            price: typeof parsed.price === 'number' ? parsed.price : 0,
+            rating: typeof parsed.rating === 'number' ? parsed.rating : 0,
+            theme: parsed.theme || ''
+        };
+    } catch (error) {
+        console.error('book 파라미터 파싱 실패:', error);
+        return null;
+    }
+}
+
 // URL 파라미터에서 도서 ID 추출
 function getBookIdsFromUrl(): number[] {
     const urlParams = new URLSearchParams(window.location.search);
@@ -54,13 +145,71 @@ function getBookIdsFromUrl(): number[] {
     return idsParam.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
 }
 
+function renderEmptySlot(slotEl: HTMLElement, index: number): void {
+    const slotContent = slotEl.querySelector('.slot-content');
+    const removeBtn = slotEl.querySelector('.btn-remove-book') as HTMLButtonElement | null;
+
+    slotEl.classList.add('empty');
+    slotEl.classList.remove('filled');
+
+    if (slotContent) {
+        const ordinal = index === 1 ? '첫번째' : index === 2 ? '두번째' : '세번째';
+        slotContent.innerHTML = `
+            <i class="fa-solid fa-plus"></i>
+            <p class="slot-title">${ordinal} 도서 선택하기</p>
+            <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
+        `;
+    }
+
+    if (removeBtn) {
+        removeBtn.style.display = 'none';
+    }
+}
+
+function renderFilledSlot(slotEl: HTMLElement, selectedBook: Book): void {
+    const slotContent = slotEl.querySelector('.slot-content');
+    const removeBtn = slotEl.querySelector('.btn-remove-book') as HTMLButtonElement | null;
+
+    slotEl.classList.remove('empty');
+    slotEl.classList.add('filled');
+
+    if (slotContent) {
+        slotContent.innerHTML = `
+            <div class="selected-book-cover">
+                <img src="${selectedBook.cover_image || FALLBACK_COVER_IMAGE}" alt="${selectedBook.title}">
+            </div>
+            <div class="selected-book-info">
+                <p class="selected-book-title">${selectedBook.title}</p>
+                <p class="selected-book-author">${normalizeAuthor(selectedBook.author)}</p>
+            </div>
+        `;
+    }
+
+    if (removeBtn) {
+        removeBtn.style.display = 'flex';
+    }
+}
+
+function goToAllBookPage(): void {
+    persistSelectedBookIds();
+    window.location.href = '/all-book.html';
+}
+
 function initSelectionSlots(): void {
     const slots = document.querySelectorAll('.selection-slot');
-    slots.forEach((slot) => {
+    slots.forEach((slot, index) => {
         slot.addEventListener('click', () => {
-            if (slot.classList.contains('empty')) {
-                window.location.href = '/all-book.html';
-            }
+            goToAllBookPage();
+        });
+
+        const removeBtn = slot.querySelector('.btn-remove-book') as HTMLButtonElement | null;
+        removeBtn?.addEventListener('click', (event: Event) => {
+            event.stopPropagation();
+            selectedBookIds.splice(index, 1);
+            selectedBookIds = buildUniqueSelectedBookIds(selectedBookIds);
+            persistSelectedBookIds();
+            renderSlotState();
+            updateCompareButtonState();
         });
     });
 }
@@ -70,20 +219,18 @@ function renderSlotState(): void {
         const slotEl = document.getElementById(`slot${index}`);
         if (!slotEl) continue;
 
-        const titleEl = slotEl.querySelector('.slot-title');
-        const descEl = slotEl.querySelector('.slot-desc');
         const selectedId = selectedBookIds[index - 1];
 
-        if (selectedId) {
-            slotEl.classList.remove('empty');
-            if (titleEl) titleEl.textContent = `선택된 도서 #${selectedId}`;
-            if (descEl) descEl.textContent = '다시 선택하려면 클릭';
+        if (!selectedId) {
+            renderEmptySlot(slotEl, index);
+            continue;
+        }
+
+        const selectedBook = selectedBooksById[selectedId];
+        if (selectedBook) {
+            renderFilledSlot(slotEl, selectedBook);
         } else {
-            slotEl.classList.add('empty');
-            if (index === 1 && titleEl) titleEl.textContent = '첫번째 도서 선택하기';
-            if (index === 2 && titleEl) titleEl.textContent = '두번째 도서 선택하기';
-            if (index === 3 && titleEl) titleEl.textContent = '세번째 도서 선택하기';
-            if (descEl) descEl.textContent = '클릭 시 전체 도서 페이지로 이동';
+            renderEmptySlot(slotEl, index);
         }
     }
 }
@@ -331,14 +478,28 @@ function initCompareButton(): void {
 }
 
 // 초기화
-function initCompare(): void {
+async function initCompare(): Promise<void> {
     console.log('🎬 ChaekMate Compare 초기화 시작...');
     
     initSearch();
     initSelectionSlots();
     initCompareButton();
     
-    selectedBookIds = getBookIdsFromUrl().slice(0, 3);
+    const preselectedBook = getBookFromUrl();
+    if (preselectedBook) upsertSelectedBook(preselectedBook);
+
+    const idsFromUrl = getBookIdsFromUrl();
+    if (idsFromUrl.length > 0) {
+        selectedBookIds = buildUniqueSelectedBookIds(idsFromUrl);
+    } else if (preselectedBook) {
+        selectedBookIds = [preselectedBook.id];
+    } else {
+        selectedBookIds = [];
+    }
+
+    persistSelectedBookIds();
+    await hydrateSelectedBooks(selectedBookIds);
+
     renderSlotState();
     updateCompareButtonState();
     
