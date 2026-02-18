@@ -3,6 +3,7 @@ export {};
 console.log('📖 ChaekMate Book Detail 로드 완료!');
 
 const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BOOK_DETAIL_WISHLIST_CACHE_KEY = 'wishlist_book_ids';
 
 interface BookData {
     id: number;
@@ -27,6 +28,31 @@ interface BookData {
 
 // ✨ 전역 변수로 현재 도서 정보 저장
 let currentBook: BookData | null = null;
+let currentWishlistItemId: number | null = null;
+let isWishlistActive = false;
+
+function getCachedWishlistBookIds(): number[] {
+    try {
+        const raw = localStorage.getItem(BOOK_DETAIL_WISHLIST_CACHE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(id => Number.isInteger(id));
+    } catch (error) {
+        console.warn('위시리스트 캐시 파싱 실패:', error);
+        return [];
+    }
+}
+
+function setCachedWishlistState(bookId: number, active: boolean): void {
+    const ids = new Set(getCachedWishlistBookIds());
+    if (active) {
+        ids.add(bookId);
+    } else {
+        ids.delete(bookId);
+    }
+    localStorage.setItem(BOOK_DETAIL_WISHLIST_CACHE_KEY, JSON.stringify(Array.from(ids)));
+}
 
 // URL에서 책 ID 가져오기
 function getBookIdFromUrl(): string | null {
@@ -112,7 +138,13 @@ function renderBookData(book: BookData): void {
 
     // 가격 (정가만 표시)
     const finalPrice = document.getElementById('finalPrice');
-    if (finalPrice) finalPrice.textContent = `${book.price.toLocaleString()}원`;
+    const priceText = `${book.price.toLocaleString()}원`;
+    if (finalPrice) finalPrice.textContent = priceText;
+    const bottomBarPrice = document.getElementById('bottomBarPrice');
+    if (bottomBarPrice) bottomBarPrice.textContent = priceText;
+
+    const bottomActionBar = document.getElementById('bottomActionBar');
+    if (bottomActionBar) bottomActionBar.style.display = 'block';
 
     // 설명
     const bookDescription = document.getElementById('bookDescription');
@@ -127,13 +159,218 @@ function renderBookData(book: BookData): void {
     // 페이지 타이틀
     document.title = `${book.title} - ChaekMate`;
 
+    // 강제 새로고침 직후에도 상태가 유지되도록 캐시 상태를 먼저 반영
+    const cachedIds = getCachedWishlistBookIds();
+    setWishlistUIState(cachedIds.includes(book.id));
+
+    syncWishlistState().catch(error => {
+        console.error('위시리스트 상태 동기화 실패:', error);
+    });
+
     console.log('✅ 책 데이터 렌더링 완료');
 }
 
 // 로그인 체크
 function checkLoginStatus(): boolean {
-    const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
     return !!token;
+}
+
+function getAccessToken(): string | null {
+    return localStorage.getItem('access_token') || localStorage.getItem('token');
+}
+
+function getLoginRedirectUrl(): string {
+    const redirectPath = `${window.location.pathname}${window.location.search}`;
+    return `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
+}
+
+function redirectToLoginWithMessage(message: string = '로그인 후 이용 가능한 기능입니다. 로그인해주세요.'): void {
+    alert(message);
+    window.location.href = getLoginRedirectUrl();
+}
+
+function setWishlistUIState(active: boolean): void {
+    const wishlistBtn = document.getElementById('wishlistBtn');
+    isWishlistActive = active;
+
+    if (wishlistBtn) {
+        wishlistBtn.classList.toggle('active', active);
+        const heart = wishlistBtn.querySelector('.heart');
+        if (heart) {
+            heart.textContent = active ? '♥' : '♡';
+        }
+    }
+
+}
+
+function promptWishlistNavigation(message: string): void {
+    const shouldMove = confirm(`${message}\n\n위시리스트를 확인하시겠습니까?`);
+    if (shouldMove) {
+        window.location.href = '/wishlist.html';
+    }
+}
+
+async function addCurrentBookToWishlist(): Promise<boolean> {
+    if (!checkLoginStatus()) {
+        redirectToLoginWithMessage();
+        return false;
+    }
+
+    if (!currentBook) {
+        alert('도서 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+        return false;
+    }
+
+    const token = getAccessToken();
+    if (!token) {
+        redirectToLoginWithMessage();
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/wishlist`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ book_id: currentBook.id })
+        });
+
+        if (response.ok) {
+            const result = await response.json();
+            currentWishlistItemId = result?.data?.id ?? null;
+            setWishlistUIState(true);
+            setCachedWishlistState(currentBook.id, true);
+            promptWishlistNavigation(`"${currentBook.title}"이(가) 위시리스트에 추가되었습니다.`);
+            return true;
+        }
+
+        if (response.status === 400) {
+            const wishlistItemId = await fetchWishlistItemIdByBookId(currentBook.id, token);
+            currentWishlistItemId = wishlistItemId;
+            setWishlistUIState(true);
+            setCachedWishlistState(currentBook.id, true);
+            promptWishlistNavigation('이미 위시리스트에 담긴 도서입니다.');
+            return true;
+        }
+
+        if (response.status === 401 || response.status === 403) {
+            redirectToLoginWithMessage();
+            return false;
+        }
+
+        throw new Error(`위시리스트 저장 실패 (${response.status})`);
+    } catch (error) {
+        console.error('위시리스트 저장 실패:', error);
+        alert('위시리스트 저장 중 오류가 발생했습니다.');
+        return false;
+    }
+}
+
+async function fetchWishlistItemIdByBookId(bookId: number, token: string): Promise<number | null> {
+    try {
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/wishlist`, {
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const result = await response.json();
+        const items = Array.isArray(result?.items) ? result.items : [];
+        const found = items.find((item: { id: number; book_id: number }) => item.book_id === bookId);
+        return found?.id ?? null;
+    } catch (error) {
+        console.error('위시리스트 ID 조회 실패:', error);
+        return null;
+    }
+}
+
+async function syncWishlistState(): Promise<void> {
+    if (!currentBook) return;
+    if (!checkLoginStatus()) {
+        currentWishlistItemId = null;
+        setWishlistUIState(false);
+        return;
+    }
+
+    const token = getAccessToken();
+    if (!token) {
+        currentWishlistItemId = null;
+        setWishlistUIState(false);
+        return;
+    }
+
+    const wishlistItemId = await fetchWishlistItemIdByBookId(currentBook.id, token);
+    currentWishlistItemId = wishlistItemId;
+    const active = !!wishlistItemId;
+    setWishlistUIState(active);
+    setCachedWishlistState(currentBook.id, active);
+}
+
+async function removeCurrentBookFromWishlist(): Promise<boolean> {
+    if (!checkLoginStatus()) {
+        redirectToLoginWithMessage();
+        return false;
+    }
+
+    if (!currentBook) {
+        alert('도서 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+        return false;
+    }
+
+    const token = getAccessToken();
+    if (!token) {
+        redirectToLoginWithMessage();
+        return false;
+    }
+
+    let wishlistId = currentWishlistItemId;
+    if (!wishlistId) {
+        wishlistId = await fetchWishlistItemIdByBookId(currentBook.id, token);
+        currentWishlistItemId = wishlistId;
+    }
+
+    if (!wishlistId) {
+        setWishlistUIState(false);
+        alert('이미 위시리스트에서 제거된 상태입니다.');
+        return true;
+    }
+
+    try {
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/wishlist/${wishlistId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        if (response.ok || response.status === 404) {
+            currentWishlistItemId = null;
+            setWishlistUIState(false);
+            setCachedWishlistState(currentBook.id, false);
+            alert('위시리스트에서 삭제되었습니다.');
+            return true;
+        }
+
+        if (response.status === 401 || response.status === 403) {
+            redirectToLoginWithMessage();
+            return false;
+        }
+
+        throw new Error(`위시리스트 삭제 실패 (${response.status})`);
+    } catch (error) {
+        console.error('위시리스트 삭제 실패:', error);
+        alert('위시리스트 삭제 중 오류가 발생했습니다.');
+        return false;
+    }
 }
 
 // 탭 전환
@@ -162,43 +399,67 @@ function initTabs(): void {
 // 위시리스트
 function initWishlist(): void {
     const wishlistBtn = document.getElementById('wishlistBtn');
+    let isSubmitting = false;
 
-    wishlistBtn?.addEventListener('click', () => {
-        wishlistBtn.classList.toggle('active');
-
-        if (wishlistBtn.classList.contains('active')) {
-            const heart = wishlistBtn.querySelector('.heart');
-            if (heart) heart.textContent = '♥';
-            console.log('위시리스트 추가');
-        } else {
-            const heart = wishlistBtn.querySelector('.heart');
-            if (heart) heart.textContent = '♡';
-            console.log('위시리스트 제거');
+    wishlistBtn?.addEventListener('click', async () => {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        try {
+            if (isWishlistActive) {
+                await removeCurrentBookFromWishlist();
+            } else {
+                await addCurrentBookToWishlist();
+            }
+        } finally {
+            isSubmitting = false;
         }
     });
 
     console.log('✅ 위시리스트 초기화 완료');
 }
 
-// ✨ 위시리스트 버튼 초기화
-function initWishlistButton(): void {
-    const wishlistBtn = document.getElementById('addWishlistBtn');
+// 문장 등록 버튼 초기화
+function initSentenceRegisterButton(): void {
+    const sentenceRegisterBtn = document.getElementById('sentenceRegisterBtn');
 
-    wishlistBtn?.addEventListener('click', () => {
-        if (!currentBook) return;
-
-        // 아이콘 토글
-        if (wishlistBtn.textContent?.includes('♡')) {
-            wishlistBtn.textContent = '♥ 위시리스트';
-            console.log('위시리스트 추가:', currentBook.title);
-            alert(`"${currentBook.title}"이(가) 위시리스트에 추가되었습니다.`);
-        } else {
-            wishlistBtn.textContent = '♡ 위시리스트';
-            console.log('위시리스트 제거:', currentBook.title);
+    sentenceRegisterBtn?.addEventListener('click', () => {
+        if (!checkLoginStatus()) {
+            redirectToLoginWithMessage('로그인이 필요한 서비스입니다.');
+            return;
         }
+
+        if (!currentBook) {
+            alert('도서 정보를 불러오는 중입니다.');
+            return;
+        }
+
+        window.location.href = `/sentence-write.html?bookId=${currentBook.id}`;
     });
 
-    console.log('✅ 위시리스트 버튼 초기화 완료');
+    console.log('✅ 문장 등록 버튼 초기화 완료');
+}
+
+function initBottomActionBar(): void {
+    const bottomPurchaseBtn = document.getElementById('bottomPurchaseBtn');
+    const bottomReviewBtn = document.getElementById('bottomReviewBtn');
+    const bottomSentenceBtn = document.getElementById('bottomSentenceBtn');
+    const bottomCompareBtn = document.getElementById('bottomCompareBtn');
+
+    bottomPurchaseBtn?.addEventListener('click', () => {
+        document.getElementById('purchaseBtn')?.dispatchEvent(new Event('click'));
+    });
+
+    bottomReviewBtn?.addEventListener('click', () => {
+        document.getElementById('quickReviewBtn')?.dispatchEvent(new Event('click'));
+    });
+
+    bottomSentenceBtn?.addEventListener('click', () => {
+        document.getElementById('sentenceRegisterBtn')?.dispatchEvent(new Event('click'));
+    });
+
+    bottomCompareBtn?.addEventListener('click', () => {
+        document.getElementById('compareBtn')?.dispatchEvent(new Event('click'));
+    });
 }
 
 /// ✨ 구매 모달 초기화
@@ -328,7 +589,7 @@ function initAIDropdown(): void {
             rating: currentBook.rating
         }));
 
-        window.location.href = `/compare.html?book=${bookData}`;
+        window.location.href = `/compare.html?ids=${currentBook.id}&book=${bookData}`;
     });
 
     // AI 책토론 버튼
@@ -343,10 +604,14 @@ function initAIDropdown(): void {
             title: currentBook.title,
             author: currentBook.author,
             cover_image: currentBook.cover_image,
+            publisher: currentBook.publisher,
+            description: currentBook.description,
+            price: currentBook.price,
+            rating: currentBook.rating,
             isbn: currentBook.isbn
         }));
 
-        window.location.href = `/discuss.html?book=${bookData}`;
+        window.location.href = `/discuss.html?book_id=${currentBook.id}&book=${bookData}`;
     });
 
     console.log('✅ AI 드롭다운 초기화 완료');
@@ -354,19 +619,22 @@ function initAIDropdown(): void {
 
 // 리뷰 작성
 function initWriteReview(): void {
-    const writeReviewBtn = document.getElementById('writeReviewBtn');
+    const writeReviewBtns = [
+        document.getElementById('quickReviewBtn')
+    ];
 
-    writeReviewBtn?.addEventListener('click', (e: Event) => {
+    writeReviewBtns.forEach((btn) => {
+        btn?.addEventListener('click', (e: Event) => {
         e.preventDefault();
 
         if (!checkLoginStatus()) {
-            alert('로그인이 필요한 서비스입니다.');
-            window.location.href = '/login.html';
+            redirectToLoginWithMessage('로그인이 필요한 서비스입니다.');
             return;
         }
 
         const bookId = getBookIdFromUrl() || '1';
         window.location.href = `/review-write.html?bookId=${bookId}`;
+    });
     });
 
     console.log('✅ 리뷰 작성 초기화 완료');
@@ -419,7 +687,7 @@ async function initRecommendedBooks(): Promise<void> {
 
     try {
         // API 호출하여 관련 도서 가져오기
-        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}/related?limit=4`);
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}/related?limit=5`);
         const data = await response.json();
 
         if (data.success && data.data && data.data.length > 0) {
@@ -448,7 +716,7 @@ function renderRecommendedBooks(books: BookData[]): void {
             </div>
             <div class="book-info">
                 <h3>${book.title}</h3>
-                <p>${book.author}</p>
+                <p class="recommended-author">${book.author}</p>
             </div>
         </div>
     `).join('');
@@ -473,7 +741,8 @@ function initBookDetail(): void {
     initTabs();
     initWishlist();
     initPurchaseModal();
-    initWishlistButton();
+    initSentenceRegisterButton();
+    initBottomActionBar();
     initAIDropdown();
     initWriteReview();
     initReviewHelpful();

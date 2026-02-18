@@ -9,6 +9,7 @@ body {
     line-height: 1.6;
     color: #000;
     background-color: #fff;
+    padding-bottom: 110px;
 }
 
 a {
@@ -21,6 +22,81 @@ button {
     border: none;
     background: none;
     font-family: inherit;
+}
+
+.bottom-action-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    background-color: rgba(255, 255, 255, 0.96);
+    border-top: 2px solid #000;
+    backdrop-filter: blur(4px);
+}
+
+.bottom-action-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.bottom-price-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.bottom-price-label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 600;
+}
+
+.bottom-price-value {
+    font-size: 30px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.bottom-action-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 760px;
+}
+
+.bottom-action-btn {
+    width: 100%;
+    min-width: 0;
+    border: 2px solid #000;
+    border-radius: 10px;
+    background: #fff;
+    color: #000;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 13px 10px;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+.bottom-action-btn:hover {
+    background-color: #f5f5f5;
+}
+
+.bottom-action-btn.primary {
+    background: #000;
+    color: #fff;
+}
+
+.bottom-action-btn.primary:hover {
+    background: #333;
 }
 
 /* 컨테이너 */
@@ -67,14 +143,18 @@ button {
 }
 
 .book-image img {
+    position: relative;
+    z-index: 2;
     width: 100%;
     border: 3px solid #000;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .wishlist-btn {
     position: absolute;
     top: 16px;
     right: 16px;
+    z-index: 4;
     width: 48px;
     height: 48px;
     background-color: #fff;
@@ -286,7 +366,7 @@ button {
 }
 
 .book-title {
-    font-size: 36px;
+    font-size: 32px;
     font-weight: 900;
     line-height: 1.2;
 }
@@ -336,15 +416,21 @@ button {
 .meta-label {
     width: 80px;
     font-weight: 700;
+    font-size: 15px;
     color: #666;
 }
 
 .meta-value {
     flex: 1;
+    font-size: 17px;
 }
 
 /* 가격 섹션 */
 .book-price-section {
+    width: 260px;
+    min-width: 0;
+    margin: 0;
+    align-self: flex-start;
     padding: 20px 24px;
     background-color: #f5f5f5;
     border: 2px solid #000;
@@ -352,31 +438,32 @@ button {
 }
 
 .price-label {
-    font-size: 14px;
+    font-size: 16px;
     color: #666;
     margin-bottom: 8px;
 }
 
 .price-amount {
-    font-size: 28px;
+    font-size: 22px;
     font-weight: 900;
     color: #000;
 }
 
 /* ==================== 액션 버튼 ==================== */
 .book-actions {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 12px;
+    display: none;
 }
 
 .btn-purchase {
+    width: 100%;
+    min-width: 0;
     padding: 18px 32px;
     background-color: #000;
     color: #fff;
     border: 3px solid #000;
     font-weight: 900;
     font-size: 18px;
+    white-space: nowrap;
     transition: all 0.2s;
     cursor: pointer;
 }
@@ -386,12 +473,15 @@ button {
 }
 
 .btn-wishlist-add {
+    width: 100%;
+    min-width: 0;
     padding: 18px 32px;
     background-color: #fff;
     color: #000;
     border: 3px solid #000;
     font-weight: 900;
     font-size: 18px;
+    white-space: nowrap;
     transition: all 0.2s;
     cursor: pointer;
 }
@@ -407,12 +497,14 @@ button {
 
 .btn-ai-features {
     width: 100%;
+    min-width: 0;
     padding: 18px 32px;
     background-color: #fff;
     color: #000;
     border: 3px solid #000;
     font-weight: 900;
     font-size: 18px;
+    white-space: nowrap;
     transition: all 0.2s;
     cursor: pointer;
     display: flex;
@@ -525,7 +617,7 @@ button {
 /* 책 소개 */
 .book-description {
     line-height: 1.8;
-    font-size: 16px;
+    font-size: 18px;
 }
 
 .book-description p {
@@ -539,7 +631,7 @@ button {
 
 .book-toc li {
     padding: 12px 0;
-    font-size: 16px;
+    font-size: 18px;
     border-bottom: 1px solid #ddd;
 }
 
@@ -573,7 +665,7 @@ button {
 
 .author-bio {
     line-height: 1.8;
-    font-size: 15px;
+    font-size: 17px;
     margin-bottom: 16px;
     color: #333;
 }
@@ -629,7 +721,7 @@ button {
 }
 
 .score-count {
-    font-size: 14px;
+    font-size: 16px;
     color: #666;
 }
 
@@ -648,6 +740,7 @@ button {
 .dist-label {
     width: 40px;
     font-weight: 700;
+    font-size: 16px;
 }
 
 .dist-bar {
@@ -666,6 +759,7 @@ button {
     width: 60px;
     text-align: right;
     font-weight: 700;
+    font-size: 16px;
 }
 
 /* 리뷰 리스트 */
@@ -711,7 +805,7 @@ button {
 .review-content {
     line-height: 1.8;
     margin-bottom: 16px;
-    font-size: 15px;
+    font-size: 17px;
 }
 
 .review-actions {
@@ -760,21 +854,20 @@ button {
 
 /* ==================== 추천 도서 ==================== */
 .recommended-books {
+    margin-top: 80px;
     padding-top: 60px;
     border-top: 3px solid #000;
 }
 
 .recommended-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 30px;
 }
 
 .book-card {
     cursor: pointer;
     transition: transform 0.3s;
-    display: flex;
-    flex-direction: column;
 }
 
 .book-card:hover {
@@ -782,55 +875,57 @@ button {
 }
 
 .book-cover {
-    margin-bottom: 12px;
-    height: 320px;
+    position: relative;
+    margin-bottom: 6px;
+    overflow: hidden;
+    border-radius: 8px;
+    aspect-ratio: 2/3;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    background: none;
+    border: none;
 }
 
 .book-cover img {
-    max-width: 100%;
-    max-height: 100%; 
-    width: auto; 
-    height: auto; 
-    object-fit: contain; 
-    border: 2px solid #000;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    border: none;
+    border-radius: 8px;
 }
 
 .book-card .book-info {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: 1;
+    padding: 0;
+    gap: 0;
 }
 
 .book-card .book-info h3 {
     font-size: 16px;
     font-weight: 700;
-    line-height: 1.4;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    text-overflow: ellipsis;
-}
-
-.book-card .book-info p {
-    font-size: 14px;
-    color: #666;
-    line-height: 1.4;
+    margin-bottom: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.book-card .price {
-    font-size: 16px;
-    font-weight: 700;
-    color: #000;
-    margin-top: 4px;
+.book-card .book-info p,
+.book-card .book-info .recommended-author {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recommended-books .section-title {
+    font-size: 28px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    text-decoration: none;
+    border-bottom: none;
 }
 
 /* ==================== 반응형 디자인 ==================== */
@@ -860,6 +955,23 @@ button {
         font-size: 28px;
     }
 
+    .book-price-section {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .book-actions {
+        grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .btn-purchase,
+    .btn-wishlist-add,
+    .btn-ai-features {
+        padding: 14px 10px;
+        font-size: 14px;
+    }
+
     .book-tabs {
         overflow-x: auto;
     }
@@ -874,7 +986,7 @@ button {
     }
 
     .recommended-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
     }
 
@@ -914,15 +1026,315 @@ button {
 
 @media (max-width: 480px) {
     .book-actions {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: auto auto;
+        grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+        gap: 6px;
     }
 
-    .btn-purchase {
-        grid-column: 1 / -1;
+    .btn-purchase,
+    .btn-wishlist-add,
+    .btn-ai-features {
+        padding: 12px 6px;
+        font-size: 12px;
     }
 
     .recommended-grid {
         grid-template-columns: 1fr;
+    }
+
+    .tab-btn {
+        min-width: 120px;
+    }
+
+    body {
+        padding-bottom: 130px;
+    }
+
+    .bottom-action-inner {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px 12px;
+        gap: 8px;
+    }
+
+    .bottom-price-area {
+        justify-content: center;
+    }
+
+    .bottom-price-value {
+        font-size: 24px;
+    }
+
+    .bottom-action-buttons {
+        max-width: none;
+    }
+
+    .bottom-action-btn {
+        font-size: 12px;
+        padding: 10px 6px;
+    }
+}
+
+/* ===== VINSIGN-Style Override ===== */
+body {
+    font-family: 'Pretendard', sans-serif;
+    background: #fff;
+    color: #000;
+}
+
+.main {
+    padding: 0 0 80px;
+}
+
+.container {
+    max-width: 1400px;
+    padding: 0 40px;
+}
+
+.book-main {
+    gap: 0;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 4px solid #000;
+    grid-template-columns: 5fr 7fr;
+}
+
+.book-image {
+    position: relative;
+    overflow: visible;
+    background: #f2f2f2;
+    border-right: 4px solid #000;
+    padding: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.book-image::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 16px;
+    transform: translateX(-50%);
+    width: 72%;
+    height: 120px;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.18) 40%, rgba(255, 255, 255, 0) 74%);
+}
+
+.book-image::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%);
+    width: 66%;
+    height: 30px;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.26);
+    filter: blur(12px);
+}
+
+.book-image img {
+    position: relative;
+    z-index: 2;
+    width: min(330px, 100%);
+    max-height: 480px;
+    border: 3px solid #000;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.2), 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.book-info {
+    padding: 44px;
+    gap: 18px;
+}
+
+.book-title {
+    font-size: clamp(24px, 2.5vw, 34px);
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+}
+
+.book-author {
+    font-size: 16px;
+    font-weight: 700;
+    color: #666;
+    margin-bottom: 2px;
+}
+
+.book-rating {
+    border-top: 2px solid #000;
+    border-bottom: none;
+    padding: 10px 0 4px;
+    gap: 8px;
+}
+
+.stars {
+    font-size: 18px;
+}
+
+.rating-score {
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.rating-count {
+    font-size: 12px;
+}
+
+.book-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding-top: 6px;
+}
+
+.meta-row {
+    display: block;
+}
+
+.meta-label {
+    display: block;
+    width: auto;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: #9a9a9a;
+    margin-bottom: 2px;
+}
+
+.meta-value {
+    font-size: 17px;
+    font-weight: 800;
+    color: #000;
+}
+
+.book-price-section {
+    width: 280px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    padding: 0;
+}
+
+.price-label {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #999;
+    margin-bottom: 4px;
+}
+
+.price-amount {
+    font-size: 26px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    font-style: italic;
+}
+
+.book-tabs {
+    position: sticky;
+    top: 90px;
+    z-index: 40;
+    background: #fff;
+    border-top: none;
+    border-bottom: 4px solid #000;
+}
+
+.tab-btn {
+    padding: 15px 10px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-right: 2px solid #000;
+}
+
+.tab-btn:last-child {
+    border-right: none;
+}
+
+.tab-btn.active {
+    background: #000;
+    color: #fff;
+}
+
+.tab-content-container {
+    padding: 32px 34px 8px;
+}
+
+.section-title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+    text-decoration: underline;
+    text-decoration-thickness: 4px;
+    text-underline-offset: 10px;
+}
+
+.book-description p {
+    font-size: 19px;
+    line-height: 1.65;
+    font-weight: 500;
+    color: #222;
+}
+
+.bottom-action-bar {
+    border-top: 4px solid #000;
+    background: #fff;
+}
+
+.bottom-action-inner {
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 14px 40px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+}
+
+@media (max-width: 1024px) {
+    .container {
+        padding: 0 20px;
+    }
+
+    .book-main {
+        grid-template-columns: 1fr;
+    }
+
+    .book-image {
+        border-right: none;
+        border-bottom: 4px solid #000;
+        padding: 20px;
+    }
+
+    .book-info {
+        padding: 20px 16px;
+    }
+
+    .tab-content-container {
+        padding: 24px 16px 8px;
+    }
+
+    .book-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .book-price-section {
+        width: 100%;
+    }
+
+    .price-amount {
+        font-size: 24px;
+    }
+
+    .bottom-action-inner {
+        padding: 12px 20px;
     }
 }
