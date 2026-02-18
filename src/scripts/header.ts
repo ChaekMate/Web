@@ -4,11 +4,26 @@ console.log('HEADER TS START');
 
 const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 
 interface UserInfo {
   username: string;
   profileImage: string;
   isPremium?: boolean;
+}
+
+function getCurrentPathWithQuery(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+function getLoginRedirectUrl(): string {
+  return `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
+}
+
+function cacheCurrentPageForPostLogin(): void {
+  const path = window.location.pathname;
+  if (path === '/login.html' || path === '/auth-callback.html') return;
+  sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, getCurrentPathWithQuery());
 }
 
 function clearAuthStorage(): void {
@@ -227,13 +242,13 @@ const attachLoggedOutEvents = (): void => {
   if (wishlistBtn) {
     wishlistBtn.addEventListener('click', () => {
       alert('로그인이 필요한 서비스입니다.');
-      location.href = '/login.html';
+      location.href = getLoginRedirectUrl();
     });
   }
 
   if (userBtn) {
     userBtn.addEventListener('click', () => {
-      location.href = '/login.html';
+      location.href = getLoginRedirectUrl();
     });
   }
 };
@@ -284,7 +299,7 @@ const handleLogout = (): void => {
 
   clearAuthStorage();
   alert('로그아웃 되었습니다.');
-  window.location.replace('/home.html');
+  window.location.replace(getCurrentPathWithQuery());
 };
 
 const handleHeaderSearch = (): void => {
@@ -293,8 +308,20 @@ const handleHeaderSearch = (): void => {
   location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
 };
 
+const attachTopNavDiscussLink = (): void => {
+  const discussLink = document.querySelector('#top-nav a[href="/discuss.html"]') as HTMLAnchorElement | null;
+  if (!discussLink) return;
+
+  discussLink.addEventListener('click', (e: MouseEvent) => {
+    e.preventDefault();
+    window.location.assign('/discuss.html?v=20260218');
+  });
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
+  cacheCurrentPageForPostLogin();
   await updateHeader();
+  attachTopNavDiscussLink();
 
   const searchBtn = document.getElementById('searchBtn');
   searchBtn?.addEventListener('click', handleHeaderSearch);

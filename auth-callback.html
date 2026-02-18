@@ -92,6 +92,28 @@
 
         const statusMessage = document.getElementById('status-message');
         const retryBtn = document.getElementById('retry-btn');
+        const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+
+        function isSafeRedirectPath(path) {
+            return !!path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/login.html');
+        }
+
+        function consumeStoredRedirectPath() {
+            const stored = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+            if (!stored) return null;
+            sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+            return stored;
+        }
+
+        function resolveRedirectPath() {
+            const fromQuery = urlParams.get('redirect');
+            if (isSafeRedirectPath(fromQuery)) return fromQuery;
+
+            const fromStorage = consumeStoredRedirectPath();
+            if (isSafeRedirectPath(fromStorage)) return fromStorage;
+
+            return '/home.html';
+        }
 
         // URL에서 토큰 추출
         const urlParams = new URLSearchParams(window.location.search);
@@ -111,7 +133,8 @@
             statusMessage.innerHTML = '<span class="error">로그인에 실패했습니다.<br>다시 시도해주세요.</span>';
             retryBtn.style.display = 'inline-block';
             retryBtn.addEventListener('click', () => {
-                window.location.href = '/login.html';
+                const redirectPath = resolveRedirectPath();
+                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
             });
         }
         // 토큰이 있는 경우
@@ -151,11 +174,12 @@
                 }));
             })
             .finally(() => {
+                const redirectPath = resolveRedirectPath();
                 console.log('✅ 토큰 및 사용자 정보 저장 완료');
-                statusMessage.textContent = '로그인 성공! 홈으로 이동합니다...';
+                statusMessage.textContent = '로그인 성공! 이전 페이지로 이동합니다...';
                 setTimeout(() => {
-                    console.log('🏠 홈으로 리다이렉트...');
-                    window.location.href = '/home.html';
+                    console.log('↩️ 리다이렉트:', redirectPath);
+                    window.location.href = redirectPath;
                 }, 800);
             });
         }
@@ -165,7 +189,8 @@
             statusMessage.innerHTML = '<span class="error">로그인 정보를 받지 못했습니다.<br>다시 시도해주세요.</span>';
             retryBtn.style.display = 'inline-block';
             retryBtn.addEventListener('click', () => {
-                window.location.href = '/login.html';
+                const redirectPath = resolveRedirectPath();
+                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
             });
         }
     </script>
