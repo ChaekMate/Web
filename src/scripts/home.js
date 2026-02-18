@@ -2,8 +2,345 @@ console.log('HOME TS START');
 const HOME_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 // 베스트셀러 페이지네이션 상태
 let bestsellersData = [];
-let currentBestsellerPage = 0;
-const BOOKS_PER_PAGE = 4;
+let currentFeaturedIndex = 0;
+const MINI_TRACK_COUNT = 4;
+const AUTO_ROTATE_MS = 6000;
+let bestsellerAutoRotateTimer = null;
+const HERO_ROTATE_MS = 6000;
+let heroRotateTimer = null;
+const heroSlides = [
+    {
+        titleHtml: '당신의 취향은<br>이미 데이터에 있다',
+        descriptionHtml: 'ChaekMate의 고도화된 AI 엔진이 수만 권의 텍스트를 분석하여<br>당신이 미처 발견하지 못한 단 하나의 문장을 찾아드립니다.',
+        imageUrl: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800',
+        imageAlt: 'Books',
+        monthlyLabel: "This Month's Pick",
+        monthlyTitleHtml: '불안의 시대에서<br>평온을 찾는 법',
+        ctaText: 'AI 추천 시작하기',
+        ctaHref: '/ai-recommend.html',
+    },
+    {
+        titleHtml: '지금의 감정에 맞는<br>한 권을 추천받아보세요',
+        descriptionHtml: '읽고 싶은데 무엇을 읽어야 할지 모르겠다면<br>ChaekMate가 현재 관심사에 맞춰 도서를 큐레이션합니다.',
+        imageUrl: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800',
+        imageAlt: 'Reading Mood',
+        monthlyLabel: "Editor's Choice",
+        monthlyTitleHtml: '오늘의 집중을<br>만들어 주는 책',
+        ctaText: '맞춤 추천 보기',
+        ctaHref: '/recommend.html',
+    },
+    {
+        titleHtml: '문장으로 시작해<br>취향으로 완성하는 독서',
+        descriptionHtml: '인상 깊은 문장을 기록하고 공유하면<br>비슷한 취향의 독자와 책을 더 깊게 만날 수 있습니다.',
+        imageUrl: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=800',
+        imageAlt: 'Book Community',
+        monthlyLabel: 'Sentence Pick',
+        monthlyTitleHtml: '마음을 남기는<br>이번 달의 문장',
+        ctaText: '문장 SNS 가기',
+        ctaHref: '/sentence-sns.html',
+    },
+];
+let hiddenFeatureTrackIndex = 0;
+let hiddenMiniTrackIndex = 0;
+const normalizeIndex = (index, total) => {
+    if (total <= 0)
+        return 0;
+    return ((index % total) + total) % total;
+};
+const getNextTrackBooks = (books, baseIndex, count) => {
+    const total = books.length;
+    const items = [];
+    if (total === 0)
+        return items;
+    for (let offset = 1; offset <= count; offset += 1) {
+        const index = normalizeIndex(baseIndex + offset, total);
+        items.push({
+            book: books[index],
+            index,
+            rank: index + 1,
+            order: offset - 1,
+        });
+    }
+    return items;
+};
+const updateMiniRankAnchors = (container) => {
+    const miniCards = container.querySelectorAll('.bestseller-mini-card');
+    miniCards.forEach((card) => {
+        const cardEl = card;
+        const imgEl = cardEl.querySelector('.mini-cover');
+        if (!imgEl)
+            return;
+        const applyPosition = () => {
+            const cw = cardEl.clientWidth;
+            const ch = cardEl.clientHeight;
+            const iw = imgEl.naturalWidth;
+            const ih = imgEl.naturalHeight;
+            if (!cw || !ch || !iw || !ih)
+                return;
+            const cardRatio = cw / ch;
+            const imgRatio = iw / ih;
+            let renderedW = cw;
+            let renderedH = ch;
+            if (imgRatio > cardRatio) {
+                renderedH = cw / imgRatio;
+            }
+            else {
+                renderedW = ch * imgRatio;
+            }
+            const offsetX = (cw - renderedW) / 2;
+            const offsetY = (ch - renderedH) / 2;
+            cardEl.style.setProperty('--mini-img-offset-x', `${offsetX}px`);
+            cardEl.style.setProperty('--mini-img-offset-y', `${offsetY}px`);
+        };
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+            applyPosition();
+        }
+        else {
+            imgEl.addEventListener('load', applyPosition, { once: true });
+        }
+    });
+};
+const stopBestsellerAutoRotate = () => {
+    if (bestsellerAutoRotateTimer !== null) {
+        window.clearInterval(bestsellerAutoRotateTimer);
+        bestsellerAutoRotateTimer = null;
+    }
+};
+const startBestsellerAutoRotate = (containerSelector) => {
+    stopBestsellerAutoRotate();
+    if (bestsellersData.length <= 1)
+        return;
+    bestsellerAutoRotateTimer = window.setInterval(() => {
+        currentFeaturedIndex = normalizeIndex(currentFeaturedIndex + 1, bestsellersData.length);
+        renderBestsellers(bestsellersData, containerSelector);
+    }, AUTO_ROTATE_MS);
+};
+const resetBestsellerAutoRotate = (containerSelector) => {
+    startBestsellerAutoRotate(containerSelector);
+};
+const renderHeroSlide = (slide) => {
+    const heroTitle = document.querySelector('.hero-title');
+    const heroDescription = document.querySelector('.hero-description');
+    const heroImage = document.querySelector('.hero-image');
+    const monthlyLabel = document.querySelector('.monthly-pick-label');
+    const monthlyTitle = document.querySelector('.monthly-pick-title');
+    const heroCta = document.querySelector('.hero-cta');
+    if (!heroTitle || !heroDescription || !heroImage || !monthlyLabel || !monthlyTitle || !heroCta)
+        return;
+    heroTitle.innerHTML = slide.titleHtml;
+    heroDescription.innerHTML = slide.descriptionHtml;
+    heroImage.src = slide.imageUrl;
+    heroImage.alt = slide.imageAlt;
+    monthlyLabel.textContent = slide.monthlyLabel;
+    monthlyTitle.innerHTML = slide.monthlyTitleHtml;
+    heroCta.innerHTML = `${slide.ctaText} <i class="fa-solid fa-arrow-right"></i>`;
+    heroCta.onclick = () => { location.href = slide.ctaHref; };
+};
+const initHeroCarousel = () => {
+    if (heroSlides.length <= 1)
+        return;
+    let activeIndex = 0;
+    let isHeroPaused = false;
+    renderHeroSlide(heroSlides[activeIndex]);
+    const heroBanner = document.getElementById('hero-banner');
+    const start = () => {
+        if (isHeroPaused)
+            return;
+        if (heroRotateTimer !== null)
+            window.clearInterval(heroRotateTimer);
+        heroRotateTimer = window.setInterval(() => {
+            activeIndex = normalizeIndex(activeIndex + 1, heroSlides.length);
+            renderHeroSlide(heroSlides[activeIndex]);
+        }, HERO_ROTATE_MS);
+    };
+    const stop = () => {
+        if (heroRotateTimer !== null) {
+            window.clearInterval(heroRotateTimer);
+            heroRotateTimer = null;
+        }
+    };
+    if (heroBanner && !heroBanner.querySelector('.hero-controls')) {
+        const controls = document.createElement('div');
+        controls.className = 'hero-controls';
+        controls.innerHTML = `
+      <button type="button" class="hero-control-btn prev" aria-label="이전 배너">◀</button>
+      <button type="button" class="hero-control-btn toggle" aria-label="자동 전환 중단">❚❚</button>
+      <button type="button" class="hero-control-btn next" aria-label="다음 배너">▶</button>
+    `;
+        heroBanner.appendChild(controls);
+        const prevBtn = controls.querySelector('.hero-control-btn.prev');
+        const nextBtn = controls.querySelector('.hero-control-btn.next');
+        const toggleBtn = controls.querySelector('.hero-control-btn.toggle');
+        prevBtn === null || prevBtn === void 0 ? void 0 : prevBtn.addEventListener('click', () => {
+            activeIndex = normalizeIndex(activeIndex - 1, heroSlides.length);
+            renderHeroSlide(heroSlides[activeIndex]);
+            start();
+        });
+        nextBtn === null || nextBtn === void 0 ? void 0 : nextBtn.addEventListener('click', () => {
+            activeIndex = normalizeIndex(activeIndex + 1, heroSlides.length);
+            renderHeroSlide(heroSlides[activeIndex]);
+            start();
+        });
+        toggleBtn === null || toggleBtn === void 0 ? void 0 : toggleBtn.addEventListener('click', () => {
+            isHeroPaused = !isHeroPaused;
+            if (isHeroPaused) {
+                stop();
+                toggleBtn.textContent = '▶';
+                toggleBtn.setAttribute('aria-label', '자동 전환 재생');
+            }
+            else {
+                toggleBtn.textContent = '❚❚';
+                toggleBtn.setAttribute('aria-label', '자동 전환 중단');
+                start();
+            }
+        });
+    }
+    heroBanner === null || heroBanner === void 0 ? void 0 : heroBanner.addEventListener('mouseenter', stop);
+    heroBanner === null || heroBanner === void 0 ? void 0 : heroBanner.addEventListener('mouseleave', () => {
+        if (!isHeroPaused)
+            start();
+    });
+    start();
+};
+const syncHiddenTracks = (baseIndex, totalBooks) => {
+    const normalized = normalizeIndex(baseIndex, totalBooks);
+    hiddenFeatureTrackIndex = normalized;
+    hiddenMiniTrackIndex = normalized;
+    currentFeaturedIndex = normalized;
+};
+const ensureBestsellerStage = (container) => {
+    const stage = container.querySelector('.bestseller-stage');
+    if (stage)
+        return;
+    container.innerHTML = `
+    <div class="bestseller-stage">
+      <button type="button" class="bestseller-side-nav prev" aria-label="이전 도서">❮</button>
+      <article class="bestseller-feature">
+        <div class="feature-cover-wrap" data-book-id="">
+          <img src="" alt="" class="feature-cover">
+        </div>
+        <div class="feature-info">
+          <p class="feature-rank"></p>
+          <h4 class="feature-title"></h4>
+          <p class="feature-author"></p>
+          <p class="feature-price"></p>
+        </div>
+      </article>
+      <div class="bestseller-mini-track"></div>
+      <button type="button" class="bestseller-side-nav next" aria-label="다음 도서">❯</button>
+    </div>
+  `;
+};
+const bindBestsellerStageEvents = (container, containerSelector) => {
+    const stage = container.querySelector('.bestseller-stage');
+    if (!stage || stage.dataset.bound === '1')
+        return;
+    stage.dataset.bound = '1';
+    stage.addEventListener('mouseenter', stopBestsellerAutoRotate);
+    stage.addEventListener('mouseleave', () => startBestsellerAutoRotate(containerSelector));
+    const featureCover = container.querySelector('.feature-cover-wrap');
+    const featureCard = container.querySelector('.bestseller-feature');
+    featureCover === null || featureCover === void 0 ? void 0 : featureCover.addEventListener('click', () => {
+        const id = parseInt(featureCover.dataset.bookId || '0', 10);
+        if (id > 0) {
+            window.location.href = `/book-detail.html?id=${id}`;
+        }
+    });
+    featureCard === null || featureCard === void 0 ? void 0 : featureCard.addEventListener('click', () => {
+        const id = parseInt(featureCard.dataset.bookId || '0', 10);
+        if (id > 0) {
+            window.location.href = `/book-detail.html?id=${id}`;
+        }
+    });
+    const prevBtn = container.querySelector('.bestseller-side-nav.prev');
+    const nextBtn = container.querySelector('.bestseller-side-nav.next');
+    prevBtn === null || prevBtn === void 0 ? void 0 : prevBtn.addEventListener('click', () => {
+        runBestsellerTransition(hiddenFeatureTrackIndex - 1, bestsellersData, containerSelector);
+        resetBestsellerAutoRotate(containerSelector);
+    });
+    nextBtn === null || nextBtn === void 0 ? void 0 : nextBtn.addEventListener('click', () => {
+        runBestsellerTransition(hiddenFeatureTrackIndex + 1, bestsellersData, containerSelector);
+        resetBestsellerAutoRotate(containerSelector);
+    });
+};
+const updateBestsellerView = (books, containerSelector) => {
+    const container = document.querySelector(containerSelector);
+    if (!container) {
+        console.log('Container not found:', containerSelector);
+        return;
+    }
+    if (books.length === 0) {
+        container.innerHTML = '<p style="color:#777;">베스트셀러가 없습니다.</p>';
+        return;
+    }
+    ensureBestsellerStage(container);
+    bindBestsellerStageEvents(container, containerSelector);
+    const totalBooks = books.length;
+    const featuredIndex = normalizeIndex(hiddenFeatureTrackIndex, totalBooks);
+    const featuredBook = books[featuredIndex];
+    const nextTrackBooks = getNextTrackBooks(books, hiddenMiniTrackIndex, MINI_TRACK_COUNT);
+    const featureCoverWrap = container.querySelector('.feature-cover-wrap');
+    const featureCard = container.querySelector('.bestseller-feature');
+    const featureCover = container.querySelector('.feature-cover');
+    const featureRank = container.querySelector('.feature-rank');
+    const featureTitle = container.querySelector('.feature-title');
+    const featureAuthor = container.querySelector('.feature-author');
+    const featurePrice = container.querySelector('.feature-price');
+    const miniTrack = container.querySelector('.bestseller-mini-track');
+    if (!featureCoverWrap || !featureCard || !featureCover || !featureRank || !featureTitle || !featureAuthor || !featurePrice || !miniTrack) {
+        return;
+    }
+    const applyFeatureBook = (book, rank) => {
+        featureCoverWrap.dataset.bookId = String(book.id);
+        featureCard.dataset.bookId = String(book.id);
+        featureCover.src = book.cover_image;
+        featureCover.alt = book.title;
+        featureRank.textContent = String(rank);
+        featureTitle.textContent = book.title;
+        featureAuthor.textContent = book.author;
+        featurePrice.textContent = `${book.price.toLocaleString()}원`;
+    };
+    applyFeatureBook(featuredBook, featuredIndex + 1);
+    miniTrack.innerHTML = nextTrackBooks.map((item) => {
+        return `
+      <button type="button" class="bestseller-mini-card" data-index="${item.index}" data-book-id="${item.book.id}" style="--stagger:${item.order}">
+        <span class="mini-rank">${item.rank}</span>
+        <img src="${item.book.cover_image}" alt="${item.book.title}" class="mini-cover">
+      </button>
+    `;
+    }).join('');
+    const miniCards = container.querySelectorAll('.bestseller-mini-card');
+    miniCards.forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+            const target = card;
+            const index = parseInt(target.dataset.index || '0', 10);
+            const previewIndex = Number.isNaN(index) ? featuredIndex : normalizeIndex(index, totalBooks);
+            const previewBook = books[previewIndex];
+            applyFeatureBook(previewBook, previewIndex + 1);
+        });
+        card.addEventListener('mouseleave', () => {
+            const restoreIndex = normalizeIndex(hiddenFeatureTrackIndex, totalBooks);
+            const restoreBook = books[restoreIndex];
+            applyFeatureBook(restoreBook, restoreIndex + 1);
+        });
+        card.addEventListener('click', () => {
+            const target = card;
+            const bookId = parseInt(target.dataset.bookId || '0', 10);
+            if (bookId > 0) {
+                window.location.href = `/book-detail.html?id=${bookId}`;
+            }
+        });
+    });
+    updateMiniRankAnchors(container);
+};
+const runBestsellerTransition = (nextIndex, books, containerSelector) => {
+    if (books.length === 0)
+        return;
+    syncHiddenTracks(nextIndex, books.length);
+    requestAnimationFrame(() => {
+        updateBestsellerView(books, containerSelector);
+    });
+};
 const fetchBooks = async (endpoint) => {
     try {
         const response = await fetch(HOME_API_BASE_URL + endpoint);
@@ -17,68 +354,16 @@ const fetchBooks = async (endpoint) => {
 };
 // V-BOOKS 스타일 베스트셀러 렌더링
 const renderBestsellers = (books, containerSelector) => {
-    const container = document.querySelector(containerSelector);
-    if (!container) {
-        console.log('Container not found:', containerSelector);
+    if (books.length === 0) {
+        const container = document.querySelector(containerSelector);
+        if (container) {
+            container.innerHTML = '<p style="color:#777;">베스트셀러가 없습니다.</p>';
+        }
         return;
     }
-    const html = books.map((book, index) => {
-        const actualRank = currentBestsellerPage * BOOKS_PER_PAGE + index + 1;
-        return `
-      <div class="book-card" onclick="location.href='/book-detail.html?id=${book.id}'">
-        <div class="book-cover-wrapper">
-          <div class="book-rank">${actualRank < 10 ? '0' + actualRank : actualRank}</div>
-          <img src="${book.cover_image}" alt="${book.title}" class="book-cover">
-          <button class="book-add-btn">
-            <i class="fa-solid fa-plus"></i>
-          </button>
-        </div>
-        <h4 class="book-title">${book.title}</h4>
-        <p class="book-author">${book.author}</p>
-      </div>
-    `;
-    }).join('');
-    container.innerHTML = html;
+    syncHiddenTracks(currentFeaturedIndex, books.length);
+    updateBestsellerView(books, containerSelector);
     console.log('Rendered', books.length, 'bestsellers');
-    // 네비게이션 버튼 상태 업데이트
-    updateNavigationButtons();
-};
-// 베스트셀러 페이지 업데이트
-const updateBestsellerPage = (direction) => {
-    const totalPages = Math.ceil(bestsellersData.length / BOOKS_PER_PAGE);
-    if (direction === 'prev' && currentBestsellerPage > 0) {
-        currentBestsellerPage--;
-    }
-    else if (direction === 'next' && currentBestsellerPage < totalPages - 1) {
-        currentBestsellerPage++;
-    }
-    const startIndex = currentBestsellerPage * BOOKS_PER_PAGE;
-    const endIndex = startIndex + BOOKS_PER_PAGE;
-    const booksToShow = bestsellersData.slice(startIndex, endIndex);
-    renderBestsellers(booksToShow, '#book-list');
-};
-// 네비게이션 버튼 상태 업데이트
-const updateNavigationButtons = () => {
-    const prevBtn = document.querySelector('.nav-btn:first-child');
-    const nextBtn = document.querySelector('.nav-btn:last-child');
-    const totalPages = Math.ceil(bestsellersData.length / BOOKS_PER_PAGE);
-    if (prevBtn && nextBtn) {
-        prevBtn.disabled = currentBestsellerPage === 0;
-        nextBtn.disabled = currentBestsellerPage >= totalPages - 1;
-        // 버튼 스타일 업데이트
-        prevBtn.style.opacity = currentBestsellerPage === 0 ? '0.3' : '1';
-        nextBtn.style.opacity = currentBestsellerPage >= totalPages - 1 ? '0.3' : '1';
-        prevBtn.style.cursor = currentBestsellerPage === 0 ? 'not-allowed' : 'pointer';
-        nextBtn.style.cursor = currentBestsellerPage >= totalPages - 1 ? 'not-allowed' : 'pointer';
-    }
-};
-// 네비게이션 버튼 이벤트 리스너 설정
-const setupNavigationButtons = () => {
-    const navButtons = document.querySelectorAll('.nav-btn');
-    if (navButtons.length >= 2) {
-        navButtons[0].addEventListener('click', () => updateBestsellerPage('prev'));
-        navButtons[1].addEventListener('click', () => updateBestsellerPage('next'));
-    }
 };
 // V-BOOKS 스타일 큐레이터 추천 렌더링
 const renderCuratorPicks = (books, containerSelector) => {
@@ -111,14 +396,12 @@ const loadAllBooks = async () => {
     console.log('Curator Picks:', curatorPicks.length);
     // 베스트셀러 데이터 저장
     bestsellersData = popular;
-    currentBestsellerPage = 0;
-    // 첫 페이지 렌더링 (1-4위)
-    const firstPageBooks = bestsellersData.slice(0, BOOKS_PER_PAGE);
-    renderBestsellers(firstPageBooks, '#book-list');
+    syncHiddenTracks(0, bestsellersData.length);
+    // 베스트셀러 렌더링
+    renderBestsellers(bestsellersData, '#book-list');
+    startBestsellerAutoRotate('#book-list');
     // 큐레이터 추천 섹션 업데이트
     renderCuratorPicks(curatorPicks, '#curator-list');
-    // 네비게이션 버튼 설정
-    setupNavigationButtons();
 };
 // 검색 기능
 const handleHomeSearch = () => {
@@ -127,8 +410,33 @@ const handleHomeSearch = () => {
         location.href = `/search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
     }
 };
+const updateHomeSidebarPosition = () => {
+    const sidebar = document.getElementById('sidebar');
+    const bestsellerHeader = document.querySelector('#main-section .section-container .section-header');
+    if (!sidebar || !bestsellerHeader)
+        return;
+    if (window.innerWidth <= 968) {
+        sidebar.style.top = '';
+        sidebar.style.maxHeight = '';
+        return;
+    }
+    const fixedTop = 90;
+    const headerBottom = bestsellerHeader.getBoundingClientRect().bottom;
+    const footer = document.getElementById('main-footer') || document.querySelector('footer');
+    let nextTop = Math.max(fixedTop, Math.round(headerBottom));
+    if (footer) {
+        const footerTopInViewport = footer.getBoundingClientRect().top;
+        const sidebarHeight = sidebar.offsetHeight;
+        const maxTopBeforeFooter = Math.round(footerTopInViewport - sidebarHeight - 12);
+        nextTop = Math.min(nextTop, maxTopBeforeFooter);
+    }
+    const clampedTop = Math.max(8, nextTop);
+    sidebar.style.maxHeight = `calc(100vh - ${clampedTop + 8}px)`;
+    sidebar.style.top = `${clampedTop}px`;
+};
 document.addEventListener('DOMContentLoaded', () => {
     console.log('DOM READY');
+    initHeroCarousel();
     loadAllBooks();
     // Enter 키로 검색
     const searchInput = document.getElementById('searchInput');
@@ -139,6 +447,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+    window.addEventListener('resize', () => {
+        const bookList = document.querySelector('#book-list');
+        if (bookList)
+            updateMiniRankAnchors(bookList);
+        updateHomeSidebarPosition();
+    });
+    window.addEventListener('scroll', updateHomeSidebarPosition, { passive: true });
+    updateHomeSidebarPosition();
 });
 console.log('HOME TS END');
 export {};
