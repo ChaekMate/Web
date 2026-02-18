@@ -82,11 +82,12 @@ button {
 .selection-slot.filled {
     border: 2px solid #111;
     background-color: none;
-    cursor: default;
+    cursor: pointer;
 }
 
 .selection-slot.filled:hover {
-    transform: none;
+    transform: translateY(-2px);
+    box-shadow: 6px 6px 0 #111;
 }
 
 .slot-content {

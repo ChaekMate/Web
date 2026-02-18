@@ -2,6 +2,67 @@
 console.log('🔐 ChaekMate Login 로드 완료!');
 const LOGIN_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const LOGIN_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+function setPostLoginRedirect(path) {
+    if (!path || !path.startsWith('/') || path.startsWith('//') || path.startsWith('/login.html')) {
+        return;
+    }
+    sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, path);
+}
+function consumePostLoginRedirect() {
+    const value = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+    if (!value)
+        return null;
+    sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    return value;
+}
+function resolvePostLoginRedirectPath() {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('redirect');
+    if (fromQuery && fromQuery.startsWith('/') && !fromQuery.startsWith('//') && !fromQuery.startsWith('/login.html')) {
+        setPostLoginRedirect(fromQuery);
+        return fromQuery;
+    }
+    const fromStorage = consumePostLoginRedirect();
+    if (fromStorage && fromStorage.startsWith('/') && !fromStorage.startsWith('//') && !fromStorage.startsWith('/login.html')) {
+        return fromStorage;
+    }
+    const referrer = document.referrer;
+    if (referrer) {
+        try {
+            const refUrl = new URL(referrer);
+            if (refUrl.origin === window.location.origin &&
+                !refUrl.pathname.endsWith('/login.html')) {
+                return `${refUrl.pathname}${refUrl.search}`;
+            }
+        }
+        catch (error) {
+            console.warn('리다이렉트 referrer 파싱 실패:', error);
+        }
+    }
+    return '/home.html';
+}
+function cachePostLoginRedirectOnEntry() {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('redirect');
+    if (fromQuery) {
+        setPostLoginRedirect(fromQuery);
+        return;
+    }
+    const referrer = document.referrer;
+    if (!referrer)
+        return;
+    try {
+        const refUrl = new URL(referrer);
+        if (refUrl.origin === window.location.origin &&
+            !refUrl.pathname.endsWith('/login.html')) {
+            setPostLoginRedirect(`${refUrl.pathname}${refUrl.search}`);
+        }
+    }
+    catch (error) {
+        console.warn('리다이렉트 referrer 파싱 실패:', error);
+    }
+}
 function persistAuthTokens(accessToken, refreshToken) {
     if (accessToken) {
         localStorage.setItem('access_token', accessToken);
@@ -93,8 +154,8 @@ const initLoginForm = () => {
             const headerUserInfo = await fetchHeaderUserInfo(resolvedAccessToken, email);
             localStorage.setItem('userInfo', JSON.stringify(headerUserInfo));
             alert('로그인 성공!');
-            // 홈으로 이동
-            window.location.href = '/home.html';
+            // 로그인 직전 페이지로 복귀 (없으면 홈)
+            window.location.href = resolvePostLoginRedirectPath();
         }
         catch (error) {
             console.error('❌ 로그인 실패:', error);
@@ -182,6 +243,7 @@ const initSocialLogin = () => {
 // 메인 초기화
 const initLogin = () => {
     console.log('🎬 Login 초기화 시작...');
+    cachePostLoginRedirectOnEntry();
     initLoginForm();
     initSocialLogin();
     console.log('✨ Login 초기화 완료!');

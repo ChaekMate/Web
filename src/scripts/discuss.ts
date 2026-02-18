@@ -1,6 +1,7 @@
 export {};
 
 console.log('💬 ChaekMate Discuss 로드 완료!');
+const DISCUSS_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
 interface Book {
     id: number;
@@ -20,10 +21,11 @@ interface Message {
 }
 
 const messages: Message[] = [];
+let currentBook: Book | null = null;
 
 // ==================== 검색 기능 ====================
 function initSearch(): void {
-    const searchBtn = document.querySelector('.search-btn');
+    const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput') as HTMLInputElement;
 
     const handleSearch = (): void => {
@@ -41,30 +43,108 @@ function initSearch(): void {
     console.log('✅ 검색 기능 초기화 완료');
 }
 
-// ==================== URL에서 도서 ID 가져오기 ====================
+// ==================== URL에서 도서 정보/ID 가져오기 ====================
 function getBookIdFromUrl(): number | null {
     const urlParams = new URLSearchParams(window.location.search);
-    const bookId = urlParams.get('book_id');
-    return bookId ? parseInt(bookId) : null;
+    const bookId = urlParams.get('book_id') || urlParams.get('id');
+    if (!bookId) return null;
+    const parsed = parseInt(bookId, 10);
+    return Number.isNaN(parsed) ? null : parsed;
 }
 
-// ==================== 도서 정보 로드 (더미 데이터) ====================
-function loadBookInfo(bookId: number | null): void {
-    // TODO: API 연동 시 실제 데이터 로드
-    // 현재는 더미 데이터 사용
-    const dummyBook: Book = {
-        id: bookId || 1,
-        title: '트렌드 코리아 2026',
-        author: '김난도^전인영^최지혜^권정윤^한다혜^이수진^이준영^이향은^이혜원^김서영',
-        publisher: '미래의창',
-        cover_image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E",
-        description: '2026년 대한민국을 이끌어갈 10가지 소비트렌드를 전망하는 책입니다. HORSE POWER AI 대전환의 시대, 무엇을 준비해야 하는가? 세상을 작동하게 만드는 진짜 힘은 무엇인가?',
-        price: 18000,
-        rating: 4.5
-    };
+function getBookFromUrl(): Book | null {
+    const urlParams = new URLSearchParams(window.location.search);
+    const raw = urlParams.get('book');
+    if (!raw) return null;
 
-    renderBookInfo(dummyBook);
-    console.log('✅ 도서 정보 로드 완료');
+    try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.id !== 'number') return null;
+
+        return {
+            id: parsed.id,
+            title: parsed.title || `도서 #${parsed.id}`,
+            author: parsed.author || '저자 미상',
+            publisher: parsed.publisher || '출판사 정보 없음',
+            cover_image: parsed.cover_image || '',
+            description: parsed.description || '도서 설명이 없습니다.',
+            price: typeof parsed.price === 'number' ? parsed.price : 0,
+            rating: typeof parsed.rating === 'number' ? parsed.rating : 0
+        };
+    } catch (error) {
+        console.error('book 파라미터 파싱 실패:', error);
+        return null;
+    }
+}
+
+function toDisplayAuthor(author: string): string {
+    if (!author) return '저자 미상';
+    const authors = author.split('^').filter(Boolean);
+    if (authors.length >= 2) return `${authors[0]} 외`;
+    return authors[0] || author;
+}
+
+async function fetchBookById(bookId: number): Promise<Book | null> {
+    try {
+        const response = await fetch(`${DISCUSS_API_BASE_URL}/books/${bookId}`);
+        if (!response.ok) {
+            throw new Error(`도서 조회 실패 (${response.status})`);
+        }
+
+        const result = await response.json();
+        const book = result?.data;
+        if (!book) return null;
+
+        return {
+            id: book.id,
+            title: book.title || `도서 #${book.id}`,
+            author: book.author || '저자 미상',
+            publisher: book.publisher || '출판사 정보 없음',
+            cover_image: book.cover_image || '',
+            description: book.description || '도서 설명이 없습니다.',
+            price: typeof book.price === 'number' ? book.price : 0,
+            rating: typeof book.rating === 'number' ? book.rating : 0
+        };
+    } catch (error) {
+        console.error('도서 정보 로드 실패:', error);
+        return null;
+    }
+}
+
+async function loadBookInfo(): Promise<void> {
+    const bookFromUrl = getBookFromUrl();
+    if (bookFromUrl) {
+        currentBook = bookFromUrl;
+        renderBookInfo(bookFromUrl);
+        if (
+            !bookFromUrl.publisher ||
+            !bookFromUrl.description ||
+            bookFromUrl.price <= 0 ||
+            bookFromUrl.rating <= 0
+        ) {
+            const fetched = await fetchBookById(bookFromUrl.id);
+            if (fetched) {
+                currentBook = fetched;
+                renderBookInfo(fetched);
+            }
+        }
+        return;
+    }
+
+    const bookId = getBookIdFromUrl();
+    if (!bookId) {
+        // 헤더 등에서 직접 진입한 경우, 기본 플레이스홀더 상태로 사용
+        return;
+    }
+
+    const fetched = await fetchBookById(bookId);
+    if (!fetched) {
+        console.warn('도서 정보를 불러오지 못했습니다. 기본 화면으로 유지합니다.');
+        return;
+    }
+
+    currentBook = fetched;
+    renderBookInfo(fetched);
 }
 
 // ==================== 도서 정보 렌더링 ====================
@@ -77,13 +157,20 @@ function renderBookInfo(book: Book): void {
     const bookRating = document.getElementById('bookRating');
     const bookDescription = document.getElementById('bookDescription');
 
-    if (bookCover) bookCover.src = book.cover_image;
+    if (bookCover) {
+        bookCover.src = book.cover_image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";
+    }
     if (bookTitle) bookTitle.textContent = book.title;
-    if (bookAuthor) bookAuthor.textContent = book.author.split('^')[0] + ' 외';
+    if (bookAuthor) bookAuthor.textContent = toDisplayAuthor(book.author);
     if (bookPublisher) bookPublisher.textContent = book.publisher;
     if (bookPrice) bookPrice.textContent = book.price.toLocaleString() + '원';
-    if (bookRating) bookRating.textContent = book.rating.toString();
+    if (bookRating) bookRating.textContent = book.rating.toFixed(1);
     if (bookDescription) bookDescription.textContent = book.description;
+
+    const chatSubtitle = document.querySelector('.chat-subtitle');
+    if (chatSubtitle) {
+        chatSubtitle.textContent = `"${book.title}"에 대해 궁금한 점을 물어보세요`;
+    }
 }
 
 // ==================== 메시지 추가 ====================
@@ -257,7 +344,7 @@ function initBookActions(): void {
     const secondaryBtn = document.querySelector('.action-btn.secondary');
 
     primaryBtn?.addEventListener('click', () => {
-        const bookId = getBookIdFromUrl();
+        const bookId = currentBook?.id || getBookIdFromUrl();
         if (bookId) {
             window.location.href = `/book-detail.html?id=${bookId}`;
         }
@@ -271,17 +358,12 @@ function initBookActions(): void {
 }
 
 // ==================== 메인 초기화 ====================
-function initDiscuss(): void {
+async function initDiscuss(): Promise<void> {
     console.log('🎬 ChaekMate Discuss 초기화 시작...');
 
     initSearch();
-    
-    const bookId = getBookIdFromUrl();
-    if (!bookId) {
-        console.warn('⚠️ book_id 파라미터가 없습니다. 더미 데이터를 사용합니다.');
-    }
-    
-    loadBookInfo(bookId);
+
+    await loadBookInfo();
     initChatInput();
     initSuggestedQuestions();
     initBookActions();

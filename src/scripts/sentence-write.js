@@ -60,6 +60,36 @@ function getEditSentenceIdFromQuery() {
         return null;
     return id;
 }
+function getPreselectBookIdFromQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('bookId') || params.get('book_id') || params.get('id');
+    if (!raw)
+        return null;
+    const id = Number(raw);
+    if (!Number.isFinite(id) || id <= 0)
+        return null;
+    return id;
+}
+async function fetchBookSummaryById(bookId) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+        const result = await response.json();
+        if (!response.ok || !(result === null || result === void 0 ? void 0 : result.data))
+            return null;
+        const book = result.data;
+        return {
+            id: book.id,
+            title: book.title || `도서 #${book.id}`,
+            author: book.author || '저자 미상',
+            publisher: book.publisher || '출판사 정보 없음',
+            cover_image: book.cover_image || '/src/images/default-profile.svg',
+        };
+    }
+    catch (error) {
+        console.error('도서 사전 선택 로드 실패:', error);
+        return null;
+    }
+}
 function initDate() {
     const dateDisplay = document.getElementById('currentDate');
     if (!dateDisplay)
@@ -613,6 +643,14 @@ async function initSentenceWrite() {
     initCancelButton();
     if (isEditMode && editSentenceId) {
         await loadEditTarget(editSentenceId);
+        return;
+    }
+    const preselectBookId = getPreselectBookIdFromQuery();
+    if (preselectBookId) {
+        const preselectedBook = await fetchBookSummaryById(preselectBookId);
+        if (preselectedBook) {
+            applySelectedBook(preselectedBook);
+        }
     }
 }
 if (document.readyState === 'loading') {

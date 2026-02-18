@@ -16,6 +16,20 @@ const DEFAULT_IMAGE = 'https://via.placeholder.com/150x220/e0e0e0/999999?text=No
 // 전역 상태
 let wishlistItems = [];
 let selectedBook = null;
+const wishlistBookIds = new Set();
+function rebuildWishlistBookIds() {
+    wishlistBookIds.clear();
+    wishlistItems.forEach((item) => wishlistBookIds.add(item.book_id));
+}
+function syncRecommendedWishlistButtons() {
+    const buttons = document.querySelectorAll('.btn-add-wishlist');
+    buttons.forEach((button) => {
+        const bookId = parseInt(button.dataset.bookId || '0', 10);
+        const isAdded = bookId > 0 && wishlistBookIds.has(bookId);
+        button.textContent = isAdded ? '✓ 추가됨' : '위시리스트 담기';
+        button.classList.toggle('added', isAdded);
+    });
+}
 // DOM 요소
 const emptyWishlist = document.getElementById('emptyWishlist');
 const wishlistContent = document.getElementById('wishlistContent');
@@ -64,6 +78,8 @@ async function loadWishlist() {
         }
         const data = await response.json();
         wishlistItems = data.items || [];
+        rebuildWishlistBookIds();
+        syncRecommendedWishlistButtons();
         if (wishlistItems.length === 0) {
             showEmptyState();
         }
@@ -123,6 +139,21 @@ function renderWishlist() {
 }
 // 아이템 이벤트 리스너 연결
 function attachItemEventListeners() {
+    // 카드 전체 클릭 시 상세 페이지 이동 (체크박스/버튼 영역 제외)
+    const wishlistCards = document.querySelectorAll('.wishlist-item');
+    wishlistCards.forEach(card => {
+        card.addEventListener('click', (e) => {
+            const target = e.target;
+            if (target.closest('.item-checkbox') || target.closest('.item-actions')) {
+                return;
+            }
+            const imageEl = card.querySelector('.item-image');
+            const bookId = parseInt((imageEl === null || imageEl === void 0 ? void 0 : imageEl.dataset.bookId) || '0', 10);
+            if (bookId) {
+                window.location.href = `/book-detail.html?id=${bookId}`;
+            }
+        });
+    });
     // 구매 버튼
     const purchaseButtons = document.querySelectorAll('.btn-purchase');
     purchaseButtons.forEach(button => {
@@ -146,9 +177,10 @@ function attachItemEventListeners() {
     const clickableElements = document.querySelectorAll('.item-image, .item-info');
     clickableElements.forEach(element => {
         element.addEventListener('click', (e) => {
+            e.stopPropagation();
             const bookId = parseInt(e.currentTarget.dataset.bookId || '0');
             if (bookId) {
-                window.location.href = `/book/${bookId}`;
+                window.location.href = `/book-detail.html?id=${bookId}`;
             }
         });
     });
@@ -175,6 +207,8 @@ async function deleteSelectedItems() {
         }
         // 로컬 상태 업데이트
         wishlistItems = wishlistItems.filter(item => selectedIds.indexOf(item.id) === -1);
+        rebuildWishlistBookIds();
+        syncRecommendedWishlistButtons();
         if (wishlistItems.length === 0) {
             showEmptyState();
         }
@@ -201,6 +235,8 @@ async function deleteItem(id) {
             throw new Error('삭제 실패');
         }
         wishlistItems = wishlistItems.filter(item => item.id !== id);
+        rebuildWishlistBookIds();
+        syncRecommendedWishlistButtons();
         if (wishlistItems.length === 0) {
             showEmptyState();
         }
@@ -277,7 +313,7 @@ async function loadRecommendedBooks() {
     if (!recommendedGrid)
         return;
     try {
-        const response = await fetch(`${WISHLIST_API_BASE_URL}/books/random?limit=8`);
+        const response = await fetch(`${WISHLIST_API_BASE_URL}/books/random?limit=5`);
         if (!response.ok) {
             throw new Error('추천 도서를 불러올 수 없습니다');
         }
@@ -293,7 +329,8 @@ async function loadRecommendedBooks() {
 function renderRecommendedBooks(books) {
     if (!recommendedGrid)
         return;
-    recommendedGrid.innerHTML = books.map(book => `
+    const limitedBooks = books.slice(0, 5);
+    recommendedGrid.innerHTML = limitedBooks.map(book => `
         <div class="recommended-item" data-book-id="${book.id}">
             <div class="book-cover">
                 <img src="${book.cover_image || DEFAULT_IMAGE}" 
@@ -303,8 +340,8 @@ function renderRecommendedBooks(books) {
                 <h3>${book.title}</h3>
                 <p>${book.author}</p>
                 <p class="price">${formatPrice(book.price)}</p>
-                <button class="btn-add-wishlist" data-book-id="${book.id}">
-                    위시리스트 담기
+                <button class="btn-add-wishlist ${wishlistBookIds.has(book.id) ? 'added' : ''}" data-book-id="${book.id}">
+                    ${wishlistBookIds.has(book.id) ? '✓ 추가됨' : '위시리스트 담기'}
                 </button>
             </div>
         </div>
@@ -317,13 +354,13 @@ function renderRecommendedBooks(books) {
         bookCover === null || bookCover === void 0 ? void 0 : bookCover.addEventListener('click', () => {
             const bookId = item.dataset.bookId;
             if (bookId) {
-                window.location.href = `/book/${bookId}`;
+                window.location.href = `/book-detail.html?id=${bookId}`;
             }
         });
         bookInfo === null || bookInfo === void 0 ? void 0 : bookInfo.addEventListener('click', () => {
             const bookId = item.dataset.bookId;
             if (bookId) {
-                window.location.href = `/book/${bookId}`;
+                window.location.href = `/book-detail.html?id=${bookId}`;
             }
         });
     });
@@ -332,40 +369,72 @@ function renderRecommendedBooks(books) {
         button.addEventListener('click', async (e) => {
             e.stopPropagation();
             const bookId = parseInt(e.currentTarget.dataset.bookId || '0');
-            await addToWishlist(bookId, e.currentTarget);
+            await toggleWishlistFromRecommended(bookId, e.currentTarget);
         });
     });
 }
-// 위시리스트에 추가
-async function addToWishlist(bookId, button) {
+// 추천 도서 버튼: 위시리스트 추가/삭제 토글
+async function toggleWishlistFromRecommended(bookId, button) {
     try {
-        const response = await fetch(`${WISHLIST_API_BASE_URL}/wishlist`, {
+        if (wishlistBookIds.has(bookId)) {
+            let existingItem = wishlistItems.find((item) => item.book_id === bookId);
+            if (!existingItem) {
+                await loadWishlist();
+                existingItem = wishlistItems.find((item) => item.book_id === bookId);
+            }
+            if (!existingItem) {
+                wishlistBookIds.delete(bookId);
+                syncRecommendedWishlistButtons();
+                alert('위시리스트에서 삭제되었습니다.');
+                return;
+            }
+            const deleteResponse = await fetch(`${WISHLIST_API_BASE_URL}/wishlist/${existingItem.id}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            if (!deleteResponse.ok) {
+                if (deleteResponse.status === 401) {
+                    alert('로그인이 필요합니다');
+                    window.location.href = '/login';
+                    return;
+                }
+                throw new Error('위시리스트 삭제 실패');
+            }
+            wishlistItems = wishlistItems.filter((item) => item.id !== existingItem.id);
+            rebuildWishlistBookIds();
+            syncRecommendedWishlistButtons();
+            if (wishlistItems.length === 0) {
+                showEmptyState();
+            }
+            else {
+                renderWishlist();
+            }
+            alert('위시리스트에서 삭제되었습니다.');
+            return;
+        }
+        const addResponse = await fetch(`${WISHLIST_API_BASE_URL}/wishlist`, {
             method: 'POST',
             headers: getAuthHeaders(),
             body: JSON.stringify({ book_id: bookId })
         });
-        if (!response.ok) {
-            if (response.status === 401) {
+        if (!addResponse.ok) {
+            if (addResponse.status === 401) {
                 alert('로그인이 필요합니다');
                 window.location.href = '/login';
                 return;
             }
             throw new Error('위시리스트 추가 실패');
         }
+        wishlistBookIds.add(bookId);
         button.textContent = '✓ 추가됨';
-        button.style.backgroundColor = '#000';
-        button.style.color = '#fff';
-        setTimeout(() => {
-            button.textContent = '위시리스트 담기';
-            button.style.backgroundColor = '';
-            button.style.color = '';
-        }, 2000);
+        button.classList.add('added');
+        alert('위시리스트에 추가되었습니다.');
         // 위시리스트 새로고침
-        loadWishlist();
+        await loadWishlist();
     }
     catch (error) {
-        console.error('위시리스트 추가 실패:', error);
-        alert('위시리스트에 추가할 수 없습니다');
+        console.error('위시리스트 토글 실패:', error);
+        alert('위시리스트 처리 중 오류가 발생했습니다');
     }
 }
 // 유틸리티 함수: 가격 포맷
