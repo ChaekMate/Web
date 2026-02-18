@@ -133,7 +133,7 @@ function initCuratorBooks() {
 // ==================== 연령별 추천 로드 ====================
 async function loadAgeBooks(age) {
     try {
-        const response = await fetch(`${API_BASE_URL}/books/by-age?age=${age}&limit=5`); // 4 → 5로 변경
+        const response = await fetch(`${API_BASE_URL}/books/by-age?age=${age}&limit=5`);
         if (!response.ok) {
             throw new Error('Failed to fetch age books');
         }
@@ -201,7 +201,7 @@ function initAgeTabs() {
 // ==================== 실시간 인기 도서 로드 ====================
 async function loadTrendingBooks() {
     try {
-        const response = await fetch(`${API_BASE_URL}/books/popular?limit=10`); // 5 → 10으로 변경
+        const response = await fetch(`${API_BASE_URL}/books/popular?limit=10`);
         if (!response.ok) {
             throw new Error('Failed to fetch trending books');
         }
