@@ -10,6 +10,7 @@ interface UserInfo {
   username: string;
   profileImage: string;
   isPremium?: boolean;
+  isAdmin?: boolean;
 }
 
 function getCurrentPathWithQuery(): string {
@@ -85,6 +86,7 @@ function getStoredUserInfo(): UserInfo | null {
       username: parsed.username || '사용자',
       profileImage: parsed.profileImage || HEADER_DEFAULT_PROFILE_IMAGE,
       isPremium: Boolean(parsed.isPremium),
+      isAdmin: Boolean(parsed.isAdmin),
     };
   } catch {
     return null;
@@ -110,10 +112,25 @@ async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
     const result = await response.json();
     if (!result?.success || !result?.data?.profile) return null;
 
+    let isAdmin = false;
+    try {
+      const meResponse = await fetch(`${HEADER_API_BASE_URL}/auth/me`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (meResponse.ok) {
+        const meData = await meResponse.json();
+        isAdmin = Boolean(meData?.is_admin);
+      }
+    } catch {
+      isAdmin = false;
+    }
+
     const serverUserInfo: UserInfo = {
       username: result.data.profile.name || '사용자',
       profileImage: result.data.profile.profile_image || HEADER_DEFAULT_PROFILE_IMAGE,
       isPremium: false,
+      isAdmin,
     };
 
     localStorage.setItem('userInfo', JSON.stringify(serverUserInfo));
@@ -150,7 +167,7 @@ function renderLoggedInHeader(headerRight: Element, userInfo: UserInfo): void {
   `;
 
   headerRight.insertAdjacentHTML('beforeend', actionAreaHTML);
-  attachLoggedInEvents();
+  attachLoggedInEvents(userInfo);
 }
 
 function renderLoggedOutHeader(headerRight: Element): void {
@@ -201,7 +218,7 @@ const updateHeader = async (): Promise<void> => {
   renderLoggedOutHeader(headerRight);
 };
 
-const attachLoggedInEvents = (): void => {
+const attachLoggedInEvents = (userInfo: UserInfo): void => {
   const notificationsBtn = document.getElementById('btn-notifications');
   const wishlistBtn = document.getElementById('btn-wishlist');
   const profileToggle = document.getElementById('profile-dropdown-toggle');
@@ -223,14 +240,14 @@ const attachLoggedInEvents = (): void => {
   if (profileToggle && profileArea) {
     profileToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      toggleProfileDropdown(profileArea);
+      toggleProfileDropdown(profileArea, Boolean(userInfo.isAdmin));
     });
   }
 
   if (profileImageWrapper && profileArea) {
     profileImageWrapper.addEventListener('click', (e) => {
       e.stopPropagation();
-      toggleProfileDropdown(profileArea);
+      toggleProfileDropdown(profileArea, Boolean(userInfo.isAdmin));
     });
   }
 };
@@ -253,7 +270,7 @@ const attachLoggedOutEvents = (): void => {
   }
 };
 
-const toggleProfileDropdown = (profileArea: HTMLElement): void => {
+const toggleProfileDropdown = (profileArea: HTMLElement, isAdmin: boolean): void => {
   const existing = profileArea.querySelector('.profile-dropdown-menu');
   if (existing) {
     existing.classList.toggle('show');
@@ -269,6 +286,10 @@ const toggleProfileDropdown = (profileArea: HTMLElement): void => {
     <a href="/wishlist.html" class="dropdown-link">
       <i class="fa-regular fa-heart"></i> 위시리스트
     </a>
+    ${isAdmin ? `
+    <a href="/manager.html" class="dropdown-link">
+      <i class="fa-solid fa-user-shield"></i> 관리자 페이지
+    </a>` : ''}
     <div class="dropdown-divider"></div>
     <button class="dropdown-link" id="btn-logout">
       <i class="fa-solid fa-right-from-bracket"></i> 로그아웃
