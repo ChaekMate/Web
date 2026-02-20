@@ -3,6 +3,15 @@ export {};
 console.log('📝 ChaekMate Signup 로드 완료!');
 
 const SIGNUP_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const PHONE_REGEX = /^01[0-9]-?\d{3,4}-?\d{4}$/;
+const formatPhoneNumber = (value: string): string => {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+
+  if (digits.length < 4) return digits;
+  if (digits.length < 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  if (digits.length < 11) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+};
 
 const register = async (data: any): Promise<any> => {
   try {
@@ -35,6 +44,16 @@ const initSignupForm = (): void => {
     const password = String(formData.get('password') || '');
     const passwordConfirm = String(formData.get('password-confirm') || '');
     const phone = String(formData.get('phone') || '').trim();
+
+    if (!phone) {
+      alert('휴대폰 번호를 입력해주세요.');
+      return;
+    }
+
+    if (!PHONE_REGEX.test(phone.replace(/\s/g, ''))) {
+      alert('휴대폰 번호 형식을 확인해주세요.');
+      return;
+    }
 
     if (password !== passwordConfirm) {
       alert('비밀번호가 일치하지 않습니다.');
@@ -196,6 +215,64 @@ const initSignupEmailValidation = (): void => {
   console.log('✅ 이메일 검증 초기화 완료');
 };
 
+const initSignupNameValidation = (): void => {
+  const nameInput = document.getElementById('name') as HTMLInputElement;
+  if (!nameInput) return;
+
+  const updateNameValidation = (): void => {
+    const name = nameInput.value.trim();
+    const formGroup = nameInput.closest('.form-group');
+
+    if (name.length === 0) {
+      formGroup?.classList.remove('error', 'success');
+      return;
+    }
+
+    if (name.length >= 2) {
+      formGroup?.classList.add('success');
+      formGroup?.classList.remove('error');
+    } else {
+      formGroup?.classList.add('error');
+      formGroup?.classList.remove('success');
+    }
+  };
+
+  nameInput.addEventListener('input', updateNameValidation);
+  nameInput.addEventListener('blur', updateNameValidation);
+
+  console.log('✅ 이름 검증 초기화 완료');
+};
+
+const initSignupPhoneValidation = (): void => {
+  const phoneInput = document.getElementById('phone') as HTMLInputElement;
+  if (!phoneInput) return;
+
+  const updatePhoneValidation = (): void => {
+    phoneInput.value = formatPhoneNumber(phoneInput.value);
+    const phone = phoneInput.value.trim();
+    const normalized = phone.replace(/\s/g, '');
+    const formGroup = phoneInput.closest('.form-group');
+
+    if (normalized.length === 0) {
+      formGroup?.classList.remove('error', 'success');
+      return;
+    }
+
+    if (PHONE_REGEX.test(normalized)) {
+      formGroup?.classList.add('success');
+      formGroup?.classList.remove('error');
+    } else {
+      formGroup?.classList.add('error');
+      formGroup?.classList.remove('success');
+    }
+  };
+
+  phoneInput.addEventListener('input', updatePhoneValidation);
+  phoneInput.addEventListener('blur', updatePhoneValidation);
+
+  console.log('✅ 휴대폰 번호 검증 초기화 완료');
+};
+
 const initSignupTermsLinks = (): void => {
   const termsLinks = document.querySelectorAll('.terms-link');
   termsLinks.forEach(link => {
@@ -214,6 +291,8 @@ const initSignup = (): void => {
   initSignupSocial();
   initSignupPasswordValidation();
   initSignupEmailValidation();
+  initSignupNameValidation();
+  initSignupPhoneValidation();
   initSignupTermsLinks();
   console.log('✨ ChaekMate Signup 초기화 완료!');
 };
