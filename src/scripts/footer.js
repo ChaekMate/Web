@@ -25,7 +25,7 @@ const createFooterHTML = () => {
             <h4>정보</h4>
             <a href="/terms.html">이용약관</a>
             <a href="/privacy.html">개인정보처리방침</a>
-            <a href="/partnership.html">제휴 문의</a>
+            <a href="/contact.html">제휴 문의</a>
           </div>
         </div>
         <div class="footer-bottom">
