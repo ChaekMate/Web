@@ -50,10 +50,11 @@ function initScrollSpy() {
     if (sections.length === 0 || navItems.length === 0)
         return;
     const updateActiveNavByScroll = () => {
+        var _a;
         const header = document.getElementById('main-header');
         const headerOffset = ((header === null || header === void 0 ? void 0 : header.offsetHeight) || 80) + 24;
         const anchorY = window.scrollY + headerOffset;
-        let currentId = (sections[0] === null || sections[0] === void 0 ? void 0 : sections[0].id) || '';
+        let currentId = ((_a = sections[0]) === null || _a === void 0 ? void 0 : _a.id) || '';
         sections.forEach(section => {
             if (section.offsetTop <= anchorY) {
                 currentId = section.id;
@@ -142,7 +143,7 @@ function initSidebarFollowFocus() {
         const passed = Math.max(0, window.scrollY - startScroll);
         const followSpeed = 0.55;
         const translateY = Math.min(maxTranslate, passed * followSpeed);
-        sidebar.style.transform = `translateY(${translateY}px)`;
+        sidebar.style.transform = `translateY(${Math.round(translateY)}px)`;
     };
     window.addEventListener('scroll', updateSidebarTop, { passive: true });
     window.addEventListener('resize', updateSidebarTop);

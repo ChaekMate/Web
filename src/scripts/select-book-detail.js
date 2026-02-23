@@ -1,4 +1,5 @@
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const DEFAULT_IMAGE = 'https://via.placeholder.com/420x600/e0e0e0/999999?text=No+Image';
 function formatDate(input) {
     if (!input)
@@ -13,6 +14,49 @@ function resolveCategoryLabel(theme) {
     if (theme === 'healing')
         return '인문/사회/역사';
     return theme;
+}
+function toSafeRating(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric))
+        return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+function parseLocalStoredReview(value) {
+    var _a, _b;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
+    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    if (!Number.isFinite(bookId) || bookId <= 0)
+        return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+        return null;
+    return { bookId, rating };
+}
+function getLocalBookRatingStats(bookId) {
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw)
+        return null;
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return null;
+        const reviews = parsed
+            .map(parseLocalStoredReview)
+            .filter((item) => item !== null && item.bookId === bookId);
+        if (reviews.length === 0)
+            return null;
+        const total = reviews.reduce((acc, item) => acc + item.rating, 0);
+        return {
+            average: total / reviews.length,
+            count: reviews.length
+        };
+    }
+    catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return null;
+    }
 }
 function getBookIdFromQuery() {
     const params = new URLSearchParams(window.location.search);
@@ -34,6 +78,8 @@ function renderBookDetail(book) {
     const dateEl = document.getElementById('bookPublishedDate');
     const pageCountEl = document.getElementById('bookPageCount');
     const imageEl = document.getElementById('bookImage');
+    const localStats = getLocalBookRatingStats(book.id);
+    const displayRating = localStats ? toSafeRating(localStats.average) : 0;
     if (titleEl)
         titleEl.textContent = book.title || '제목 없음';
     if (breadcrumbTitleEl)
@@ -49,7 +95,7 @@ function renderBookDetail(book) {
     if (priceEl)
         priceEl.textContent = `${(book.price || 0).toLocaleString()}원`;
     if (ratingEl)
-        ratingEl.textContent = `★ ${(book.rating || 0).toFixed(1)}`;
+        ratingEl.textContent = `★ ${displayRating.toFixed(1)}`;
     if (isbnEl)
         isbnEl.textContent = book.isbn || '-';
     if (dateEl)

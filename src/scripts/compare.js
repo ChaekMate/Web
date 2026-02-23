@@ -1,6 +1,7 @@
 console.log('📊 ChaekMate Compare 로드 완료!');
 const COMPARE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const FALLBACK_COVER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";
 let selectedBookIds = [];
 const selectedBooksById = {};
@@ -20,6 +21,63 @@ function normalizeAuthor(author) {
         return `${authors[0]} 외`;
     return authors[0] || author;
 }
+function toSafeRating(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric))
+        return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+function parseLocalStoredReview(value) {
+    var _a, _b;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
+    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    if (!Number.isFinite(bookId) || bookId <= 0)
+        return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+        return null;
+    return { bookId, rating };
+}
+function buildLocalRatingMap() {
+    const map = new Map();
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw)
+        return new Map();
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return new Map();
+        parsed
+            .map(parseLocalStoredReview)
+            .filter((item) => item !== null)
+            .forEach((review) => {
+            const current = map.get(review.bookId) || { sum: 0, count: 0 };
+            current.sum += review.rating;
+            current.count += 1;
+            map.set(review.bookId, current);
+        });
+    }
+    catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return new Map();
+    }
+    const averaged = new Map();
+    map.forEach((value, key) => {
+        averaged.set(key, {
+            average: value.count > 0 ? value.sum / value.count : 0,
+            count: value.count
+        });
+    });
+    return averaged;
+}
+function resolveDisplayRating(bookId, localRatingMap) {
+    const local = localRatingMap.get(bookId);
+    if (!local || local.count <= 0)
+        return 0;
+    return toSafeRating(local.average);
+}
 function buildUniqueSelectedBookIds(ids) {
     return Array.from(new Set(ids)).filter((id) => Number.isInteger(id) && id > 0).slice(0, 3);
 }
@@ -27,7 +85,6 @@ function upsertSelectedBook(book) {
     selectedBooksById[book.id] = book;
 }
 async function fetchBookById(bookId) {
-    var _a;
     try {
         const response = await fetch(`${COMPARE_API_BASE_URL}/books/${bookId}`);
         if (!response.ok)
@@ -46,7 +103,7 @@ async function fetchBookById(bookId) {
             description: book.description || '',
             price: typeof book.price === 'number' ? book.price : 0,
             rating: typeof book.rating === 'number' ? book.rating : 0,
-            theme: ((_a = book.theme) === null || _a === void 0 ? void 0 : _a.toString()) || ''
+            theme: book.theme || ''
         };
     }
     catch (error) {
@@ -257,14 +314,19 @@ function showError(message) {
 }
 // 비교 결과 렌더링
 function renderComparison(books, summary) {
-    renderSummary(summary);
-    renderTable(books, summary);
+    const localRatingMap = buildLocalRatingMap();
+    renderSummary(books, summary, localRatingMap);
+    renderTable(books, summary, localRatingMap);
 }
 // 비교 요약 렌더링
-function renderSummary(summary) {
+function renderSummary(books, summary, localRatingMap) {
     const summaryContainer = document.getElementById('compareSummary');
     if (!summaryContainer)
         return;
+    const ratings = books.map((book) => resolveDisplayRating(book.id, localRatingMap));
+    const averageRating = ratings.length > 0
+        ? ratings.reduce((acc, rating) => acc + rating, 0) / ratings.length
+        : 0;
     const html = `
         <h3>비교 요약</h3>
         <div class="summary-item">
@@ -281,25 +343,34 @@ function renderSummary(summary) {
         </div>
         <div class="summary-item">
             <span class="summary-label">평균 평점:</span>
-            <span class="summary-value">${summary.average_rating ? summary.average_rating.toFixed(1) : '정보 없음'}</span>
+            <span class="summary-value">${toSafeRating(averageRating).toFixed(1)}</span>
         </div>
     `;
     summaryContainer.innerHTML = html;
 }
 // 별점 생성
 function getStarRating(rating) {
-    const fullStars = Math.floor(rating);
+    const safeRating = toSafeRating(rating);
+    const fullStars = Math.floor(safeRating);
     const emptyStars = 5 - fullStars;
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
 }
 // 비교 테이블 렌더링 (카드형)
-function renderTable(books, summary) {
+function renderTable(books, summary, localRatingMap) {
     const tableContainer = document.getElementById('compareTable');
     if (!tableContainer)
         return;
+    const ratingByBookId = new Map();
+    books.forEach((book) => {
+        ratingByBookId.set(book.id, resolveDisplayRating(book.id, localRatingMap));
+    });
+    const highestDisplayRating = books.length > 0
+        ? Math.max(...books.map((book) => ratingByBookId.get(book.id) || 0))
+        : 0;
     const cardsHtml = books.map(book => {
         const isLowestPrice = book.price === summary.lowest_price;
-        const isHighestRating = book.rating === summary.highest_rating;
+        const safeBookRating = ratingByBookId.get(book.id) || 0;
+        const isHighestRating = highestDisplayRating > 0 && safeBookRating === highestDisplayRating;
         let cardClass = 'book-compare-card';
         if (isLowestPrice)
             cardClass += ' best-price';
@@ -343,8 +414,8 @@ function renderTable(books, summary) {
                         <span class="info-label">평점</span>
                         <span class="info-value">
                             <div class="rating-display">
-                                <span class="stars">${getStarRating(book.rating)}</span>
-                                <span class="rating-number">${book.rating.toFixed(1)}</span>
+                                <span class="stars">${getStarRating(safeBookRating)}</span>
+                                <span class="rating-number">${safeBookRating.toFixed(1)}</span>
                             </div>
                         </span>
                     </div>
@@ -406,9 +477,8 @@ async function initCompare() {
     initSelectionSlots();
     initCompareButton();
     const preselectedBook = getBookFromUrl();
-    if (preselectedBook) {
+    if (preselectedBook)
         upsertSelectedBook(preselectedBook);
-    }
     const idsFromUrl = getBookIdsFromUrl();
     if (idsFromUrl.length > 0) {
         selectedBookIds = buildUniqueSelectedBookIds(idsFromUrl);

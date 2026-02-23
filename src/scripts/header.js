@@ -105,7 +105,7 @@ async function hydrateUserInfoFromServer() {
                 isAdmin = Boolean(meData === null || meData === void 0 ? void 0 : meData.is_admin);
             }
         }
-        catch (_c) {
+        catch (_b) {
             isAdmin = false;
         }
         const serverUserInfo = {
@@ -118,7 +118,7 @@ async function hydrateUserInfoFromServer() {
         localStorage.setItem('isLoggedIn', 'true');
         return serverUserInfo;
     }
-    catch (_b) {
+    catch (_c) {
         return null;
     }
 }

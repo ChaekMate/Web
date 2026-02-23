@@ -99,18 +99,13 @@ function requireLoginFlow() {
     }
 }
 function getFormValues() {
-    const name = document.getElementById('inquiryName');
-    const company = document.getElementById('inquiryCompany');
-    const email = document.getElementById('inquiryEmail');
-    const category = document.getElementById('inquiryCategory');
-    const message = document.getElementById('inquiryMessage');
-    return {
-        name: (name === null || name === void 0 ? void 0 : name.value.trim()) || '',
-        company: (company === null || company === void 0 ? void 0 : company.value.trim()) || '',
-        email: (email === null || email === void 0 ? void 0 : email.value.trim()) || '',
-        category: (category === null || category === void 0 ? void 0 : category.value) || 'suggestion',
-        message: (message === null || message === void 0 ? void 0 : message.value.trim()) || '',
-    };
+    var _a, _b, _c, _d, _e;
+    const name = ((_a = document.getElementById('inquiryName')) === null || _a === void 0 ? void 0 : _a.value.trim()) || '';
+    const company = ((_b = document.getElementById('inquiryCompany')) === null || _b === void 0 ? void 0 : _b.value.trim()) || '';
+    const email = ((_c = document.getElementById('inquiryEmail')) === null || _c === void 0 ? void 0 : _c.value.trim()) || '';
+    const category = ((_d = document.getElementById('inquiryCategory')) === null || _d === void 0 ? void 0 : _d.value) || 'suggestion';
+    const message = ((_e = document.getElementById('inquiryMessage')) === null || _e === void 0 ? void 0 : _e.value.trim()) || '';
+    return { name, company, email, category, message };
 }
 function validateFormData(formData) {
     if (!formData.name || !formData.company || !formData.email || !formData.message) {
@@ -190,17 +185,12 @@ async function submitInquiry(form) {
             createToast(parseErrorDetail(payload) || '문의 접수에 실패했습니다.', true);
             return;
         }
-        const receiptMessage = `접수번호 #${payload.id} | 접수시각 ${formatDateTime(payload.created_at)}`;
+        const inquiry = payload;
+        const receiptMessage = `접수번호 #${inquiry.id} | 접수시각 ${formatDateTime(inquiry.created_at)}`;
         if (receiptInfo)
             receiptInfo.textContent = receiptMessage;
-        localStorage.setItem('last_inquiry_receipt', JSON.stringify(payload));
-        pushManagerEvent({
-            id: payload.id,
-            created_at: payload.created_at,
-            category: payload.category,
-            title: payload.title,
-            status: payload.status,
-        });
+        localStorage.setItem('last_inquiry_receipt', JSON.stringify(inquiry));
+        pushManagerEvent(inquiry);
         form.reset();
         refreshFieldValidationIndicators();
         alert('문의 내용이 제출되었습니다.\n답변은 알림 내역 또는 1:1문의 페이지에서 확인하실 수 있습니다.');
@@ -220,9 +210,8 @@ function initContactInquiryForm() {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const submitBtn = document.getElementById('contactSubmitBtn');
-        if (submitBtn && submitBtn.disabled) {
+        if (submitBtn === null || submitBtn === void 0 ? void 0 : submitBtn.disabled)
             return;
-        }
         await submitInquiry(form);
     });
     initFieldValidationIndicators();
