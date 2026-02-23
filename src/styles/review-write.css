@@ -4,11 +4,21 @@
     box-sizing: border-box;
 }
 
+:root {
+    --black: #000;
+    --white: #fff;
+    --gray-100: #f3f4f6;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --accent-yellow: #facc15;
+}
+
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    line-height: 1.6;
-    color: #000;
-    background-color: #fff;
+    font-family: 'Pretendard', sans-serif;
+    color: var(--black);
+    background: var(--white);
+    line-height: 1.55;
 }
 
 a {
@@ -16,52 +26,51 @@ a {
     color: inherit;
 }
 
-button {
-    cursor: pointer;
-    border: none;
-    background: none;
+button,
+input,
+textarea,
+select {
     font-family: inherit;
 }
 
-/* 컨테이너 */
 .container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
-    padding: 0 30px;
+    padding: 0 40px;
 }
 
-/* ==================== 메인 ==================== */
 .main {
-    padding: 40px 0 80px;
+    padding: 56px 0 176px;
 }
 
-/* ==================== 페이지 헤더 ==================== */
-.page-header {
-    text-align: center;
-    margin-bottom: 40px;
+.review-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 72px;
+    align-items: start;
 }
 
-.page-title {
-    font-size: 36px;
-    font-weight: 900;
-    margin-bottom: 12px;
+.book-panel-sticky {
+    position: sticky;
+    top: 108px;
 }
 
-/* ==================== 도서 정보 카드 ==================== */
 .book-info-card {
-    display: flex;
-    gap: 24px;
-    padding: 24px;
-    background-color: #f9f9f9;
-    border: 3px solid #000;
-    margin-bottom: 40px;
+    background: transparent;
+}
+
+.book-cover-frame {
+    border: 4px solid var(--black);
+    padding: 8px;
+    margin-bottom: 28px;
+    box-shadow: 8px 8px 0 0 rgba(0, 0, 0, 1);
 }
 
 .book-cover-small {
-    width: 100px;
-    height: 140px;
-    border: 2px solid #000;
-    flex-shrink: 0;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
 }
 
 .book-cover-small img {
@@ -71,389 +80,520 @@ button {
 }
 
 .book-details {
-    flex: 1;
+    margin-top: 0;
 }
 
-.book-details .book-title {
-    font-size: 22px;
-    font-weight: 700;
+.book-title {
+    font-size: 30px;
+    font-weight: 900;
+    line-height: 1.16;
     margin-bottom: 8px;
+    letter-spacing: -0.02em;
 }
 
-.book-details .book-author {
-    font-size: 16px;
-    color: #666;
-    margin-bottom: 4px;
+.book-author,
+.book-publisher {
+    color: var(--gray-500);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
 }
 
-.book-details .book-publisher {
+.book-publisher {
+    margin-top: 2px;
+    margin-bottom: 16px;
+}
+
+.book-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.book-rating-stars {
+    font-size: 18px;
+    color: var(--accent-yellow);
+    letter-spacing: 1px;
+}
+
+.book-rating-score {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.book-rating-count {
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.book-quote {
+    margin-top: 20px;
+    padding: 18px;
+    background: var(--black);
+    color: var(--white);
+}
+
+.book-quote p {
     font-size: 14px;
-    color: #999;
+    line-height: 1.6;
+    opacity: 0.88;
 }
 
-/* ==================== 리뷰 폼 ==================== */
+.page-header {
+    margin-bottom: 44px;
+}
+
+.page-title {
+    font-size: clamp(40px, 6vw, 68px);
+    line-height: 1;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.04em;
+    margin-bottom: 10px;
+}
+
+.page-description {
+    font-size: 18px;
+    color: var(--gray-500);
+}
+
+.review-panel {
+    max-width: 860px;
+}
+
 .review-form {
-    max-width: 800px;
-    margin: 0 auto;
+    width: 100%;
 }
 
 .form-section {
-    margin-bottom: 32px;
+    margin-bottom: 34px;
 }
 
 .form-label {
     display: block;
-    font-size: 16px;
-    font-weight: 700;
     margin-bottom: 12px;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
 }
 
 .required {
-    color: #ff0000;
-    font-weight: 900;
+    color: #dc2626;
 }
 
 .optional {
-    color: #999;
-    font-weight: 400;
+    color: var(--gray-500);
+    font-size: 11px;
 }
 
-/* ==================== 별점 입력 ==================== */
 .rating-input {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 .star-btn {
-    font-size: 32px;
-    background: none;
-    border: none;
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--black);
+    background: var(--white);
+    font-size: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     cursor: pointer;
-    color: #ddd;
-    transition: color 0.2s;
-    padding: 0;
+    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .star-btn:hover {
-    color: #ffd700;
+    transform: translateY(-4px);
+    background: var(--black);
+    color: var(--white);
+    box-shadow: 0 10px 16px rgba(0, 0, 0, 0.22);
 }
 
 .star-btn.active {
-    color: #000;
+    background: var(--black);
+    color: var(--accent-yellow);
 }
 
 .rating-text {
-    margin-left: 16px;
-    font-size: 16px;
-    font-weight: 600;
-    color: #666;
+    margin-left: 6px;
+    font-size: 14px;
+    color: var(--gray-500);
+    font-weight: 700;
 }
 
-/* ==================== 폼 입력 ==================== */
-.form-input,
-.form-textarea {
+.form-input {
     width: 100%;
-    padding: 14px 16px;
-    border: 2px solid #000;
-    font-size: 16px;
-    font-family: inherit;
-    transition: border-color 0.2s;
+    border: none;
+    border-bottom: 4px solid var(--black);
+    padding: 8px 4px 14px;
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: transparent;
+}
+
+.form-input::placeholder {
+    color: #d1d5db;
 }
 
 .form-input:focus,
 .form-textarea:focus {
     outline: none;
-    border-color: #000;
 }
 
 .form-textarea {
+    width: 100%;
+    border: 2px solid var(--black);
+    background: var(--white);
+    padding: 18px;
+    font-size: 16px;
+    line-height: 1.7;
     resize: vertical;
-    line-height: 1.6;
+    min-height: 220px;
 }
 
 .form-textarea.short {
-    min-height: 80px;
+    min-height: 140px;
+}
+
+.pros-section .form-label {
+    color: #2563eb;
+}
+
+.cons-section .form-label {
+    color: #dc2626;
+}
+
+.form-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.form-split .form-section {
+    margin-bottom: 0;
 }
 
 .char-count {
+    margin-top: 10px;
     text-align: right;
-    font-size: 13px;
-    color: #666;
-    margin-top: 8px;
+    font-size: 12px;
+    color: var(--gray-500);
+    font-weight: 700;
 }
 
 .char-count .min-text {
     margin-left: 8px;
-    color: #999;
+    color: #9ca3af;
 }
 
 .char-count .error {
-    color: #ff0000;
+    color: #dc2626;
 }
 
-/* ==================== 체크박스 그룹 ==================== */
 .checkbox-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 10px;
 }
 
-.checkbox-label {
+.checkbox-group .checkbox-label {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+}
+
+.checkbox-group .checkbox-label input[type='checkbox'] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.checkbox-group .checkbox-label span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 20px;
+    border: 2px solid var(--black);
+    font-size: 14px;
+    font-weight: 800;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.checkbox-group .checkbox-label input[type='checkbox']:checked + span {
+    background: var(--black);
+    color: var(--white);
+}
+
+.settings-section {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    cursor: pointer;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 28px 0;
+    border-top: 2px solid var(--black);
+    margin-bottom: 80px;
 }
 
-.checkbox-label input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
+.spoiler-wrap {
+    display: flex;
+    align-items: center;
 }
 
 .spoiler-check {
-    padding: 16px;
-    background-color: #fff3cd;
-    border: 2px solid #ffc107;
-}
-
-.spoiler-check span {
-    font-weight: 600;
-}
-
-/* ==================== 라디오 그룹 ==================== */
-.radio-group {
-    display: flex;
-    gap: 24px;
-}
-
-.radio-label {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 15px;
+    gap: 10px;
     cursor: pointer;
 }
 
-.radio-label input[type="radio"] {
-    width: 18px;
-    height: 18px;
+.spoiler-check input[type='checkbox'] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.spoiler-check-box {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--white);
+    transition: background-color 0.16s ease;
+}
+
+.spoiler-check-box i {
+    font-size: 12px;
+    opacity: 0;
+}
+
+.spoiler-check input[type='checkbox']:checked + .spoiler-check-box i {
+    opacity: 1;
+}
+
+.spoiler-check:hover .spoiler-check-box {
+    background: #f3f4f6;
+}
+
+.spoiler-check-text {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.visibility-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.visibility-label {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+}
+
+.visibility-select {
+    min-width: 128px;
+    border: none;
+    border-bottom: 2px solid var(--black);
+    background: transparent;
+    padding: 0 0 4px;
+    font-size: 14px;
+    font-weight: 800;
     cursor: pointer;
 }
 
-/* ==================== 가이드라인 ==================== */
+.visibility-select:focus {
+    outline: none;
+}
+
 .guidelines {
-    padding: 24px;
-    background-color: #f9f9f9;
-    border: 2px solid #ddd;
-    margin-bottom: 32px;
+    margin-top: 36px;
+    margin-bottom: 28px;
+    border: 2px dashed #9ca3af;
+    padding: 20px;
+    background: #fafafa;
 }
 
 .guidelines h3 {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 16px;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 
 .guidelines ul {
-    margin-left: 20px;
+    margin-left: 18px;
 }
 
 .guidelines li {
-    font-size: 14px;
-    line-height: 1.8;
-    color: #666;
+    font-size: 13px;
+    color: var(--gray-700);
+    line-height: 1.65;
 }
 
-/* ==================== 버튼 그룹 ==================== */
+#footer-actions {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    transform: translateX(-50%);
+    width: min(1440px, 100%);
+    padding: 0 40px;
+    z-index: 140;
+    pointer-events: none;
+}
+
 .button-group {
     display: flex;
-    justify-content: center;
-    gap: 12px;
+    justify-content: flex-end;
+    gap: 16px;
+    pointer-events: auto;
 }
 
 .btn-primary,
-.btn-secondary,
-.btn-preview {
-    padding: 16px 48px;
-    font-size: 16px;
-    font-weight: 700;
-    border: 3px solid #000;
+.btn-secondary {
+    min-height: 64px;
+    padding: 0 40px;
+    border: 2px solid var(--black);
+    background: var(--white);
+    color: var(--black);
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .btn-primary {
-    background-color: #000;
-    color: #fff;
+    background: var(--black);
+    color: var(--white);
+    padding: 0 64px;
 }
 
 .btn-primary:hover {
-    background-color: #fff;
-    color: #000;
-}
-
-.btn-secondary {
-    background-color: #fff;
-    color: #000;
+    transform: translateY(-4px);
+    box-shadow: 0 14px 22px rgba(0, 0, 0, 0.32);
 }
 
 .btn-secondary:hover {
-    background-color: #f0f0f0;
+    background: #f3f4f6;
+    transform: translateY(-3px);
 }
 
-.btn-preview {
-    background-color: #fff;
-    color: #000;
-}
+@media (max-width: 1180px) {
+    .container {
+        padding: 0 24px;
+    }
 
-.btn-preview:hover {
-    background-color: #f0f0f0;
-}
+    .review-layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 34px;
+    }
 
-/* ==================== 모달 ==================== */
-.modal {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.7);
-    z-index: 1000;
-    overflow-y: auto;
-}
-
-.modal.active {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 20px;
-}
-
-.modal-content {
-    background-color: #fff;
-    border: 3px solid #000;
-    width: 100%;
-    max-width: 700px;
-    max-height: 90vh;
-    overflow-y: auto;
-}
-
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 24px;
-    border-bottom: 2px solid #000;
-}
-
-.modal-header h2 {
-    font-size: 24px;
-    font-weight: 900;
-}
-
-.modal-close {
-    font-size: 32px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    line-height: 1;
-}
-
-.modal-body {
-    padding: 32px;
-}
-
-.modal-footer {
-    padding: 24px;
-    border-top: 2px solid #f0f0f0;
-    text-align: center;
-}
-
-/* ==================== 미리보기 스타일 ==================== */
-.preview-rating {
-    font-size: 24px;
-    margin-bottom: 16px;
-}
-
-.preview-title {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 16px;
-}
-
-.preview-content {
-    font-size: 15px;
-    line-height: 1.8;
-    margin-bottom: 24px;
-    white-space: pre-wrap;
-}
-
-.preview-section {
-    margin-bottom: 24px;
-}
-
-.preview-section h4 {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 12px;
-}
-
-.preview-section p {
-    font-size: 14px;
-    line-height: 1.6;
-    color: #666;
-}
-
-.preview-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.preview-tag {
-    padding: 6px 12px;
-    background-color: #f0f0f0;
-    border: 1px solid #ddd;
-    font-size: 13px;
-}
-
-.preview-spoiler {
-    padding: 12px;
-    background-color: #fff3cd;
-    border: 2px solid #ffc107;
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 16px;
-}
-
-/* ==================== 반응형 디자인 ==================== */
-@media (max-width: 768px) {
     .page-title {
-        font-size: 28px;
+        font-size: clamp(34px, 5vw, 52px);
+    }
+}
+
+@media (max-width: 900px) {
+    .main {
+        padding: 32px 0 120px;
+    }
+
+    .review-layout {
+        grid-template-columns: 1fr;
+        gap: 26px;
+    }
+
+    .book-panel-sticky {
+        position: static;
     }
 
     .book-info-card {
-        flex-direction: column;
+        max-width: 420px;
     }
 
-    .rating-input {
-        flex-wrap: wrap;
+    .book-details {
+        margin-top: 0;
+    }
+
+    .book-title {
+        font-size: 24px;
+    }
+
+    .book-quote {
+        margin-top: 14px;
+    }
+
+    .form-split {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .settings-section {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-bottom: 48px;
+    }
+
+    .visibility-wrap {
+        justify-content: flex-start;
+    }
+
+    #footer-actions {
+        padding: 0 24px;
+        bottom: 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .container {
+        padding: 0 16px;
+    }
+
+    .page-description {
+        font-size: 15px;
+    }
+
+    .form-input {
+        font-size: 24px;
+    }
+
+    .form-textarea {
+        min-height: 180px;
+        padding: 14px;
     }
 
     .star-btn {
-        font-size: 28px;
+        width: 48px;
+        height: 48px;
+        font-size: 24px;
     }
 
-    .checkbox-group,
-    .radio-group {
-        flex-direction: column;
-        gap: 12px;
+    #footer-actions {
+        position: static;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        width: auto;
+        padding: 0;
+        pointer-events: auto;
     }
 
     .button-group {
@@ -461,22 +601,10 @@ button {
     }
 
     .btn-primary,
-    .btn-secondary,
-    .btn-preview {
+    .btn-secondary {
         width: 100%;
-    }
-}
-
-@media (max-width: 480px) {
-    .main {
-        padding: 20px 0 40px;
-    }
-
-    .page-title {
-        font-size: 24px;
-    }
-
-    .star-btn {
-        font-size: 24px;
+        min-height: 52px;
+        font-size: 12px;
+        letter-spacing: 0.12em;
     }
 }
