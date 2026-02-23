@@ -1,5 +1,6 @@
 console.log('📚 ChaekMate Bestseller 로드 완료!');
 const BESTSELLER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 // 현재 필터 상태
 let currentFilters = {
     period: 'all',
@@ -43,27 +44,31 @@ function renderBooks(books) {
     const booksGrid = document.getElementById('booksGrid');
     if (!booksGrid)
         return;
-    const html = books.map((book) => `
-        <div class="book-card" data-book-id="${book.id}">
-            <div class="book-badge rank-badge">${book.ranking}</div>
-            <div class="book-cover">
-                <img src="${book.cover_image}" alt="${book.title}">
-            </div>
-            <div class="book-info">
-                <p class="book-category">${getThemeLabel(book.theme)}</p>
-                <h3 class="book-title">${book.title}</h3>
-                <p class="book-author">${book.author}</p>
-                <p class="book-publisher">${book.publisher}</p>
-                <div class="book-rating">
-                    <span class="stars">${getStarRating(book.rating)}</span>
-                    <span class="rating-score">${book.rating.toFixed(1)}</span>
+    const localRatingMap = buildLocalRatingMap();
+    const html = books.map((book) => {
+        const displayRating = resolveDisplayRating(book.id, localRatingMap);
+        return `
+            <div class="book-card" data-book-id="${book.id}">
+                <div class="book-badge rank-badge">${book.ranking}</div>
+                <div class="book-cover">
+                    <img src="${book.cover_image}" alt="${book.title}">
                 </div>
-                <p class="book-price">
-                    <span class="price">${book.price.toLocaleString()}원</span>
-                </p>
+                <div class="book-info">
+                    <p class="book-category">${getThemeLabel(book.theme)}</p>
+                    <h3 class="book-title">${book.title}</h3>
+                    <p class="book-author">${book.author}</p>
+                    <p class="book-publisher">${book.publisher}</p>
+                    <div class="book-rating">
+                        <span class="stars">${getStarRating(displayRating)}</span>
+                        <span class="rating-score">${displayRating.toFixed(1)}</span>
+                    </div>
+                    <p class="book-price">
+                        <span class="price">${book.price.toLocaleString()}원</span>
+                    </p>
+                </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
     booksGrid.innerHTML = html;
     // 책 클릭 이벤트 다시 등록
     initBookClick();
@@ -79,9 +84,67 @@ function getThemeLabel(theme) {
     };
     return themeLabels[theme] || theme;
 }
+function toSafeRating(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric))
+        return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+function parseLocalStoredReview(value) {
+    var _a, _b;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
+    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    if (!Number.isFinite(bookId) || bookId <= 0)
+        return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+        return null;
+    return { bookId, rating };
+}
+function buildLocalRatingMap() {
+    const map = new Map();
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw)
+        return new Map();
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return new Map();
+        parsed
+            .map(parseLocalStoredReview)
+            .filter((item) => item !== null)
+            .forEach((review) => {
+            const current = map.get(review.bookId) || { sum: 0, count: 0 };
+            current.sum += review.rating;
+            current.count += 1;
+            map.set(review.bookId, current);
+        });
+    }
+    catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return new Map();
+    }
+    const averaged = new Map();
+    map.forEach((value, key) => {
+        averaged.set(key, {
+            average: value.count > 0 ? value.sum / value.count : 0,
+            count: value.count
+        });
+    });
+    return averaged;
+}
+function resolveDisplayRating(bookId, localRatingMap) {
+    const local = localRatingMap.get(bookId);
+    if (!local || local.count <= 0)
+        return 0;
+    return toSafeRating(local.average);
+}
 // 별점 생성
 function getStarRating(rating) {
-    const fullStars = Math.floor(rating);
+    const safeRating = toSafeRating(rating);
+    const fullStars = Math.floor(safeRating);
     const emptyStars = 5 - fullStars;
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
 }

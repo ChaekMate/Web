@@ -1,4 +1,5 @@
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const ITEMS_PER_PAGE = 9;
 const PAGE_GROUP_SIZE = 5;
 const categoryInfoMap = {
@@ -96,8 +97,65 @@ function updateCategoryHeader(category) {
 function getThemeLabel(theme) {
     return themeLabelMap[theme] || theme || '도서';
 }
+function toSafeRating(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric))
+        return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+function parseLocalStoredReview(value) {
+    var _a, _b;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
+    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    if (!Number.isFinite(bookId) || bookId <= 0)
+        return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+        return null;
+    return { bookId, rating };
+}
+function buildLocalRatingMap() {
+    const map = new Map();
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw)
+        return new Map();
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return new Map();
+        parsed
+            .map(parseLocalStoredReview)
+            .filter((item) => item !== null)
+            .forEach((review) => {
+            const current = map.get(review.bookId) || { sum: 0, count: 0 };
+            current.sum += review.rating;
+            current.count += 1;
+            map.set(review.bookId, current);
+        });
+    }
+    catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return new Map();
+    }
+    const averaged = new Map();
+    map.forEach((value, key) => {
+        averaged.set(key, {
+            average: value.count > 0 ? value.sum / value.count : 0,
+            count: value.count
+        });
+    });
+    return averaged;
+}
+function resolveDisplayRating(bookId, localRatingMap) {
+    const local = localRatingMap.get(bookId);
+    if (!local || local.count <= 0)
+        return 0;
+    return toSafeRating(local.average);
+}
 function getStarRating(rating) {
-    const safeRating = Number.isFinite(rating) ? rating : 0;
+    const safeRating = toSafeRating(rating);
     const fullStars = Math.floor(safeRating);
     const emptyStars = Math.max(0, 5 - fullStars);
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
@@ -107,24 +165,28 @@ function renderBooks(books) {
     if (!booksGrid) {
         return;
     }
-    booksGrid.innerHTML = books.map((book) => `
-        <div class="book-card" data-book-id="${book.id}">
-            <div class="book-cover">
-                <img src="${book.cover_image}" alt="${book.title}"
-                    onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'200\\' height=\\'280\\'%3E%3Crect fill=\\'%23ddd\\' width=\\'200\\' height=\\'280\\'/%3E%3Ctext x=\\'50%25\\' y=\\'50%25\\' text-anchor=\\'middle\\' dy=\\'.3em\\' fill=\\'%23999\\' font-size=\\'16\\'%3E이미지 없음%3C/text%3E%3C/svg%3E'">
-            </div>
-            <div class="book-info">
-                <h3 class="book-title">${book.title}</h3>
-                <p class="book-author">${book.author || '-'}</p>
-                <p class="book-publisher">${book.publisher || '-'}</p>
-                <div class="book-rating">
-                    <span class="stars">${getStarRating(book.rating)}</span>
-                    <span class="rating-score">${(book.rating || 0).toFixed(1)}</span>
+    const localRatingMap = buildLocalRatingMap();
+    booksGrid.innerHTML = books.map((book) => {
+        const displayRating = resolveDisplayRating(book.id, localRatingMap);
+        return `
+            <div class="book-card" data-book-id="${book.id}">
+                <div class="book-cover">
+                    <img src="${book.cover_image}" alt="${book.title}"
+                        onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'200\\' height=\\'280\\'%3E%3Crect fill=\\'%23ddd\\' width=\\'200\\' height=\\'280\\'/%3E%3Ctext x=\\'50%25\\' y=\\'50%25\\' text-anchor=\\'middle\\' dy=\\'.3em\\' fill=\\'%23999\\' font-size=\\'16\\'%3E이미지 없음%3C/text%3E%3C/svg%3E'">
                 </div>
-                <p class="book-price"><span class="price">${(book.price || 0).toLocaleString()}원</span></p>
+                <div class="book-info">
+                    <h3 class="book-title">${book.title}</h3>
+                    <p class="book-author">${book.author || '-'}</p>
+                    <p class="book-publisher">${book.publisher || '-'}</p>
+                    <div class="book-rating">
+                        <span class="stars">${getStarRating(displayRating)}</span>
+                        <span class="rating-score">${displayRating.toFixed(1)}</span>
+                    </div>
+                    <p class="book-price"><span class="price">${(book.price || 0).toLocaleString()}원</span></p>
+                </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
     bindBookClick();
 }
 function showEmptyState() {

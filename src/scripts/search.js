@@ -1,12 +1,71 @@
 console.log('🔍 ChaekMate Search 로드 완료!');
 const SEARCH_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const PAGE_SIZE = 10;
 const PAGE_GROUP_SIZE = 5;
 const MAX_CATEGORY_SELECTION = 4;
 function createStars(rating) {
-    const filled = Math.floor(rating);
+    const safeRating = toSafeRating(rating);
+    const filled = Math.floor(safeRating);
     const empty = 5 - filled;
     return new Array(filled + 1).join('★') + new Array(empty + 1).join('☆');
+}
+function toSafeRating(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric))
+        return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+function parseLocalStoredReview(value) {
+    var _a, _b;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
+    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    if (!Number.isFinite(bookId) || bookId <= 0)
+        return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+        return null;
+    return { bookId, rating };
+}
+function buildLocalRatingMap() {
+    const map = new Map();
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw)
+        return new Map();
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return new Map();
+        parsed
+            .map(parseLocalStoredReview)
+            .filter((item) => item !== null)
+            .forEach((review) => {
+            const current = map.get(review.bookId) || { sum: 0, count: 0 };
+            current.sum += review.rating;
+            current.count += 1;
+            map.set(review.bookId, current);
+        });
+    }
+    catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return new Map();
+    }
+    const averaged = new Map();
+    map.forEach((value, key) => {
+        averaged.set(key, {
+            average: value.count > 0 ? value.sum / value.count : 0,
+            count: value.count
+        });
+    });
+    return averaged;
+}
+function resolveDisplayRating(bookId, localRatingMap) {
+    const local = localRatingMap.get(bookId);
+    if (!local || local.count <= 0)
+        return 0;
+    return toSafeRating(local.average);
 }
 let currentKeyword = '';
 let selectedCategoryIds = [];
@@ -291,22 +350,26 @@ function renderSearchResults(books, total) {
     }
     if (!resultsSection)
         return;
-    const html = books.map((book) => `
-        <div class="book-card book-item" data-book-id="${book.id}">
-            <div class="book-cover-wrapper">
-                <img class="book-cover" src="${book.cover_image}" alt="${book.title}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
+    const localRatingMap = buildLocalRatingMap();
+    const html = books.map((book) => {
+        const displayRating = resolveDisplayRating(book.id, localRatingMap);
+        return `
+            <div class="book-card book-item" data-book-id="${book.id}">
+                <div class="book-cover-wrapper">
+                    <img class="book-cover" src="${book.cover_image}" alt="${book.title}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
+                </div>
+                <h3 class="book-title">${book.title}</h3>
+                <p class="book-meta">${book.author} · ${book.publisher}</p>
+                <div class="book-rating">
+                    <span class="stars">${createStars(displayRating)}</span>
+                    <span class="rating-score">${displayRating.toFixed(1)}</span>
+                </div>
+                <div class="book-price">
+                    <span class="price-current">${book.price.toLocaleString()}원</span>
+                </div>
             </div>
-            <h3 class="book-title">${book.title}</h3>
-            <p class="book-meta">${book.author} · ${book.publisher}</p>
-            <div class="book-rating">
-                <span class="stars">${createStars(book.rating)}</span>
-                <span class="rating-score">${book.rating.toFixed(1)}</span>
-            </div>
-            <div class="book-price">
-                <span class="price-current">${book.price.toLocaleString()}원</span>
-            </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
     resultsSection.innerHTML = html;
     initResultItemClick();
     highlightKeyword();

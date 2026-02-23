@@ -157,9 +157,12 @@ function applyClientFilter(inquiries) {
     if (!managerState.search)
         return inquiries;
     const keyword = managerState.search.toLowerCase();
-    return inquiries.filter((item) => { var _a, _b, _c; return (((_a = item.title) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
-        ((_b = item.content) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
-        ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword))); });
+    return inquiries.filter((item) => {
+        var _a, _b, _c;
+        return ((_a = item.title) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
+            ((_b = item.content) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
+            ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword));
+    });
 }
 async function loadInquiries() {
     setStatusMessage('문의 목록을 불러오는 중입니다...');
@@ -338,7 +341,7 @@ function initControlEvents() {
     });
     searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
         if (event.key === 'Enter') {
-            searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.click();
+            searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.dispatchEvent(new Event('click'));
         }
     });
     refreshBtn === null || refreshBtn === void 0 ? void 0 : refreshBtn.addEventListener('click', () => {

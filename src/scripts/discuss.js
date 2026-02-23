@@ -1,5 +1,6 @@
 console.log('💬 ChaekMate Discuss 로드 완료!');
 const DISCUSS_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const messages = [];
 let currentBook = null;
 // ==================== 검색 기능 ====================
@@ -45,7 +46,8 @@ function getBookFromUrl() {
             cover_image: parsed.cover_image || '',
             description: parsed.description || '도서 설명이 없습니다.',
             price: typeof parsed.price === 'number' ? parsed.price : 0,
-            rating: typeof parsed.rating === 'number' ? parsed.rating : 0
+            rating: typeof parsed.rating === 'number' ? parsed.rating : 0,
+            review_count: Number.isFinite(Number(parsed.review_count)) ? Number(parsed.review_count) : undefined
         };
     }
     catch (error) {
@@ -61,8 +63,54 @@ function toDisplayAuthor(author) {
         return `${authors[0]} 외`;
     return authors[0] || author;
 }
+function toSafeRating(value) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric))
+        return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+function toRatingStars(value) {
+    const rounded = Math.round(toSafeRating(value));
+    return '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
+}
+function parseLocalStoredReview(value) {
+    var _a, _b;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
+    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    if (!Number.isFinite(bookId) || bookId <= 0)
+        return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5)
+        return null;
+    return { bookId, rating };
+}
+function getLocalBookRatingStats(bookId) {
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw)
+        return null;
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return null;
+        const reviews = parsed
+            .map(parseLocalStoredReview)
+            .filter((item) => item !== null && item.bookId === bookId);
+        if (reviews.length === 0)
+            return null;
+        const total = reviews.reduce((acc, item) => acc + item.rating, 0);
+        return {
+            average: total / reviews.length,
+            count: reviews.length
+        };
+    }
+    catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return null;
+    }
+}
 async function fetchBookById(bookId) {
-    var _a;
     try {
         const response = await fetch(`${DISCUSS_API_BASE_URL}/books/${bookId}`);
         if (!response.ok) {
@@ -78,9 +126,10 @@ async function fetchBookById(bookId) {
             author: book.author || '저자 미상',
             publisher: book.publisher || '출판사 정보 없음',
             cover_image: book.cover_image || '',
-            description: ((_a = book.description) === null || _a === void 0 ? void 0 : _a.trim()) || '도서 설명이 없습니다.',
+            description: book.description || '도서 설명이 없습니다.',
             price: typeof book.price === 'number' ? book.price : 0,
-            rating: typeof book.rating === 'number' ? book.rating : 0
+            rating: typeof book.rating === 'number' ? book.rating : 0,
+            review_count: Number.isFinite(Number(book.review_count)) ? Number(book.review_count) : undefined
         };
     }
     catch (error) {
@@ -125,8 +174,11 @@ function renderBookInfo(book) {
     const bookAuthor = document.getElementById('bookAuthor');
     const bookPublisher = document.getElementById('bookPublisher');
     const bookPrice = document.getElementById('bookPrice');
+    const bookRatingStars = document.getElementById('bookRatingStars');
     const bookRating = document.getElementById('bookRating');
     const bookDescription = document.getElementById('bookDescription');
+    const localStats = getLocalBookRatingStats(book.id);
+    const displayRating = localStats ? toSafeRating(localStats.average) : 0;
     if (bookCover) {
         bookCover.src = book.cover_image || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";
     }
@@ -138,8 +190,10 @@ function renderBookInfo(book) {
         bookPublisher.textContent = book.publisher;
     if (bookPrice)
         bookPrice.textContent = book.price.toLocaleString() + '원';
+    if (bookRatingStars)
+        bookRatingStars.textContent = toRatingStars(displayRating);
     if (bookRating)
-        bookRating.textContent = book.rating.toFixed(1);
+        bookRating.textContent = displayRating.toFixed(1);
     if (bookDescription)
         bookDescription.textContent = book.description;
     const chatSubtitle = document.querySelector('.chat-subtitle');

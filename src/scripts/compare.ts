@@ -4,6 +4,7 @@ console.log('📊 ChaekMate Compare 로드 완료!');
 
 const COMPARE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
+const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const FALLBACK_COVER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";
 let selectedBookIds: number[] = [];
 const selectedBooksById: Record<number, Book> = {};
@@ -19,6 +20,11 @@ interface Book {
     price: number;
     rating: number;
     theme: string;
+}
+
+interface LocalStoredReview {
+    bookId: number;
+    rating: number;
 }
 
 interface CompareResponse {
@@ -58,6 +64,63 @@ function normalizeAuthor(author: string): string {
     const authors = author.split('^').filter(Boolean);
     if (authors.length >= 2) return `${authors[0]} 외`;
     return authors[0] || author;
+}
+
+function toSafeRating(value: unknown): number {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return 0;
+    return Math.max(0, Math.min(5, numeric));
+}
+
+function parseLocalStoredReview(value: unknown): LocalStoredReview | null {
+    if (!value || typeof value !== 'object') return null;
+    const item = value as Partial<LocalStoredReview>;
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
+
+    if (!Number.isFinite(bookId) || bookId <= 0) return null;
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) return null;
+
+    return { bookId, rating };
+}
+
+function buildLocalRatingMap(): Map<number, { average: number; count: number }> {
+    const map = new Map<number, { sum: number; count: number }>();
+    const raw = localStorage.getItem(LOCAL_REVIEW_STORAGE_KEY);
+    if (!raw) return new Map();
+
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return new Map();
+
+        parsed
+            .map(parseLocalStoredReview)
+            .filter((item): item is LocalStoredReview => item !== null)
+            .forEach((review) => {
+                const current = map.get(review.bookId) || { sum: 0, count: 0 };
+                current.sum += review.rating;
+                current.count += 1;
+                map.set(review.bookId, current);
+            });
+    } catch (error) {
+        console.warn('로컬 리뷰 파싱 실패:', error);
+        return new Map();
+    }
+
+    const averaged = new Map<number, { average: number; count: number }>();
+    map.forEach((value, key) => {
+        averaged.set(key, {
+            average: value.count > 0 ? value.sum / value.count : 0,
+            count: value.count
+        });
+    });
+    return averaged;
+}
+
+function resolveDisplayRating(bookId: number, localRatingMap: Map<number, { average: number; count: number }>): number {
+    const local = localRatingMap.get(bookId);
+    if (!local || local.count <= 0) return 0;
+    return toSafeRating(local.average);
 }
 
 function buildUniqueSelectedBookIds(ids: number[]): number[] {
@@ -327,14 +390,23 @@ function showError(message: string): void {
 
 // 비교 결과 렌더링
 function renderComparison(books: Book[], summary: CompareResponse['data']['comparison_summary']): void {
-    renderSummary(summary);
-    renderTable(books, summary);
+    const localRatingMap = buildLocalRatingMap();
+    renderSummary(books, summary, localRatingMap);
+    renderTable(books, summary, localRatingMap);
 }
 
 // 비교 요약 렌더링
-function renderSummary(summary: CompareResponse['data']['comparison_summary']): void {
+function renderSummary(
+    books: Book[],
+    summary: CompareResponse['data']['comparison_summary'],
+    localRatingMap: Map<number, { average: number; count: number }>
+): void {
     const summaryContainer = document.getElementById('compareSummary');
     if (!summaryContainer) return;
+    const ratings = books.map((book) => resolveDisplayRating(book.id, localRatingMap));
+    const averageRating = ratings.length > 0
+        ? ratings.reduce((acc, rating) => acc + rating, 0) / ratings.length
+        : 0;
     
     const html = `
         <h3>비교 요약</h3>
@@ -352,7 +424,7 @@ function renderSummary(summary: CompareResponse['data']['comparison_summary']): 
         </div>
         <div class="summary-item">
             <span class="summary-label">평균 평점:</span>
-            <span class="summary-value">${summary.average_rating ? summary.average_rating.toFixed(1) : '정보 없음'}</span>
+            <span class="summary-value">${toSafeRating(averageRating).toFixed(1)}</span>
         </div>
     `;
     
@@ -361,19 +433,32 @@ function renderSummary(summary: CompareResponse['data']['comparison_summary']): 
 
 // 별점 생성
 function getStarRating(rating: number): string {
-    const fullStars = Math.floor(rating);
+    const safeRating = toSafeRating(rating);
+    const fullStars = Math.floor(safeRating);
     const emptyStars = 5 - fullStars;
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
 }
 
 // 비교 테이블 렌더링 (카드형)
-function renderTable(books: Book[], summary: any): void {
+function renderTable(
+    books: Book[],
+    summary: any,
+    localRatingMap: Map<number, { average: number; count: number }>
+): void {
     const tableContainer = document.getElementById('compareTable');
     if (!tableContainer) return;
+    const ratingByBookId = new Map<number, number>();
+    books.forEach((book) => {
+        ratingByBookId.set(book.id, resolveDisplayRating(book.id, localRatingMap));
+    });
+    const highestDisplayRating = books.length > 0
+        ? Math.max(...books.map((book) => ratingByBookId.get(book.id) || 0))
+        : 0;
     
     const cardsHtml = books.map(book => {
         const isLowestPrice = book.price === summary.lowest_price;
-        const isHighestRating = book.rating === summary.highest_rating;
+        const safeBookRating = ratingByBookId.get(book.id) || 0;
+        const isHighestRating = highestDisplayRating > 0 && safeBookRating === highestDisplayRating;
         
         let cardClass = 'book-compare-card';
         if (isLowestPrice) cardClass += ' best-price';
@@ -416,8 +501,8 @@ function renderTable(books: Book[], summary: any): void {
                         <span class="info-label">평점</span>
                         <span class="info-value">
                             <div class="rating-display">
-                                <span class="stars">${getStarRating(book.rating)}</span>
-                                <span class="rating-number">${book.rating.toFixed(1)}</span>
+                                <span class="stars">${getStarRating(safeBookRating)}</span>
+                                <span class="rating-number">${safeBookRating.toFixed(1)}</span>
                             </div>
                         </span>
                     </div>

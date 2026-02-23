@@ -24,10 +24,11 @@ function rebuildWishlistBookIds() {
 function syncRecommendedWishlistButtons() {
     const buttons = document.querySelectorAll('.btn-add-wishlist');
     buttons.forEach((button) => {
-        const bookId = parseInt(button.dataset.bookId || '0', 10);
+        const buttonEl = button;
+        const bookId = parseInt(buttonEl.dataset.bookId || '0', 10);
         const isAdded = bookId > 0 && wishlistBookIds.has(bookId);
-        button.textContent = isAdded ? '✓ 추가됨' : '위시리스트 담기';
-        button.classList.toggle('added', isAdded);
+        buttonEl.textContent = isAdded ? '✓ 추가됨' : '위시리스트 담기';
+        buttonEl.classList.toggle('added', isAdded);
     });
 }
 // DOM 요소

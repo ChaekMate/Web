@@ -73,7 +73,7 @@ const initScrollReveal = () => {
     const revealTimers = new WeakMap();
     const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-            var _a, _b;
+            var _a;
             const el = entry.target;
             const delay = parseInt((_a = el.dataset.delay) !== null && _a !== void 0 ? _a : '0', 10);
             const runningTimer = revealTimers.get(el);
@@ -145,7 +145,7 @@ const initCounters = () => {
         });
     }, { threshold: 0.4 });
     observer.observe(statsSection);
-    console.log('✅ 슬롯 카운터 초기화 완료');
+    console.log('✅ 카운터 애니메이션 초기화 완료');
 };
 // ==================== SMOOTH SCROLL ====================
 /**
@@ -175,6 +175,7 @@ const initSmoothScroll = () => {
 // ==================== BETA ACCESS GATE ====================
 const BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
 const createFireworksBurst = (container) => {
+    var _a;
     const colors = ['#f94144', '#f3722c', '#f9c74f', '#43aa8b', '#4d96ff', '#c77dff', '#ffffff'];
     const isRight = container.id.toLowerCase().includes('right');
     const containerWidth = Math.max(container.clientWidth, 200);
@@ -187,7 +188,7 @@ const createFireworksBurst = (container) => {
         const startX = isRight
             ? randomInt(containerWidth - 56, containerWidth - 12)
             : randomInt(12, 56);
-        const burstBaseYRaw = parseInt(container.dataset.burstY ?? '', 10);
+        const burstBaseYRaw = parseInt((_a = container.dataset.burstY) !== null && _a !== void 0 ? _a : '', 10);
         const burstBaseY = Number.isFinite(burstBaseYRaw)
             ? burstBaseYRaw
             : randomInt(Math.floor(containerHeight * 0.52), Math.floor(containerHeight * 0.86));
@@ -345,7 +346,8 @@ const initParallax = () => {
     window.addEventListener('scroll', () => {
         const scrollY = window.scrollY;
         bgTexts.forEach((el) => {
-            const speed = parseFloat(el.dataset.speed ?? '0.2');
+            var _a;
+            const speed = parseFloat((_a = el.dataset.speed) !== null && _a !== void 0 ? _a : '0.2');
             el.style.transform = `translateY(${Math.round(scrollY * speed)}px)`;
         });
     }, { passive: true });

@@ -423,7 +423,7 @@ const updateHomeSidebarPosition = () => {
     }
     const fixedTop = 90;
     const headerBottom = bestsellerHeader.getBoundingClientRect().bottom;
-    const footer = document.getElementById('main-footer') || document.querySelector('footer');
+    const footer = (document.getElementById('main-footer') || document.querySelector('footer'));
     let nextTop = Math.max(fixedTop, Math.round(headerBottom));
     if (footer) {
         const footerTopInViewport = footer.getBoundingClientRect().top;
@@ -436,13 +436,14 @@ const updateHomeSidebarPosition = () => {
     sidebar.style.top = `${clampedTop}px`;
 };
 const initBetaWelcomeNotice = () => {
+    var _a;
     const rawData = sessionStorage.getItem(HOME_BETA_WELCOME_STORAGE_KEY);
     if (!rawData)
         return;
     sessionStorage.removeItem(HOME_BETA_WELCOME_STORAGE_KEY);
     try {
         const parsed = JSON.parse(rawData);
-        const createdAt = (parsed === null || parsed === void 0 ? void 0 : parsed.createdAt) ?? 0;
+        const createdAt = (_a = parsed === null || parsed === void 0 ? void 0 : parsed.createdAt) !== null && _a !== void 0 ? _a : 0;
         if (createdAt > 0 && Date.now() - createdAt > 1000 * 60 * 15) {
             return;
         }
@@ -457,8 +458,8 @@ const initBetaWelcomeNotice = () => {
       <h3 id="homeBetaWelcomeTitle" class="home-beta-welcome-title">환영합니다!</h3>
       <div class="home-beta-welcome-copy">
         <p class="home-beta-welcome-desc">저희 서비스의 베타테스터로 참여해주셔서 진심으로 감사드립니다.</p>
-        <p class="home-beta-welcome-desc">여러분은 정식 출시 전에 서비스를 가장 먼저 경험하고, 직접 의견을 남길 수 있는 소중한 분들입니다. <br>베타 기간 동안 보내주시는 피드백 하나하나가 서비스 개선에 큰 도움이 됩니다.</p>
-        <p class="home-beta-welcome-desc">사용 중 불편한 점이나 개선 아이디어가 있다면 언제든지 자유롭게 의견을 전달해주세요. <br>여러분의 경험이 곧 서비스의 방향이 됩니다.</p>
+        <p class="home-beta-welcome-desc">여러분은 정식 출시 전에 서비스를 가장 먼저 경험하고, 직접 의견을 남길 수 있는 소중한 분들입니다.<br>베타 기간 동안 보내주시는 피드백 하나하나가 서비스 개선에 큰 도움이 됩니다.</p>
+        <p class="home-beta-welcome-desc">사용 중 불편한 점이나 개선 아이디어가 있다면 언제든지 자유롭게 의견을 전달해주세요.<br>여러분의 경험이 곧 서비스의 방향이 됩니다.</p>
         <p class="home-beta-welcome-desc">앞으로의 여정에 함께해주셔서 감사합니다. 좋은 경험을 드릴 수 있도록 최선을 다하겠습니다.</p>
         <p class="home-beta-welcome-desc home-beta-welcome-desc--note">여러분들의 의견과 서비스 개선 사항들은 아래 경로에서 남기실 수 있습니다.</p>
         <p class="home-beta-welcome-highlight">로그인 → 내 프로필 클릭 → 베타테스트</p>
