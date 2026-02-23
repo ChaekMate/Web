@@ -233,14 +233,7 @@ const initSignupPhoneValidation = () => {
     console.log('✅ 휴대폰 번호 검증 초기화 완료');
 };
 const initSignupTermsLinks = () => {
-    const termsLinks = document.querySelectorAll('.terms-link');
-    termsLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            alert('약관 내용 보기 기능은 준비 중입니다.');
-        });
-    });
-    console.log('✅ 약관 링크 초기화 완료');
+    console.log('✅ 약관 링크 기본 이동 사용');
 };
 const initSignup = () => {
     console.log('🎬 ChaekMate Signup 초기화 시작...');
