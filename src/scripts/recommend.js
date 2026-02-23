@@ -103,16 +103,24 @@ function renderCuratorPicksFallback() {
 }
 // ==================== 테마 카드 클릭 ====================
 function initThemeCards() {
-    const themeBtns = document.querySelectorAll('.theme-btn');
-    themeBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const themeCard = btn.closest('.theme-card');
-            const themeKey = (themeCard === null || themeCard === void 0 ? void 0 : themeCard.getAttribute('data-theme')) || 'work';
+    const themeCards = document.querySelectorAll('.theme-card-minimal[data-theme], .theme-card[data-theme]');
+    themeCards.forEach((card) => {
+        const themeKey = card.getAttribute('data-theme') || 'work';
+        const goThemePage = () => {
             console.log('테마 클릭:', themeKey);
-            // 테마별 추천 페이지로 이동
-            window.location.href = `/theme-recommend.html?theme=${themeKey}`;
+            window.location.href = `/theme-recommend.html?theme=${encodeURIComponent(themeKey)}`;
+        };
+        card.addEventListener('click', goThemePage);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                goThemePage();
+            }
         });
+        if (!card.hasAttribute('tabindex')) {
+            card.setAttribute('tabindex', '0');
+        }
+        card.setAttribute('role', 'button');
     });
     console.log('✅ 테마 카드 초기화 완료');
 }

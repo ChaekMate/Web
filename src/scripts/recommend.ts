@@ -161,20 +161,27 @@ function renderCuratorPicksFallback(): void {
 
 // ==================== 테마 카드 클릭 ====================
 function initThemeCards(): void {
-    const themeBtns = document.querySelectorAll('.theme-btn');
+    const themeCards = document.querySelectorAll('.theme-card-minimal[data-theme], .theme-card[data-theme]') as NodeListOf<HTMLElement>;
 
-    themeBtns.forEach(btn => {
-        btn.addEventListener('click', (e: Event) => {
-            e.stopPropagation();
-
-            const themeCard = btn.closest('.theme-card');
-            const themeKey = themeCard?.getAttribute('data-theme') || 'work';
-
+    themeCards.forEach((card: HTMLElement) => {
+        const themeKey = card.getAttribute('data-theme') || 'work';
+        const goThemePage = (): void => {
             console.log('테마 클릭:', themeKey);
+            window.location.href = `/theme-recommend.html?theme=${encodeURIComponent(themeKey)}`;
+        };
 
-            // 테마별 추천 페이지로 이동
-            window.location.href = `/theme-recommend.html?theme=${themeKey}`;
+        card.addEventListener('click', goThemePage);
+        card.addEventListener('keydown', (e: KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                goThemePage();
+            }
         });
+
+        if (!card.hasAttribute('tabindex')) {
+            card.setAttribute('tabindex', '0');
+        }
+        card.setAttribute('role', 'button');
     });
 
     console.log('✅ 테마 카드 초기화 완료');

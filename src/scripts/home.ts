@@ -38,6 +38,7 @@ const AUTO_ROTATE_MS = 6000;
 let bestsellerAutoRotateTimer: number | null = null;
 const HERO_ROTATE_MS = 6000;
 let heroRotateTimer: number | null = null;
+const HOME_BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
 
 const heroSlides: HeroSlide[] = [
   {
@@ -512,10 +513,71 @@ const updateHomeSidebarPosition = (): void => {
   sidebar.style.top = `${clampedTop}px`;
 };
 
+const initBetaWelcomeNotice = (): void => {
+  const rawData = sessionStorage.getItem(HOME_BETA_WELCOME_STORAGE_KEY);
+  if (!rawData) return;
+  sessionStorage.removeItem(HOME_BETA_WELCOME_STORAGE_KEY);
+
+  try {
+    const parsed = JSON.parse(rawData) as { createdAt?: number } | null;
+    const createdAt = parsed?.createdAt ?? 0;
+    if (createdAt > 0 && Date.now() - createdAt > 1000 * 60 * 15) {
+      return;
+    }
+  } catch (error) {
+    console.warn('베타 환영 상태 파싱 실패:', error);
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'home-beta-welcome-overlay';
+  overlay.innerHTML = `
+    <article class="home-beta-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="homeBetaWelcomeTitle">
+      <h3 id="homeBetaWelcomeTitle" class="home-beta-welcome-title">환영합니다!</h3>
+      <div class="home-beta-welcome-copy">
+        <p class="home-beta-welcome-desc">저희 서비스의 베타테스터로 참여해주셔서 진심으로 감사드립니다.</p>
+        <p class="home-beta-welcome-desc">여러분은 정식 출시 전에 서비스를 가장 먼저 경험하고, 직접 의견을 남길 수 있는 소중한 분들입니다.<br>베타 기간 동안 보내주시는 피드백 하나하나가 서비스 개선에 큰 도움이 됩니다.</p>
+        <p class="home-beta-welcome-desc">사용 중 불편한 점이나 개선 아이디어가 있다면 언제든지 자유롭게 의견을 전달해주세요.<br>여러분의 경험이 곧 서비스의 방향이 됩니다.</p>
+        <p class="home-beta-welcome-desc">앞으로의 여정에 함께해주셔서 감사합니다. 좋은 경험을 드릴 수 있도록 최선을 다하겠습니다.</p>
+        <p class="home-beta-welcome-desc home-beta-welcome-desc--note">여러분들의 의견과 서비스 개선 사항들은 아래 경로에서 남기실 수 있습니다.</p>
+        <p class="home-beta-welcome-highlight">로그인 → 내 프로필 클릭 → 베타테스트</p>
+      </div>
+      <button type="button" class="home-beta-welcome-btn">확인</button>
+    </article>
+  `;
+
+  document.body.appendChild(overlay);
+  document.body.classList.add('home-beta-welcome-open');
+  requestAnimationFrame(() => overlay.classList.add('is-visible'));
+
+  const closeButton = overlay.querySelector('.home-beta-welcome-btn') as HTMLButtonElement | null;
+
+  const closeWelcome = (): void => {
+    overlay.classList.remove('is-visible');
+    document.body.classList.remove('home-beta-welcome-open');
+    document.removeEventListener('keydown', handleEscClose);
+    window.setTimeout(() => overlay.remove(), 220);
+  };
+
+  const handleEscClose = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      closeWelcome();
+    }
+  };
+
+  closeButton?.addEventListener('click', closeWelcome);
+  overlay.addEventListener('click', (event: MouseEvent) => {
+    if (event.target === overlay) {
+      closeWelcome();
+    }
+  });
+  document.addEventListener('keydown', handleEscClose);
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM READY');
   initHeroCarousel();
   loadAllBooks();
+  initBetaWelcomeNotice();
 
   // Enter 키로 검색
   const searchInput = document.getElementById('searchInput');

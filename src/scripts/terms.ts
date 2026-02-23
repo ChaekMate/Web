@@ -58,39 +58,33 @@ function initSmoothScroll(): void {
 
 // ==================== 스크롤 스파이 ====================
 function initScrollSpy(): void {
-    const sections = document.querySelectorAll('.terms-section');
+    const sections = document.querySelectorAll('.terms-section') as NodeListOf<HTMLElement>;
     const navItems = document.querySelectorAll('.terms-nav-item');
 
     if (sections.length === 0 || navItems.length === 0) return;
 
-    const observer = new IntersectionObserver(
-        (entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const id = entry.target.id;
+    const updateActiveNavByScroll = (): void => {
+        const header = document.getElementById('main-header');
+        const headerOffset = (header?.offsetHeight || 80) + 24;
+        const anchorY = window.scrollY + headerOffset;
 
-                    // 모든 네비게이션 비활성화
-                    navItems.forEach(item => item.classList.remove('active'));
+        let currentId = sections[0]?.id || '';
+        sections.forEach(section => {
+            if (section.offsetTop <= anchorY) {
+                currentId = section.id;
+            }
+        });
 
-                    // 현재 섹션에 해당하는 네비게이션 활성화
-                    const activeNav = document.querySelector(`.terms-nav-item[href="#${id}"]`);
-                    if (activeNav) {
-                        activeNav.classList.add('active');
-                    }
-                }
-            });
-        },
-        {
-            threshold: 0.3,
-            rootMargin: '-100px 0px -50% 0px'
+        navItems.forEach(item => item.classList.remove('active'));
+        const activeNav = document.querySelector(`.terms-nav-item[href="#${currentId}"]`);
+        if (activeNav) {
+            activeNav.classList.add('active');
         }
-    );
+    };
 
-    sections.forEach(section => {
-        if (section.id) {
-            observer.observe(section);
-        }
-    });
+    window.addEventListener('scroll', updateActiveNavByScroll, { passive: true });
+    window.addEventListener('resize', updateActiveNavByScroll);
+    updateActiveNavByScroll();
 
     console.log('✅ 스크롤 스파이 초기화 완료');
 }
@@ -154,6 +148,43 @@ function initCopyText(): void {
     console.log('✅ 텍스트 복사 기능 초기화 완료');
 }
 
+// ==================== 사이드바 시선 추적형 위치 ====================
+function initSidebarFollowFocus(): void {
+    const sidebar = document.querySelector('.terms-sidebar') as HTMLElement | null;
+    const content = document.querySelector('.terms-content') as HTMLElement | null;
+    if (!sidebar) return;
+    if (!content) return;
+
+    const updateSidebarTop = (): void => {
+        const isMobile = window.matchMedia('(max-width: 768px)').matches;
+        if (isMobile) {
+            sidebar.style.top = '';
+            sidebar.style.transform = '';
+            return;
+        }
+
+        const header = document.getElementById('main-header');
+        const headerHeight = header?.offsetHeight || 80;
+        const minTop = headerHeight + 12;
+        sidebar.style.top = `${minTop}px`;
+
+        const contentTop = window.scrollY + content.getBoundingClientRect().top;
+        const startScroll = contentTop - minTop;
+        const maxTranslate = Math.max(0, content.offsetHeight - sidebar.offsetHeight - 24);
+        const passed = Math.max(0, window.scrollY - startScroll);
+        const followSpeed = 0.55;
+        const translateY = Math.min(maxTranslate, passed * followSpeed);
+
+        sidebar.style.transform = `translateY(${Math.round(translateY)}px)`;
+    };
+
+    window.addEventListener('scroll', updateSidebarTop, { passive: true });
+    window.addEventListener('resize', updateSidebarTop);
+    updateSidebarTop();
+
+    console.log('✅ 사이드바 시선 추적 위치 초기화 완료');
+}
+
 // ==================== 메인 초기화 ====================
 function initTerms(): void {
     console.log('🎬 ChaekMate Terms 초기화 시작...');
@@ -164,6 +195,7 @@ function initTerms(): void {
     handleURLHash();
     initPrint();
     initCopyText();
+    initSidebarFollowFocus();
 
     console.log('✨ ChaekMate Terms 초기화 완료!');
 }

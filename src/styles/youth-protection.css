@@ -1,44 +1,237 @@
-@import url('privacy.css');
+@import url('terms.css');
 
-/* 19세 이용가 경고 박스 */
+:root {
+    --youth-bg: #fff;
+    --youth-card: #ffffff;
+    --youth-border: #e0e0e0;
+    --youth-title: #000;
+    --youth-text: #000;
+    --youth-muted: #666;
+    --youth-accent: #000;
+}
+
+body {
+    background-color: var(--youth-bg);
+    color: var(--youth-text);
+}
+
+.main {
+    padding: 48px 0 88px;
+}
+
+.container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 32px;
+}
+
+.page-header {
+    max-width: 980px;
+    margin: 0 auto 30px;
+    border-bottom: 1px solid var(--youth-border);
+    padding-bottom: 20px;
+}
+
+.page-title {
+    font-size: 44px;
+    color: var(--youth-title);
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+}
+
+.page-description {
+    font-size: 17px;
+    color: var(--youth-muted);
+    margin-bottom: 6px;
+}
+
+.update-date {
+    font-size: 14px;
+    color: #7a8494;
+}
+
+.youth-nav {
+    position: sticky;
+    top: 96px;
+    z-index: 20;
+    max-width: 980px;
+    margin: 0 auto 20px;
+    padding: 10px;
+    border: 2px solid #000;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.youth-nav-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-color: #f5f5f5;
+    color: #000;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.youth-nav-item:hover {
+    border-color: #000;
+    background-color: #000;
+    color: #fff;
+}
+
+.youth-nav-item.active {
+    color: #000;
+    border-color: transparent;
+    background-color: #f5f5f5;
+}
+
+.youth-nav-item.active:hover {
+    border-color: #000;
+    background-color: #000;
+    color: #fff;
+}
+
+.youth-content {
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+.youth-section {
+    margin-bottom: 18px;
+    border: 2px solid #000;
+    border-radius: 14px;
+    background-color: var(--youth-card);
+    padding: 28px 30px;
+    box-shadow: none;
+}
+
+.youth-section .section-title {
+    margin-bottom: 22px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--youth-border);
+    font-size: 28px;
+    color: var(--youth-title);
+}
+
+.youth-article {
+    margin-bottom: 24px;
+}
+
+.youth-article:last-child {
+    margin-bottom: 0;
+}
+
+.youth-article h3 {
+    font-size: 19px;
+    margin-bottom: 10px;
+    color: #000;
+}
+
+.youth-article h4 {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.youth-article p,
+.youth-article li {
+    font-size: 15px;
+    line-height: 1.9;
+    color: #000;
+}
+
+.youth-article ul,
+.youth-article ol {
+    margin: 0 0 0 20px;
+    padding: 0;
+}
+
+.youth-article li {
+    margin-bottom: 6px;
+}
+
+.info-table {
+    margin: 14px 0;
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 2px solid #000;
+}
+
+.info-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.info-table th,
+.info-table td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--youth-border);
+    vertical-align: top;
+}
+
+.info-table th {
+    background-color: #000;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.info-table td {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #000;
+}
+
+.info-table tr:last-child td {
+    border-bottom: none;
+}
+
 .warning-box {
-    background-color: #fff;
-    border: 3px solid #000;
-    padding: 20px;
-    margin: 20px 0;
+    background-color: #f9f9f9;
+    border: 2px solid #000;
+    border-radius: 10px;
+    padding: 16px;
+    margin: 14px 0;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
 }
 
 .age-badge {
     background-color: #000;
     color: #fff;
-    padding: 8px 16px;
-    font-weight: 900;
-    font-size: 16px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
     white-space: nowrap;
-    border: 2px solid #000;
 }
 
 .warning-box p {
     margin: 0;
-    font-size: 15px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.7;
 }
 
-/* 연락처 박스 */
 .contact-box {
     background-color: #f9f9f9;
     border: 2px solid #000;
-    padding: 24px;
-    margin: 20px 0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 14px 0;
 }
 
 .contact-box h4 {
-    font-size: 18px;
-    font-weight: 700;
-    margin-bottom: 16px;
+    font-size: 16px;
+    margin-bottom: 10px;
 }
 
 .contact-box ul {
@@ -48,46 +241,119 @@
 }
 
 .contact-box li {
-    font-size: 15px;
-    line-height: 1.8;
-    margin-bottom: 8px;
+    font-size: 14px;
+    margin-bottom: 6px;
 }
 
 .contact-box strong {
-    font-weight: 700;
     display: inline-block;
-    width: 100px;
+    min-width: 76px;
 }
 
-.contact-box a {
+.contact-box a,
+.youth-article a {
     color: #000;
     text-decoration: underline;
-    font-weight: 600;
+    text-underline-offset: 3px;
 }
 
-.contact-box a:hover {
-    opacity: 0.7;
+.contact-info {
+    background-color: #f9f9f9;
+    border: 2px solid #000;
+    border-radius: 10px;
+    padding: 18px 20px;
 }
 
-/* 반응형 경고 박스 */
+.contact-info ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.contact-info li {
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 6px;
+}
+
+.youth-footer {
+    max-width: 980px;
+    margin: 18px auto 0;
+    border-top: 1px solid var(--youth-border);
+    padding-top: 18px;
+    color: var(--youth-muted);
+    font-size: 14px;
+}
+
+.youth-footer .footer-links {
+    margin-top: 10px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.youth-footer .footer-links a {
+    color: #000;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 1024px) {
+    .page-title {
+        font-size: 38px;
+    }
+
+    .youth-nav {
+        top: 90px;
+    }
+}
+
 @media (max-width: 768px) {
+    .container {
+        padding: 0 18px;
+    }
+
+    .main {
+        padding: 32px 0 64px;
+    }
+
+    .youth-nav {
+        position: static;
+        justify-content: flex-start;
+    }
+
+    .youth-section {
+        padding: 20px 16px;
+        border-radius: 12px;
+    }
+
+    .youth-section .section-title {
+        font-size: 23px;
+    }
+
+    .youth-article h3 {
+        font-size: 17px;
+    }
+
+    .youth-article p,
+    .youth-article li {
+        font-size: 14px;
+        line-height: 1.8;
+    }
+
     .warning-box {
         flex-direction: column;
         align-items: flex-start;
     }
-
-    .age-badge {
-        font-size: 14px;
-    }
 }
 
 @media (max-width: 480px) {
-    .warning-box {
-        padding: 16px;
+    .page-title {
+        font-size: 32px;
     }
 
-    .contact-box strong {
-        display: block;
-        margin-bottom: 4px;
+    .youth-nav-item {
+        font-size: 13px;
+        padding: 7px 10px;
     }
 }

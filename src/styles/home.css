@@ -861,6 +861,104 @@ body {
     box-shadow: none;
 }
 
+/* ==================== Beta Welcome Modal ==================== */
+body.home-beta-welcome-open {
+    overflow: hidden;
+}
+
+.home-beta-welcome-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(9, 9, 10, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 12000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+
+.home-beta-welcome-overlay.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.home-beta-welcome-modal {
+    width: min(700px, 94vw);
+    background: #fff;
+    border: 1px solid #121212;
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.25);
+    padding: 34px 32px 28px;
+    text-align: center;
+    max-height: 86vh;
+    overflow-y: auto;
+}
+
+.home-beta-welcome-title {
+    font-size: 30px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.home-beta-welcome-desc {
+    margin-top: 0;
+    font-size: 15px;
+    line-height: 1.8;
+    color: #4a4a4a;
+    text-align: left;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
+.home-beta-welcome-copy {
+    margin-top: 16px;
+    display: grid;
+    gap: 12px;
+}
+
+.home-beta-welcome-desc--note {
+    color: #2f2f2f;
+    font-size: 14px;
+    line-height: 1.75;
+    padding: 10px 12px;
+    background: #f7f7f7;
+    border-radius: 8px;
+}
+
+.home-beta-welcome-highlight {
+    margin-top: 14px;
+    margin-bottom: 14px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: #111;
+    letter-spacing: -0.01em;
+}
+
+.home-beta-welcome-btn {
+    margin-top: 12px;
+    min-width: 128px;
+    height: 44px;
+    border: none;
+    border-radius: 999px;
+    background: #111;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.home-beta-welcome-btn:hover {
+    background: #2a2a2a;
+}
+
 /* ==================== Responsive ==================== */
 @media (max-width: 1200px) {
     #content-grid {
