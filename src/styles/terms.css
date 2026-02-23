@@ -62,87 +62,67 @@ button {
 
 /* 약관 레이아웃 (사이드바 + 컨텐츠) */
 .terms-layout {
-    display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: 60px;
-    align-items: start;
+    display: block;
     padding-top: 20px; /* 전체 레이아웃 상단 여백 */
 }
 
-/* 약관 사이드바 */
-.terms-sidebar {
+/* 상단 빠른 이동 탭 */
+.terms-top-nav {
     position: sticky;
-    top: 50%; /* ✅ 화면 중앙 */
-    transform: translateY(-50%); /* ✅ 정확한 중앙 정렬 */
-    align-self: start;
-    max-height: calc(100vh - 200px); /* ✅ 헤더 고려한 높이 */
-    overflow-y: auto;
-    z-index: 50; /* 헤더(100)보다 낮게 */
-    margin-top: 160px; /* ✅ 헤더 높이만큼 상단 여백 */
-}
-
-/* 사이드바 스크롤바 스타일 */
-.terms-sidebar::-webkit-scrollbar {
-    width: 6px;
-}
-
-.terms-sidebar::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.terms-sidebar::-webkit-scrollbar-thumb {
-    background: #ccc;
-    border-radius: 3px;
-}
-
-.terms-sidebar::-webkit-scrollbar-thumb:hover {
-    background: #999;
-}
-
-/* 약관 네비게이션 */
-.terms-nav {
-    background-color: #fff;
-    border: 3px solid #000;
-    padding: 24px;
-    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.1);
-}
-
-.nav-title {
-    font-size: 18px;
-    font-weight: 900;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 2px solid #000;
+    top: 90px;
+    z-index: 40;
+    max-width: 980px;
+    margin: 0 auto 24px;
+    padding: 10px;
+    border: 1px solid #e2e2e2;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
 }
 
 .terms-nav-item {
-    display: block;
-    padding: 12px 16px;
-    margin-bottom: 8px;
-    background-color: #f9f9f9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    margin-bottom: 0;
+    background-color: #f4f4f4;
     border: 2px solid transparent;
     font-weight: 600;
     font-size: 14px;
     transition: all 0.2s;
-    border-left: 4px solid transparent;
+    border-left: none;
+    border-radius: 999px;
+    white-space: nowrap;
 }
 
 .terms-nav-item:hover {
-    background-color: #fff;
+    background-color: #000;
+    color: #fff;
     border-color: #000;
-    border-left-color: #000;
-    transform: translateX(4px);
+    transform: translateY(-1px);
 }
 
-.terms-nav-item.active {
+.terms-nav-item.active:hover {
     background-color: #000;
     color: #fff;
     border-color: #000;
 }
 
+.terms-nav-item.active {
+    background-color: #f4f4f4;
+    color: #000;
+    border-color: transparent;
+}
+
 /* 약관 내용 */
 .terms-content {
-    flex: 1;
+    max-width: 980px;
+    margin: 0 auto;
     min-width: 0; /* 그리드 오버플로우 방지 */
 }
 
@@ -215,41 +195,25 @@ button {
 
 /* 반응형 */
 @media (max-width: 1024px) {
-    .terms-layout {
-        grid-template-columns: 240px 1fr;
-        gap: 40px;
-        padding-top: 20px;
-    }
-
-    .terms-sidebar {
-        top: 50%; /* ✅ 태블릿에서도 중앙 */
-        transform: translateY(-50%);
-        max-height: calc(100vh - 180px);
-        margin-top: 140px; /* ✅ 태블릿 헤더 높이 */
+    .terms-top-nav {
+        top: 84px;
     }
 }
 
 @media (max-width: 768px) {
-    /* 사이드바를 상단으로 이동 (sticky 해제) */
+    /* 상단 탭을 상단으로 이동 (sticky 해제) */
     .terms-layout {
-        grid-template-columns: 1fr;
-        gap: 32px;
         padding-top: 0; /* 모바일에서는 패딩 제거 */
     }
 
-    .terms-sidebar {
+    .terms-top-nav {
         position: static;
-        transform: none; /* ✅ 모바일에서는 transform 제거 */
-        max-height: none;
-        margin-top: 0; /* ✅ 모바일에서는 margin 제거 */
-    }
-
-    .terms-nav {
-        padding: 20px;
+        justify-content: flex-start;
+        padding: 8px;
     }
 
     .terms-nav-item {
-        padding: 10px 12px;
+        padding: 7px 10px;
         font-size: 13px;
     }
 
@@ -296,6 +260,6 @@ button {
 
 /* 스크롤 스파이 (활성 네비게이션 표시) */
 .terms-nav-item.active {
-    background-color: #000;
-    color: #fff;
+    background-color: #f4f4f4;
+    color: #000;
 }
