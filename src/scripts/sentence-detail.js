@@ -1,6 +1,7 @@
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const DEFAULT_IMAGE = '/src/images/default-profile.svg';
 const COMMENTS_PAGE_SIZE = 8;
+const FOLLOWED_USERS_STORAGE_KEY = 'chaekmate_followed_users';
 let currentSentenceId = 0;
 let currentAuthorId = 0;
 let commentOffset = 0;
@@ -33,6 +34,66 @@ function normalizeUserHandle(name) {
         .trim()
         .replace(/\s+/g, '_')
         .toLowerCase()}`;
+}
+function normalizeFollowedUserCache(value) {
+    var _a;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const userId = Number.parseInt(String((_a = item.userId) !== null && _a !== void 0 ? _a : ''), 10);
+    if (!Number.isFinite(userId) || userId <= 0)
+        return null;
+    return {
+        userId,
+        name: typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `@user_${userId}`,
+        avatar: typeof item.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : DEFAULT_IMAGE,
+        followedAt: typeof item.followedAt === 'string' && item.followedAt ? item.followedAt : new Date().toISOString(),
+        followerCount: Number.isFinite(Number(item.followerCount)) ? Math.max(0, Number(item.followerCount)) : undefined
+    };
+}
+function loadFollowedUserCache() {
+    const raw = localStorage.getItem(FOLLOWED_USERS_STORAGE_KEY);
+    if (!raw)
+        return [];
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return [];
+        return parsed
+            .map(normalizeFollowedUserCache)
+            .filter((item) => item !== null);
+    }
+    catch (_a) {
+        return [];
+    }
+}
+function saveFollowedUserCache(items) {
+    localStorage.setItem(FOLLOWED_USERS_STORAGE_KEY, JSON.stringify(items));
+}
+function syncFollowedUserCache(following, followersCount) {
+    var _a;
+    if (!((_a = currentSentenceItem === null || currentSentenceItem === void 0 ? void 0 : currentSentenceItem.author) === null || _a === void 0 ? void 0 : _a.id))
+        return;
+    const userId = currentSentenceItem.author.id;
+    const cached = loadFollowedUserCache().filter((item) => item.userId !== userId);
+    if (following) {
+        cached.unshift({
+            userId,
+            name: currentSentenceItem.author.name || `@user_${userId}`,
+            avatar: currentSentenceItem.author.avatar || DEFAULT_IMAGE,
+            followedAt: new Date().toISOString(),
+            followerCount: Number.isFinite(Number(followersCount)) ? Math.max(0, Number(followersCount)) : undefined
+        });
+    }
+    saveFollowedUserCache(cached.slice(0, 50));
+}
+function openFollowInfo(item) {
+    const params = new URLSearchParams({
+        userId: String(item.author.id || ''),
+        name: item.author.name || '',
+        avatar: item.author.avatar || DEFAULT_IMAGE
+    });
+    window.location.href = `/follow-info.html?${params.toString()}`;
 }
 function isMineByLocalUserInfo(item) {
     var _a;
@@ -338,6 +399,7 @@ async function applyFollowStatus() {
         followBtn.classList.toggle('active', following);
     };
     setText(Boolean(statusResult.data.following));
+    syncFollowedUserCache(Boolean(statusResult.data.following), statusResult.data.followers_count || 0);
     followBtn.onclick = async () => {
         const response = await fetch(`${API_BASE_URL}/sentences/users/${currentAuthorId}/follow`, {
             method: 'POST',
@@ -348,7 +410,9 @@ async function applyFollowStatus() {
             alert(result.detail || '팔로우 처리에 실패했습니다.');
             return;
         }
-        setText(Boolean(result.data.following));
+        const following = Boolean(result.data.following);
+        setText(following);
+        syncFollowedUserCache(following, result.data.followers_count || 0);
     };
 }
 function renderCommentCount(total) {
@@ -516,6 +580,10 @@ function renderDetail(item) {
     if (avatarEl) {
         const avatar = item.author.avatar || DEFAULT_IMAGE;
         avatarEl.innerHTML = `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(item.author.name || '@user')}">`;
+        avatarEl.style.cursor = 'pointer';
+        avatarEl.addEventListener('click', () => {
+            openFollowInfo(item);
+        });
         const avatarImg = avatarEl.querySelector('img');
         if (avatarImg) {
             avatarImg.onerror = () => {
@@ -523,8 +591,13 @@ function renderDetail(item) {
             };
         }
     }
-    if (usernameEl)
+    if (usernameEl) {
         usernameEl.textContent = item.author.name || '@user';
+        usernameEl.style.cursor = 'pointer';
+        usernameEl.addEventListener('click', () => {
+            openFollowInfo(item);
+        });
+    }
     if (postTimeEl)
         postTimeEl.textContent = formatDateText(item.created_at, item.date_text);
     if (thoughtsEl)
