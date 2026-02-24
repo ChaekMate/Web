@@ -1,0 +1,159 @@
+const SOCIAL_COMPLETE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+function getCurrentPathWithQuery() {
+    return `${window.location.pathname}${window.location.search}`;
+}
+function getLoginRedirectUrl() {
+    return `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
+}
+function consumePostLoginRedirect() {
+    const value = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+    if (!value)
+        return null;
+    sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    return value;
+}
+function resolvePostLoginRedirectPath() {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('redirect');
+    if (fromQuery && fromQuery.startsWith('/') && !fromQuery.startsWith('//') && !fromQuery.startsWith('/login.html')) {
+        return fromQuery;
+    }
+    const fromStorage = consumePostLoginRedirect();
+    if (fromStorage && fromStorage.startsWith('/') && !fromStorage.startsWith('//') && !fromStorage.startsWith('/login.html')) {
+        return fromStorage;
+    }
+    return '/home.html';
+}
+function parseErrorDetail(payload) {
+    if (!payload)
+        return '요청 처리에 실패했습니다.';
+    if (typeof payload.detail === 'string')
+        return payload.detail;
+    if (Array.isArray(payload.detail) && payload.detail.length > 0) {
+        const first = payload.detail[0];
+        if (typeof first === 'string')
+            return first;
+        if (first && typeof first.msg === 'string')
+            return first.msg;
+    }
+    return '요청 처리에 실패했습니다.';
+}
+function persistAuthTokens(accessToken, refreshToken) {
+    if (accessToken) {
+        localStorage.setItem('access_token', accessToken);
+        localStorage.setItem('token', accessToken);
+    }
+    if (refreshToken) {
+        localStorage.setItem('refresh_token', refreshToken);
+    }
+}
+async function fetchHeaderUserInfo(token) {
+    var _a;
+    try {
+        const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/mypage/overview`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) {
+            throw new Error('프로필 조회 실패');
+        }
+        const data = await response.json();
+        if ((data === null || data === void 0 ? void 0 : data.success) && ((_a = data === null || data === void 0 ? void 0 : data.data) === null || _a === void 0 ? void 0 : _a.profile)) {
+            return {
+                username: data.data.profile.name || '사용자',
+                profileImage: data.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
+                isPremium: false,
+            };
+        }
+    }
+    catch (error) {
+        console.warn('프로필 정보 조회 실패:', error);
+    }
+    return {
+        username: '사용자',
+        profileImage: DEFAULT_PROFILE_IMAGE,
+        isPremium: false,
+    };
+}
+async function submitSocialComplete(email, pendingToken) {
+    const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/auth/social/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            pending_token: pendingToken,
+            email
+        })
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+        throw new Error(parseErrorDetail(payload));
+    }
+    return payload;
+}
+function initSocialComplete() {
+    const params = new URLSearchParams(window.location.search);
+    const pendingToken = params.get('pending_token');
+    const provider = (params.get('provider') || 'social').toLowerCase();
+    const providerLabel = document.getElementById('providerLabel');
+    if (providerLabel) {
+        providerLabel.textContent = provider === 'kakao'
+            ? 'Kakao'
+            : provider === 'google'
+                ? 'Google'
+                : provider === 'naver'
+                    ? 'Naver'
+                    : provider;
+    }
+    if (!pendingToken) {
+        alert('추가 인증 토큰이 없습니다. 다시 로그인해주세요.');
+        window.location.href = getLoginRedirectUrl();
+        return;
+    }
+    const form = document.getElementById('socialCompleteForm');
+    const emailInput = document.getElementById('socialEmail');
+    const submitBtn = document.getElementById('submitBtn');
+    const noticeText = document.getElementById('noticeText');
+    if (!form || !emailInput || !submitBtn)
+        return;
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const email = emailInput.value.trim();
+        if (!email) {
+            alert('이메일을 입력해주세요.');
+            return;
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = '처리 중...';
+        if (noticeText)
+            noticeText.textContent = '입력한 이메일로 계정을 생성하고 있습니다.';
+        try {
+            const data = await submitSocialComplete(email, pendingToken);
+            persistAuthTokens(data.access_token, data.refresh_token);
+            localStorage.setItem('isLoggedIn', 'true');
+            const userInfo = await fetchHeaderUserInfo(data.access_token);
+            localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            if (noticeText)
+                noticeText.textContent = '로그인 완료! 이동 중입니다.';
+            window.location.href = resolvePostLoginRedirectPath();
+        }
+        catch (error) {
+            console.error('소셜 로그인 추가 단계 실패:', error);
+            alert(error instanceof Error ? error.message : '처리에 실패했습니다.');
+            if (noticeText)
+                noticeText.textContent = '다시 시도해주세요.';
+        }
+        finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '계속하기';
+        }
+    });
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSocialComplete);
+}
+else {
+    initSocialComplete();
+}
+export {};

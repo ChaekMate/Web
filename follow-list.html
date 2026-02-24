@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>팔로우 리스트 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/follow-list.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="follow-list-main">
+        <section class="follow-list-shell">
+            <header class="follow-list-head">
+                <div>
+                    <p class="eyebrow">Follow Management</p>
+                    <h1>팔로워 · 팔로잉 계정 리스트</h1>
+                    <p class="head-desc">계정을 선택하면 팔로우 상세 정보 페이지로 이동합니다.</p>
+                </div>
+                <button type="button" id="refreshListBtn" class="refresh-btn">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    새로고침
+                </button>
+            </header>
+
+            <section class="summary-grid">
+                <article class="summary-card">
+                    <span>팔로잉</span>
+                    <strong id="followingCount">0</strong>
+                </article>
+                <article class="summary-card">
+                    <span>팔로워</span>
+                    <strong id="followerCount">0</strong>
+                </article>
+            </section>
+
+            <section class="list-controls">
+                <div class="list-tab-group">
+                    <button type="button" class="list-tab active" data-type="following">팔로잉</button>
+                    <button type="button" class="list-tab" data-type="followers">팔로워</button>
+                </div>
+                <label class="account-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="accountSearchInput" placeholder="계정 이름으로 검색">
+                </label>
+            </section>
+
+            <section id="loginGate" class="login-gate hidden">
+                <p>팔로우 리스트는 로그인 후 확인할 수 있습니다.</p>
+                <button type="button" id="goLoginBtn">로그인 하러가기</button>
+            </section>
+
+            <section class="account-list-wrap">
+                <div id="accountList" class="account-list">
+                    <p class="empty">리스트를 불러오는 중입니다.</p>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/follow-list.js"></script>
+</body>
+</html>
