@@ -286,6 +286,9 @@ const toggleProfileDropdown = (profileArea: HTMLElement, isAdmin: boolean): void
     <a href="/wishlist.html" class="dropdown-link">
       <i class="fa-regular fa-heart"></i> 위시리스트
     </a>
+    <a href="/follow-list.html" class="dropdown-link">
+      <i class="fa-solid fa-user-group"></i> 팔로우 관리
+    </a>
     ${isAdmin ? `
     <a href="/manager.html" class="dropdown-link">
       <i class="fa-solid fa-user-shield"></i> 관리자 페이지
