@@ -4,8 +4,6 @@ console.log('📖 ChaekMate Book Detail 로드 완료!');
 
 const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const BOOK_DETAIL_WISHLIST_CACHE_KEY = 'wishlist_book_ids';
-const BOOK_DETAIL_LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
-const BOOK_DETAIL_REVIEW_HELPFUL_VOTES_KEY = 'chaekmate_review_helpful_votes';
 
 interface BookData {
     id: number;
@@ -30,12 +28,11 @@ interface BookData {
 }
 
 interface StoredReview {
-    id: string;
+    id: number;
     bookId: number;
     rating: number;
     title: string;
     content: string;
-    reviewerKey?: string;
     pros: string | null;
     cons: string | null;
     recommendTo: string[];
@@ -43,17 +40,48 @@ interface StoredReview {
     visibility: 'public' | 'friends' | 'private';
     userDisplayName: string;
     helpfulCount: number;
+    helpfulByMe: boolean;
+    isMine: boolean;
     createdAt: string;
     updatedAt: string;
 }
 
-type HelpfulVotesMap = Record<string, string[]>;
+interface ReviewListResponse {
+    success: boolean;
+    data?: {
+        summary?: {
+            average_rating: number;
+            review_count: number;
+            distribution?: Record<string, number>;
+        };
+        items?: Array<{
+            id: number;
+            book_id: number;
+            rating: number;
+            title: string;
+            content: string;
+            pros: string | null;
+            cons: string | null;
+            recommend_to: string[];
+            has_spoiler: boolean;
+            visibility: 'public' | 'friends' | 'private';
+            user_display_name: string;
+            helpful_count: number;
+            helpful_by_me: boolean;
+            is_mine: boolean;
+            created_at: string;
+            updated_at: string;
+        }>;
+    };
+    detail?: string;
+}
 
 // ✨ 전역 변수로 현재 도서 정보 저장
 let currentBook: BookData | null = null;
 let currentWishlistItemId: number | null = null;
 let isWishlistActive = false;
 let revealedSpoilerReviewIds = new Set<string>();
+let currentBookReviews: StoredReview[] = [];
 
 function revealSpoilerReview(reviewId: string): void {
     if (!reviewId) return;
@@ -96,204 +124,83 @@ function toMultilineHtml(value: string): string {
     return escapeHtml(value).replace(/\n/g, '<br>');
 }
 
-function getCurrentUserDisplayName(): string {
-    const raw = localStorage.getItem('userInfo');
-    if (!raw) return '사용자';
-
-    try {
-        const parsed = JSON.parse(raw) as { username?: unknown };
-        if (typeof parsed.username === 'string' && parsed.username.trim()) {
-            return parsed.username.trim();
-        }
-    } catch (error) {
-        console.warn('userInfo 파싱 실패:', error);
-    }
-
-    return '사용자';
-}
-
 function ensureStringArray(value: unknown): string[] {
     if (!Array.isArray(value)) return [];
     return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
 }
 
-function normalizeReviewerKey(value: unknown): string | undefined {
-    if (typeof value === 'string' && value.trim()) return value.trim();
-    return undefined;
-}
-
-function normalizeStoredReview(value: unknown): StoredReview | null {
-    if (!value || typeof value !== 'object') return null;
-
-    const item = value as Partial<StoredReview>;
-    const parsedBookId = Number.parseInt(String(item.bookId ?? ''), 10);
-    const parsedRating = Number.parseInt(String(item.rating ?? ''), 10);
-
-    if (!item.id || !Number.isFinite(parsedBookId) || parsedBookId <= 0) return null;
-    if (!Number.isFinite(parsedRating) || parsedRating < 1 || parsedRating > 5) return null;
-
-    const title = typeof item.title === 'string' ? item.title.trim() : '';
-    const content = typeof item.content === 'string' ? item.content.trim() : '';
-    if (!title || !content) return null;
-
-    const visibility = item.visibility === 'friends' || item.visibility === 'private' ? item.visibility : 'public';
-
+function mapServerReviewToStored(item: NonNullable<ReviewListResponse['data']>['items'][number]): StoredReview {
     return {
-        id: item.id,
-        bookId: parsedBookId,
-        rating: parsedRating,
-        title,
-        content,
-        reviewerKey: normalizeReviewerKey(item.reviewerKey),
-        pros: typeof item.pros === 'string' && item.pros.trim() ? item.pros.trim() : null,
-        cons: typeof item.cons === 'string' && item.cons.trim() ? item.cons.trim() : null,
-        recommendTo: ensureStringArray(item.recommendTo),
-        hasSpoiler: Boolean(item.hasSpoiler),
-        visibility,
-        userDisplayName: typeof item.userDisplayName === 'string' && item.userDisplayName.trim() ? item.userDisplayName.trim() : '사용자',
-        helpfulCount: Number.isFinite(Number(item.helpfulCount)) ? Math.max(0, Number(item.helpfulCount)) : 0,
-        createdAt: typeof item.createdAt === 'string' && item.createdAt ? item.createdAt : new Date().toISOString(),
-        updatedAt: typeof item.updatedAt === 'string' && item.updatedAt ? item.updatedAt : new Date().toISOString()
+        id: Number(item.id),
+        bookId: Number(item.book_id),
+        rating: Number(item.rating),
+        title: String(item.title || '').trim(),
+        content: String(item.content || '').trim(),
+        pros: item.pros ? String(item.pros).trim() : null,
+        cons: item.cons ? String(item.cons).trim() : null,
+        recommendTo: ensureStringArray(item.recommend_to),
+        hasSpoiler: Boolean(item.has_spoiler),
+        visibility: item.visibility === 'friends' || item.visibility === 'private' ? item.visibility : 'public',
+        userDisplayName: String(item.user_display_name || '사용자').trim() || '사용자',
+        helpfulCount: Math.max(0, Number(item.helpful_count || 0)),
+        helpfulByMe: Boolean(item.helpful_by_me),
+        isMine: Boolean(item.is_mine),
+        createdAt: item.created_at || new Date().toISOString(),
+        updatedAt: item.updated_at || new Date().toISOString(),
     };
 }
 
-function getStoredReviews(): StoredReview[] {
-    const raw = localStorage.getItem(BOOK_DETAIL_LOCAL_REVIEW_STORAGE_KEY);
-    if (!raw) return [];
-
+async function readApiErrorMessage(response: Response, fallback: string): Promise<string> {
     try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-
-        return parsed
-            .map(normalizeStoredReview)
-            .filter((item): item is StoredReview => item !== null);
-    } catch (error) {
-        console.warn('로컬 리뷰 파싱 실패:', error);
-        return [];
-    }
-}
-
-function saveStoredReviews(reviews: StoredReview[]): void {
-    localStorage.setItem(BOOK_DETAIL_LOCAL_REVIEW_STORAGE_KEY, JSON.stringify(reviews));
-}
-
-function normalizeHelpfulVotesMap(value: unknown): HelpfulVotesMap {
-    if (!value || typeof value !== 'object') return {};
-
-    const normalized: HelpfulVotesMap = {};
-    Object.entries(value as Record<string, unknown>).forEach(([reviewId, voterKeys]) => {
-        if (!reviewId.trim() || !Array.isArray(voterKeys)) return;
-
-        const dedupedVoters = Array.from(new Set(
-            voterKeys
-                .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-                .map((item) => item.trim())
-        ));
-
-        if (dedupedVoters.length > 0) {
-            normalized[reviewId] = dedupedVoters;
-        }
-    });
-
-    return normalized;
-}
-
-function loadHelpfulVotesMap(): HelpfulVotesMap {
-    const raw = localStorage.getItem(BOOK_DETAIL_REVIEW_HELPFUL_VOTES_KEY);
-    if (!raw) return {};
-
-    try {
-        const parsed = JSON.parse(raw);
-        return normalizeHelpfulVotesMap(parsed);
-    } catch (error) {
-        console.warn('도움돼요 투표 데이터 파싱 실패:', error);
-        return {};
-    }
-}
-
-function saveHelpfulVotesMap(votesMap: HelpfulVotesMap): void {
-    localStorage.setItem(BOOK_DETAIL_REVIEW_HELPFUL_VOTES_KEY, JSON.stringify(votesMap));
-}
-
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-    try {
-        const parts = token.split('.');
-        if (parts.length < 2) return null;
-        const payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-        const payloadJson = decodeURIComponent(
-            atob(payloadBase64)
-                .split('')
-                .map((char) => `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`)
-                .join('')
-        );
-        const payload = JSON.parse(payloadJson);
-        if (!payload || typeof payload !== 'object') return null;
-        return payload as Record<string, unknown>;
+        const payload = await response.json();
+        if (typeof payload?.detail === 'string' && payload.detail.trim()) return payload.detail;
     } catch {
-        return null;
+        // ignore
     }
+    return fallback;
 }
 
-function getCurrentHelpfulVoterKey(): string | null {
+async function fetchAndRenderBookReviews(bookId: number): Promise<void> {
+    const headers: HeadersInit = {};
     const token = getAccessToken();
-    if (token) {
-        const payload = decodeJwtPayload(token);
-        const tokenCandidates = [
-            payload?.sub,
-            payload?.user_id,
-            payload?.id,
-            payload?.email,
-            payload?.preferred_username,
-            payload?.username
-        ];
-
-        for (const candidate of tokenCandidates) {
-            if (typeof candidate === 'string' && candidate.trim()) {
-                return `token:${candidate.trim().toLowerCase()}`;
-            }
-            if (typeof candidate === 'number' && Number.isFinite(candidate)) {
-                return `token:${candidate}`;
-            }
-        }
-    }
-
-    const rawUserInfo = localStorage.getItem('userInfo');
-    if (!rawUserInfo) return null;
+    if (token) headers.Authorization = `Bearer ${token}`;
 
     try {
-        const parsed = JSON.parse(rawUserInfo) as {
-            id?: unknown;
-            userId?: unknown;
-            email?: unknown;
-            username?: unknown;
-        };
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/reviews/books/${bookId}`, { headers });
+        if (!response.ok) {
+            throw new Error(await readApiErrorMessage(response, '리뷰 정보를 불러오지 못했습니다.'));
+        }
 
-        if (typeof parsed.id === 'string' && parsed.id.trim()) return `user:${parsed.id.trim()}`;
-        if (typeof parsed.id === 'number' && Number.isFinite(parsed.id)) return `user:${parsed.id}`;
-        if (typeof parsed.userId === 'string' && parsed.userId.trim()) return `user:${parsed.userId.trim()}`;
-        if (typeof parsed.userId === 'number' && Number.isFinite(parsed.userId)) return `user:${parsed.userId}`;
-        if (typeof parsed.email === 'string' && parsed.email.trim()) return `user:${parsed.email.trim().toLowerCase()}`;
-        if (typeof parsed.username === 'string' && parsed.username.trim()) return `user:${parsed.username.trim()}`;
+        const result = await response.json() as ReviewListResponse;
+        if (!result.success) {
+            throw new Error(result.detail || '리뷰 정보를 불러오지 못했습니다.');
+        }
+
+        const items = Array.isArray(result.data?.items) ? result.data?.items : [];
+        currentBookReviews = items.map(mapServerReviewToStored);
+
+        renderLocalReviewSummary(currentBookReviews);
+        renderLocalReviewList(currentBookReviews);
+
+        const average = Number(result.data?.summary?.average_rating || 0);
+        const count = Number(result.data?.summary?.review_count || 0);
+        setBookRatingUI(
+            Number.isFinite(average) ? average : 0,
+            Number.isFinite(count) ? Math.max(0, count) : 0,
+        );
     } catch (error) {
-        console.warn('userInfo 파싱 실패:', error);
+        console.error('리뷰 조회 실패:', error);
+        currentBookReviews = [];
+        renderLocalReviewSummary(currentBookReviews);
+        renderLocalReviewList(currentBookReviews);
+        setBookRatingUI(0, 0);
     }
-
-    return null;
 }
 
 function getLocalReviewsByBookId(bookId: number): StoredReview[] {
-    return getStoredReviews()
+    return currentBookReviews
         .filter((item) => item.bookId === bookId)
         .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-}
-
-function isOwnedByCurrentUser(review: StoredReview, reviewerKey: string | null, userDisplayName: string): boolean {
-    if (review.reviewerKey && reviewerKey) {
-        return review.reviewerKey === reviewerKey;
-    }
-
-    return review.userDisplayName === userDisplayName;
 }
 
 function mapRecommendTag(tag: string): string {
@@ -417,26 +324,22 @@ function renderLocalReviewList(reviews: StoredReview[]): void {
         return;
     }
 
-    const currentUserName = getCurrentUserDisplayName();
-    const helpfulVotesMap = loadHelpfulVotesMap();
-    const currentVoterKey = getCurrentHelpfulVoterKey();
-
     reviewsList.innerHTML = reviews.map((review) => {
         const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
         const avatarText = escapeHtml((review.userDisplayName || '독').trim().slice(0, 1) || '독');
         const recommendTags = review.recommendTo
             .map((tag) => `<span class="review-tag">${escapeHtml(mapRecommendTag(tag))}</span>`)
             .join('');
-        const isMine = isOwnedByCurrentUser(review, currentVoterKey, currentUserName);
-        const isSpoilerLocked = review.hasSpoiler && !revealedSpoilerReviewIds.has(review.id);
-        const helpfulVoters = helpfulVotesMap[review.id] || [];
-        const didHelpful = Boolean(currentVoterKey && helpfulVoters.includes(currentVoterKey));
+        const isMine = Boolean(review.isMine);
+        const reviewIdText = String(review.id);
+        const isSpoilerLocked = review.hasSpoiler && !revealedSpoilerReviewIds.has(reviewIdText);
+        const didHelpful = Boolean(review.helpfulByMe);
         const helpfulClassName = ['review-helpful', didHelpful ? 'active' : '', isMine ? 'disabled' : '']
             .filter(Boolean)
             .join(' ');
 
         return `
-            <article class="review-item ${isSpoilerLocked ? 'spoiler-locked' : ''}" data-review-id="${review.id}">
+            <article class="review-item ${isSpoilerLocked ? 'spoiler-locked' : ''}" data-review-id="${reviewIdText}">
                 <div class="review-item-inner">
                     <div class="review-top">
                         <div class="reviewer-profile">
@@ -485,15 +388,15 @@ function renderLocalReviewList(reviews: StoredReview[]): void {
                         <button
                             type="button"
                             class="${helpfulClassName}"
-                            data-review-id="${review.id}"
+                            data-review-id="${reviewIdText}"
                             aria-pressed="${didHelpful ? 'true' : 'false'}"
                             ${isMine ? 'disabled aria-disabled="true" title="본인 리뷰에는 도움돼요를 누를 수 없습니다."' : ''}
                         >
                             도움돼요 <span>${review.helpfulCount}</span>
                         </button>
                         ${isMine ? `
-                            <button type="button" class="btn-edit-review" data-edit-review-id="${review.id}">수정</button>
-                            <button type="button" class="btn-delete-review" data-delete-review-id="${review.id}">삭제</button>
+                            <button type="button" class="btn-edit-review" data-edit-review-id="${reviewIdText}">수정</button>
+                            <button type="button" class="btn-delete-review" data-delete-review-id="${reviewIdText}">삭제</button>
                         ` : ''}
                     </div>
                 </div>
@@ -501,7 +404,7 @@ function renderLocalReviewList(reviews: StoredReview[]): void {
                     <div class="review-spoiler-overlay" role="alert">
                         <p class="review-spoiler-warning">이 리뷰에는 스포일러가 포함되어 있습니다.</p>
                         <p class="review-spoiler-subtext">내용을 확인하시겠어요?</p>
-                        <button type="button" class="review-spoiler-confirm" data-spoiler-review-id="${review.id}">
+                        <button type="button" class="review-spoiler-confirm" data-spoiler-review-id="${reviewIdText}">
                             확인하고 보기
                         </button>
                     </div>
@@ -515,14 +418,6 @@ function renderLocalReviews(book: BookData): void {
     const reviews = getLocalReviewsByBookId(book.id);
     renderLocalReviewSummary(reviews);
     renderLocalReviewList(reviews);
-
-    if (reviews.length > 0) {
-        const localAverage = reviews.reduce((acc, item) => acc + item.rating, 0) / reviews.length;
-        setBookRatingUI(localAverage, reviews.length);
-        return;
-    }
-
-    setBookRatingUI(0, 0);
 }
 
 // URL에서 책 ID 가져오기
@@ -596,8 +491,11 @@ function renderBookData(book: BookData): void {
     const isbn = document.getElementById('isbn');
     if (isbn) isbn.textContent = book.isbn;
 
-    // 평점(로컬 리뷰가 없는 초기 상태는 0.0)
-    setBookRatingUI(0, 0);
+    // 평점(서버 집계값 표시 후 리뷰 목록 API로 동기화)
+    setBookRatingUI(
+        Number.isFinite(Number(book.rating)) ? Number(book.rating) : 0,
+        Number.isFinite(Number(book.review_count)) ? Number(book.review_count) : 0
+    );
 
     // 가격 (정가만 표시)
     const finalPrice = document.getElementById('finalPrice');
@@ -630,7 +528,9 @@ function renderBookData(book: BookData): void {
         console.error('위시리스트 상태 동기화 실패:', error);
     });
 
+    currentBookReviews = [];
     renderLocalReviews(book);
+    void fetchAndRenderBookReviews(book.id);
 
     console.log('✅ 책 데이터 렌더링 완료');
 }
@@ -1162,46 +1062,44 @@ function initReviewInteractions(): void {
 
             const targetId = helpfulBtn.dataset.reviewId;
             if (!targetId) return;
-            const voterKey = getCurrentHelpfulVoterKey();
-            if (!voterKey) {
-                alert('사용자 정보를 확인할 수 없습니다. 다시 로그인해주세요.');
-                return;
-            }
+            const reviewId = Number.parseInt(targetId, 10);
+            if (!Number.isFinite(reviewId) || reviewId <= 0) return;
 
-            const reviews = getStoredReviews();
-            const index = reviews.findIndex((item) => item.id === targetId);
-            if (index < 0) return;
-            const currentUserName = getCurrentUserDisplayName();
-            const isMine = isOwnedByCurrentUser(reviews[index], voterKey, currentUserName);
+            const review = currentBookReviews.find((item) => item.id === reviewId);
+            if (!review) return;
+
+            const isMine = Boolean(review.isMine);
             if (isMine) {
                 alert('본인 리뷰에는 도움돼요를 누를 수 없습니다.');
                 return;
             }
 
-            const votesMap = loadHelpfulVotesMap();
-            const voters = new Set(votesMap[targetId] || []);
-            const alreadyVoted = voters.has(voterKey);
-
-            if (alreadyVoted) {
-                voters.delete(voterKey);
-                reviews[index].helpfulCount = Math.max(0, (reviews[index].helpfulCount || 0) - 1);
-            } else {
-                voters.add(voterKey);
-                reviews[index].helpfulCount = (reviews[index].helpfulCount || 0) + 1;
+            const token = getAccessToken();
+            if (!token) {
+                redirectToLoginWithMessage('도움돼요는 로그인 후 사용할 수 있습니다.');
+                return;
             }
 
-            if (voters.size > 0) {
-                votesMap[targetId] = Array.from(voters);
-            } else {
-                delete votesMap[targetId];
-            }
-
-            saveStoredReviews(reviews);
-            saveHelpfulVotesMap(votesMap);
-
-            if (currentBook) {
-                renderLocalReviews(currentBook);
-            }
+            fetch(`${BOOK_DETAIL_API_BASE_URL}/reviews/${reviewId}/helpful`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+            })
+                .then(async (response) => {
+                    if (!response.ok) {
+                        throw new Error(await readApiErrorMessage(response, '도움돼요 처리에 실패했습니다.'));
+                    }
+                })
+                .then(() => {
+                    if (currentBook) {
+                        void fetchAndRenderBookReviews(currentBook.id);
+                    }
+                })
+                .catch((error: unknown) => {
+                    alert(error instanceof Error ? error.message : '도움돼요 처리 중 오류가 발생했습니다.');
+                });
             return;
         }
 
@@ -1222,14 +1120,12 @@ function initReviewInteractions(): void {
 
             const targetId = deleteBtn.dataset.deleteReviewId;
             if (!targetId) return;
+            const reviewId = Number.parseInt(targetId, 10);
+            if (!Number.isFinite(reviewId) || reviewId <= 0) return;
 
-            const reviews = getStoredReviews();
-            const index = reviews.findIndex((item) => item.id === targetId);
-            if (index < 0) return;
-
-            const currentVoterKey = getCurrentHelpfulVoterKey();
-            const currentUserName = getCurrentUserDisplayName();
-            if (!isOwnedByCurrentUser(reviews[index], currentVoterKey, currentUserName)) {
+            const review = currentBookReviews.find((item) => item.id === reviewId);
+            if (!review) return;
+            if (!review.isMine) {
                 alert('본인 리뷰만 삭제할 수 있습니다.');
                 return;
             }
@@ -1237,20 +1133,33 @@ function initReviewInteractions(): void {
             const shouldDelete = confirm('리뷰를 삭제하시겠습니까?');
             if (!shouldDelete) return;
 
-            const nextReviews = reviews.filter((item) => item.id !== targetId);
-            saveStoredReviews(nextReviews);
-
-            const votesMap = loadHelpfulVotesMap();
-            if (targetId in votesMap) {
-                delete votesMap[targetId];
-                saveHelpfulVotesMap(votesMap);
+            const token = getAccessToken();
+            if (!token) {
+                redirectToLoginWithMessage('로그인이 필요한 서비스입니다.');
+                return;
             }
 
-            revealedSpoilerReviewIds.delete(targetId);
-
-            if (currentBook) {
-                renderLocalReviews(currentBook);
-            }
+            fetch(`${BOOK_DETAIL_API_BASE_URL}/reviews/${reviewId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+            })
+                .then(async (response) => {
+                    if (!response.ok) {
+                        throw new Error(await readApiErrorMessage(response, '리뷰 삭제에 실패했습니다.'));
+                    }
+                })
+                .then(() => {
+                    revealedSpoilerReviewIds.delete(String(reviewId));
+                    if (currentBook) {
+                        void fetchAndRenderBookReviews(currentBook.id);
+                    }
+                })
+                .catch((error: unknown) => {
+                    alert(error instanceof Error ? error.message : '리뷰 삭제 중 오류가 발생했습니다.');
+                });
             return;
         }
 

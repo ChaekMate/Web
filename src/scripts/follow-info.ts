@@ -54,6 +54,10 @@ interface FollowStatusResponse {
     };
 }
 
+interface AuthMeResponse {
+    id?: number;
+}
+
 interface FollowToggleResponse {
     success: boolean;
     data: {
@@ -73,6 +77,7 @@ interface CompletedBook {
 let currentTargetUserId: number | null = null;
 let currentTargetName = '팔로우 계정';
 let currentTargetAvatar = DEFAULT_AVATAR;
+let currentUserId: number | null = null;
 
 function escapeHtml(value: string): string {
     return value
@@ -151,6 +156,7 @@ function loadFollowedUsers(): FollowedUser[] {
         return parsed
             .map(normalizeFollowedUser)
             .filter((item): item is FollowedUser => item !== null)
+            .filter((item) => !currentUserId || item.userId !== currentUserId)
             .sort((a, b) => new Date(b.followedAt).getTime() - new Date(a.followedAt).getTime());
     } catch {
         return [];
@@ -159,6 +165,12 @@ function loadFollowedUsers(): FollowedUser[] {
 
 function saveFollowedUsers(users: FollowedUser[]): void {
     localStorage.setItem(FOLLOWED_USERS_STORAGE_KEY, JSON.stringify(users));
+}
+
+function sanitizeFollowedUsersByCurrentUser(): void {
+    if (!currentUserId) return;
+    const next = loadFollowedUsers().filter((item) => item.userId !== currentUserId);
+    saveFollowedUsers(next);
 }
 
 function upsertFollowedUser(user: FollowedUser): void {
@@ -232,7 +244,10 @@ function parseTargetFromQuery(): { userId: number | null; name: string; avatar: 
 
 function resolveInitialTarget(): { userId: number | null; name: string; avatar: string } {
     const queryTarget = parseTargetFromQuery();
-    if (queryTarget.userId) return queryTarget;
+    if (queryTarget.userId && (!currentUserId || queryTarget.userId !== currentUserId)) return queryTarget;
+    if (queryTarget.userId && currentUserId && queryTarget.userId === currentUserId) {
+        return { userId: null, name: '', avatar: DEFAULT_AVATAR };
+    }
 
     const followedUsers = loadFollowedUsers();
     if (!followedUsers.length) return queryTarget;
@@ -243,6 +258,27 @@ function resolveInitialTarget(): { userId: number | null; name: string; avatar: 
         name: first.name,
         avatar: first.avatar || DEFAULT_AVATAR
     };
+}
+
+async function fetchCurrentUserId(): Promise<number | null> {
+    const token = getToken();
+    if (!token) return null;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+        if (!response.ok) return null;
+
+        const result = await response.json() as AuthMeResponse;
+        const id = Number(result?.id);
+        if (!Number.isFinite(id) || id <= 0) return null;
+        return id;
+    } catch {
+        return null;
+    }
 }
 
 function renderProfileHeader(): void {
@@ -470,6 +506,11 @@ function setFollowerCount(count: number): void {
 
 function syncFollowedUserCache(following: boolean, followersCount?: number): void {
     if (!currentTargetUserId) return;
+    if (currentUserId && currentTargetUserId === currentUserId) {
+        removeFollowedUser(currentTargetUserId);
+        renderFollowedAccountList(currentTargetUserId);
+        return;
+    }
 
     if (following) {
         upsertFollowedUser({
@@ -581,6 +622,8 @@ function initSearch(): void {
 
 async function initFollowInfo(): Promise<void> {
     initSearch();
+    currentUserId = await fetchCurrentUserId();
+    sanitizeFollowedUsersByCurrentUser();
 
     const target = resolveInitialTarget();
     renderFollowedAccountList(target.userId);

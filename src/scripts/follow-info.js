@@ -6,6 +6,7 @@ const FEED_MAX_PAGES = 5;
 let currentTargetUserId = null;
 let currentTargetName = '팔로우 계정';
 let currentTargetAvatar = DEFAULT_AVATAR;
+let currentUserId = null;
 function escapeHtml(value) {
     return value
         .replace(/&/g, '&amp;')
@@ -82,6 +83,7 @@ function loadFollowedUsers() {
         return parsed
             .map(normalizeFollowedUser)
             .filter((item) => item !== null)
+            .filter((item) => !currentUserId || item.userId !== currentUserId)
             .sort((a, b) => new Date(b.followedAt).getTime() - new Date(a.followedAt).getTime());
     }
     catch (_a) {
@@ -90,6 +92,12 @@ function loadFollowedUsers() {
 }
 function saveFollowedUsers(users) {
     localStorage.setItem(FOLLOWED_USERS_STORAGE_KEY, JSON.stringify(users));
+}
+function sanitizeFollowedUsersByCurrentUser() {
+    if (!currentUserId)
+        return;
+    const next = loadFollowedUsers().filter((item) => item.userId !== currentUserId);
+    saveFollowedUsers(next);
 }
 function upsertFollowedUser(user) {
     const users = loadFollowedUsers();
@@ -155,8 +163,11 @@ function parseTargetFromQuery() {
 }
 function resolveInitialTarget() {
     const queryTarget = parseTargetFromQuery();
-    if (queryTarget.userId)
+    if (queryTarget.userId && (!currentUserId || queryTarget.userId !== currentUserId))
         return queryTarget;
+    if (queryTarget.userId && currentUserId && queryTarget.userId === currentUserId) {
+        return { userId: null, name: '', avatar: DEFAULT_AVATAR };
+    }
     const followedUsers = loadFollowedUsers();
     if (!followedUsers.length)
         return queryTarget;
@@ -166,6 +177,28 @@ function resolveInitialTarget() {
         name: first.name,
         avatar: first.avatar || DEFAULT_AVATAR
     };
+}
+async function fetchCurrentUserId() {
+    const token = getToken();
+    if (!token)
+        return null;
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        const id = Number(result === null || result === void 0 ? void 0 : result.id);
+        if (!Number.isFinite(id) || id <= 0)
+            return null;
+        return id;
+    }
+    catch (_a) {
+        return null;
+    }
 }
 function renderProfileHeader() {
     const avatarEl = document.getElementById('targetAvatar');
@@ -384,6 +417,11 @@ function setFollowerCount(count) {
 function syncFollowedUserCache(following, followersCount) {
     if (!currentTargetUserId)
         return;
+    if (currentUserId && currentTargetUserId === currentUserId) {
+        removeFollowedUser(currentTargetUserId);
+        renderFollowedAccountList(currentTargetUserId);
+        return;
+    }
     if (following) {
         upsertFollowedUser({
             userId: currentTargetUserId,
@@ -485,6 +523,8 @@ function initSearch() {
 async function initFollowInfo() {
     var _a, _b;
     initSearch();
+    currentUserId = await fetchCurrentUserId();
+    sanitizeFollowedUsersByCurrentUser();
     const target = resolveInitialTarget();
     renderFollowedAccountList(target.userId);
     if (!target.userId) {
