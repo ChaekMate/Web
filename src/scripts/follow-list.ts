@@ -25,6 +25,10 @@ interface FollowStatusResponse {
     };
 }
 
+interface AuthMeResponse {
+    id?: number;
+}
+
 let currentListType: FollowListType = 'following';
 let followingUsers: FollowUser[] = [];
 let followerUsers: FollowUser[] = [];
@@ -99,6 +103,10 @@ function parseUserStorage(key: string): FollowUser[] {
     } catch {
         return [];
     }
+}
+
+function saveUsersToStorageKey(key: string, users: FollowUser[]): void {
+    localStorage.setItem(key, JSON.stringify(users));
 }
 
 function loadFollowingUsers(): FollowUser[] {
@@ -241,6 +249,7 @@ async function hydrateFollowerCounts(users: FollowUser[]): Promise<FollowUser[]>
 
             const result = await response.json() as FollowStatusResponse;
             if (!result.success) return user;
+            if (result.data.self) return null;
 
             return {
                 ...user,
@@ -251,7 +260,28 @@ async function hydrateFollowerCounts(users: FollowUser[]): Promise<FollowUser[]>
         }
     }));
 
-    return enriched;
+    return enriched.filter((item): item is FollowUser => item !== null);
+}
+
+async function fetchCurrentUserId(): Promise<number | null> {
+    const token = getToken();
+    if (!token) return null;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+        if (!response.ok) return null;
+
+        const result = await response.json() as AuthMeResponse;
+        const id = Number(result?.id);
+        if (!Number.isFinite(id) || id <= 0) return null;
+        return id;
+    } catch {
+        return null;
+    }
 }
 
 function initHeaderSearch(): void {
@@ -306,6 +336,18 @@ function bindUiEvents(): void {
 async function loadAndRender(): Promise<void> {
     followingUsers = loadFollowingUsers();
     followerUsers = loadFollowerUsers();
+
+    const currentUserId = await fetchCurrentUserId();
+    if (currentUserId) {
+        followingUsers = followingUsers.filter((user) => user.userId !== currentUserId);
+        followerUsers = followerUsers.filter((user) => user.userId !== currentUserId);
+
+        saveUsersToStorageKey(FOLLOWING_STORAGE_KEY, followingUsers);
+        FOLLOWER_STORAGE_KEYS.forEach((key) => {
+            const filtered = parseUserStorage(key).filter((user) => user.userId !== currentUserId);
+            saveUsersToStorageKey(key, filtered);
+        });
+    }
 
     followingUsers = await hydrateFollowerCounts(followingUsers);
     followerUsers = await hydrateFollowerCounts(followerUsers);

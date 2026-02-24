@@ -76,6 +76,9 @@ function parseUserStorage(key) {
         return [];
     }
 }
+function saveUsersToStorageKey(key, users) {
+    localStorage.setItem(key, JSON.stringify(users));
+}
 function loadFollowingUsers() {
     return parseUserStorage(FOLLOWING_STORAGE_KEY)
         .sort((a, b) => new Date(b.followedAt).getTime() - new Date(a.followedAt).getTime());
@@ -203,13 +206,37 @@ async function hydrateFollowerCounts(users) {
             const result = await response.json();
             if (!result.success)
                 return user;
+            if (result.data.self)
+                return null;
             return Object.assign(Object.assign({}, user), { followerCount: Number(result.data.followers_count || 0) });
         }
         catch (_a) {
             return user;
         }
     }));
-    return enriched;
+    return enriched.filter((item) => item !== null);
+}
+async function fetchCurrentUserId() {
+    const token = getToken();
+    if (!token)
+        return null;
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        const id = Number(result === null || result === void 0 ? void 0 : result.id);
+        if (!Number.isFinite(id) || id <= 0)
+            return null;
+        return id;
+    }
+    catch (_a) {
+        return null;
+    }
 }
 function initHeaderSearch() {
     const searchBtn = document.getElementById('searchBtn');
@@ -258,6 +285,16 @@ function bindUiEvents() {
 async function loadAndRender() {
     followingUsers = loadFollowingUsers();
     followerUsers = loadFollowerUsers();
+    const currentUserId = await fetchCurrentUserId();
+    if (currentUserId) {
+        followingUsers = followingUsers.filter((user) => user.userId !== currentUserId);
+        followerUsers = followerUsers.filter((user) => user.userId !== currentUserId);
+        saveUsersToStorageKey(FOLLOWING_STORAGE_KEY, followingUsers);
+        FOLLOWER_STORAGE_KEYS.forEach((key) => {
+            const filtered = parseUserStorage(key).filter((user) => user.userId !== currentUserId);
+            saveUsersToStorageKey(key, filtered);
+        });
+    }
     followingUsers = await hydrateFollowerCounts(followingUsers);
     followerUsers = await hydrateFollowerCounts(followerUsers);
     renderSummary();
