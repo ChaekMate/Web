@@ -1,0 +1,521 @@
+const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const DEFAULT_AVATAR = '/src/images/default-profile.svg';
+const FOLLOWED_USERS_STORAGE_KEY = 'chaekmate_followed_users';
+const FEED_PAGE_SIZE = 50;
+const FEED_MAX_PAGES = 5;
+let currentTargetUserId = null;
+let currentTargetName = '팔로우 계정';
+let currentTargetAvatar = DEFAULT_AVATAR;
+function escapeHtml(value) {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+function getToken() {
+    const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
+    if (!raw)
+        return null;
+    const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    return token || null;
+}
+function authHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = getToken();
+    if (token)
+        headers.Authorization = `Bearer ${token}`;
+    return headers;
+}
+function getCurrentPathWithQuery() {
+    return `${window.location.pathname}${window.location.search}`;
+}
+function requireLogin(message) {
+    if (getToken())
+        return true;
+    if (confirm(`${message}\n로그인 페이지로 이동할까요?`)) {
+        window.location.href = `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
+    }
+    return false;
+}
+function normalizeUserHandle(name) {
+    const clean = (name || '').trim();
+    if (!clean)
+        return '@reader';
+    return clean.startsWith('@') ? clean : `@${clean.replace(/\s+/g, '_')}`;
+}
+function trimText(value, maxLength = 96) {
+    const clean = (value || '').trim();
+    if (clean.length <= maxLength)
+        return clean;
+    return `${clean.slice(0, maxLength)}...`;
+}
+function normalizeFollowedUser(value) {
+    var _a;
+    if (!value || typeof value !== 'object')
+        return null;
+    const item = value;
+    const userId = Number.parseInt(String((_a = item.userId) !== null && _a !== void 0 ? _a : ''), 10);
+    if (!Number.isFinite(userId) || userId <= 0)
+        return null;
+    const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `@user_${userId}`;
+    const avatar = typeof item.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : DEFAULT_AVATAR;
+    const followedAt = typeof item.followedAt === 'string' && item.followedAt ? item.followedAt : new Date().toISOString();
+    const followerCount = Number.isFinite(Number(item.followerCount)) ? Math.max(0, Number(item.followerCount)) : undefined;
+    return {
+        userId,
+        name,
+        avatar,
+        followedAt,
+        followerCount
+    };
+}
+function loadFollowedUsers() {
+    const raw = localStorage.getItem(FOLLOWED_USERS_STORAGE_KEY);
+    if (!raw)
+        return [];
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return [];
+        return parsed
+            .map(normalizeFollowedUser)
+            .filter((item) => item !== null)
+            .sort((a, b) => new Date(b.followedAt).getTime() - new Date(a.followedAt).getTime());
+    }
+    catch (_a) {
+        return [];
+    }
+}
+function saveFollowedUsers(users) {
+    localStorage.setItem(FOLLOWED_USERS_STORAGE_KEY, JSON.stringify(users));
+}
+function upsertFollowedUser(user) {
+    const users = loadFollowedUsers();
+    const next = users.filter((item) => item.userId !== user.userId);
+    next.unshift(user);
+    saveFollowedUsers(next.slice(0, 50));
+}
+function removeFollowedUser(userId) {
+    const users = loadFollowedUsers().filter((item) => item.userId !== userId);
+    saveFollowedUsers(users);
+}
+function renderFollowedAccountList(selectedUserId) {
+    const listEl = document.getElementById('followedAccountList');
+    if (!listEl)
+        return;
+    const users = loadFollowedUsers();
+    if (!users.length) {
+        listEl.innerHTML = '<li class="empty">아직 팔로우한 계정이 없습니다.</li>';
+        return;
+    }
+    listEl.innerHTML = users.map((item) => `
+        <li>
+            <button
+                type="button"
+                class="followed-account-item-btn ${selectedUserId === item.userId ? 'active' : ''}"
+                data-user-id="${item.userId}"
+                data-user-name="${escapeHtml(item.name)}"
+                data-user-avatar="${escapeHtml(item.avatar || DEFAULT_AVATAR)}"
+            >
+                <img src="${escapeHtml(item.avatar || DEFAULT_AVATAR)}" alt="${escapeHtml(item.name)}">
+                <div>
+                    <strong>${escapeHtml(item.name)}</strong>
+                    <span>${normalizeUserHandle(item.name)}</span>
+                </div>
+            </button>
+        </li>
+    `).join('');
+    listEl.querySelectorAll('.followed-account-item-btn').forEach((button) => {
+        button.addEventListener('click', () => {
+            const target = button;
+            const userId = Number.parseInt(target.dataset.userId || '', 10);
+            if (!Number.isFinite(userId) || userId <= 0)
+                return;
+            const userName = target.dataset.userName || '';
+            const userAvatar = target.dataset.userAvatar || DEFAULT_AVATAR;
+            const params = new URLSearchParams({
+                userId: String(userId),
+                name: userName,
+                avatar: userAvatar
+            });
+            window.location.href = `/follow-info.html?${params.toString()}`;
+        });
+    });
+}
+function parseTargetFromQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const userIdRaw = params.get('userId') || params.get('id');
+    const userIdParsed = Number.parseInt(userIdRaw || '', 10);
+    const userId = Number.isFinite(userIdParsed) && userIdParsed > 0 ? userIdParsed : null;
+    const name = (params.get('name') || '').trim();
+    const avatar = (params.get('avatar') || '').trim() || DEFAULT_AVATAR;
+    return { userId, name, avatar };
+}
+function resolveInitialTarget() {
+    const queryTarget = parseTargetFromQuery();
+    if (queryTarget.userId)
+        return queryTarget;
+    const followedUsers = loadFollowedUsers();
+    if (!followedUsers.length)
+        return queryTarget;
+    const first = followedUsers[0];
+    return {
+        userId: first.userId,
+        name: first.name,
+        avatar: first.avatar || DEFAULT_AVATAR
+    };
+}
+function renderProfileHeader() {
+    const avatarEl = document.getElementById('targetAvatar');
+    const nameEl = document.getElementById('targetName');
+    const handleEl = document.getElementById('targetHandle');
+    if (avatarEl) {
+        avatarEl.src = currentTargetAvatar || DEFAULT_AVATAR;
+        avatarEl.onerror = () => {
+            avatarEl.src = DEFAULT_AVATAR;
+        };
+    }
+    if (nameEl)
+        nameEl.textContent = currentTargetName || '팔로우 계정';
+    if (handleEl)
+        handleEl.textContent = normalizeUserHandle(currentTargetName);
+}
+function renderNoTargetState() {
+    const activityList = document.getElementById('activityList');
+    const completedBooks = document.getElementById('completedBooks');
+    const followBtn = document.getElementById('followToggleBtn');
+    const followHint = document.getElementById('followHint');
+    if (activityList)
+        activityList.innerHTML = '<p class="empty">조회할 계정을 선택해주세요.</p>';
+    if (completedBooks)
+        completedBooks.innerHTML = '<p class="empty">완독 도서 정보가 없습니다.</p>';
+    if (followBtn) {
+        followBtn.disabled = true;
+        followBtn.textContent = '계정 선택 필요';
+    }
+    if (followHint)
+        followHint.textContent = '문장 상세 페이지에서 작성자를 팔로우하면 목록에 표시됩니다.';
+}
+async function fetchFeedPage(offset) {
+    try {
+        const params = new URLSearchParams({
+            sort: 'latest',
+            limit: String(FEED_PAGE_SIZE),
+            offset: String(offset)
+        });
+        const response = await fetch(`${API_BASE_URL}/sentences?${params.toString()}`);
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        if (!result.success)
+            return null;
+        return result.data;
+    }
+    catch (error) {
+        console.error('문장 피드 조회 실패:', error);
+        return null;
+    }
+}
+async function loadTargetActivities(userId) {
+    let offset = 0;
+    let total = Number.MAX_SAFE_INTEGER;
+    let page = 0;
+    const collected = [];
+    while (offset < total && page < FEED_MAX_PAGES) {
+        const data = await fetchFeedPage(offset);
+        if (!data)
+            break;
+        total = data.total;
+        const matched = data.items.filter((item) => { var _a; return Number((_a = item.author) === null || _a === void 0 ? void 0 : _a.id) === userId; });
+        collected.push(...matched);
+        offset += FEED_PAGE_SIZE;
+        page += 1;
+        if (!data.items.length)
+            break;
+    }
+    return collected;
+}
+function renderActivities(items) {
+    const listEl = document.getElementById('activityList');
+    if (!listEl)
+        return;
+    if (!items.length) {
+        listEl.innerHTML = '<p class="empty">공개된 SNS 활동 내역이 없습니다.</p>';
+        return;
+    }
+    listEl.innerHTML = items.map((item) => {
+        var _a;
+        return `
+        <article class="activity-item">
+            <div class="activity-main">
+                <p class="activity-quote">"${escapeHtml(trimText(item.quote, 120))}"</p>
+                <p class="activity-meta">
+                    ${escapeHtml(item.date_text || '-')}
+                    · ${escapeHtml(item.book.title || '-')}
+                    · 좋아요 ${Number(((_a = item.stats) === null || _a === void 0 ? void 0 : _a.likes) || 0).toLocaleString()}
+                </p>
+            </div>
+            <div class="activity-actions">
+                <button type="button" class="activity-view-btn" data-sentence-id="${item.id}">등록 글 확인</button>
+            </div>
+        </article>
+    `;
+    }).join('');
+    listEl.querySelectorAll('.activity-view-btn').forEach((button) => {
+        button.addEventListener('click', () => {
+            const id = Number.parseInt(button.dataset.sentenceId || '', 10);
+            if (!Number.isFinite(id) || id <= 0)
+                return;
+            window.location.href = `/sentence-detail.html?id=${id}`;
+        });
+    });
+}
+function extractCompletedBooks(items) {
+    const bookMap = new Map();
+    items.forEach((item) => {
+        var _a, _b, _c, _d;
+        const bookId = Number(((_a = item.book) === null || _a === void 0 ? void 0 : _a.id) || 0);
+        if (!Number.isFinite(bookId) || bookId <= 0)
+            return;
+        const existing = bookMap.get(bookId);
+        if (existing) {
+            existing.activityCount += 1;
+            return;
+        }
+        bookMap.set(bookId, {
+            id: bookId,
+            title: ((_b = item.book) === null || _b === void 0 ? void 0 : _b.title) || '도서 제목 없음',
+            author: ((_c = item.book) === null || _c === void 0 ? void 0 : _c.author) || '저자 정보 없음',
+            coverImage: ((_d = item.book) === null || _d === void 0 ? void 0 : _d.cover_image) || DEFAULT_AVATAR,
+            activityCount: 1
+        });
+    });
+    return Array.from(bookMap.values())
+        .sort((a, b) => b.activityCount - a.activityCount || a.title.localeCompare(b.title))
+        .slice(0, 12);
+}
+function renderCompletedBooks(books) {
+    const gridEl = document.getElementById('completedBooks');
+    if (!gridEl)
+        return;
+    if (!books.length) {
+        gridEl.innerHTML = '<p class="empty">완독으로 표시할 도서가 없습니다.</p>';
+        return;
+    }
+    gridEl.innerHTML = books.map((book) => `
+        <article class="completed-card" data-book-id="${book.id}">
+            <img class="completed-cover" src="${escapeHtml(book.coverImage || DEFAULT_AVATAR)}" alt="${escapeHtml(book.title)}">
+            <div class="completed-info">
+                <h3>${escapeHtml(trimText(book.title, 44))}</h3>
+                <p>${escapeHtml(trimText(book.author, 28))}</p>
+                <p class="meta">문장 등록 ${book.activityCount}회</p>
+            </div>
+        </article>
+    `).join('');
+    gridEl.querySelectorAll('.completed-card').forEach((card) => {
+        card.addEventListener('click', () => {
+            const id = Number.parseInt(card.dataset.bookId || '', 10);
+            if (!Number.isFinite(id) || id <= 0)
+                return;
+            window.location.href = `/book-detail.html?id=${id}`;
+        });
+    });
+}
+function setSummaryCounts(activityCount, completedCount) {
+    const activityCountEl = document.getElementById('activityCount');
+    const completedCountEl = document.getElementById('completedCount');
+    if (activityCountEl)
+        activityCountEl.textContent = activityCount.toLocaleString();
+    if (completedCountEl)
+        completedCountEl.textContent = completedCount.toLocaleString();
+}
+function buildDummyTendency(userId, userName) {
+    const labels = ['몰입형 독서', '탐구형 독서', '감성형 독서', '실천형 독서'];
+    const nameSeed = Array.from(userName || '').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const seed = userId * 37 + nameSeed;
+    const rawScores = labels.map((_, index) => ((seed + (index + 3) * 53) % 40) + 20);
+    const total = rawScores.reduce((acc, value) => acc + value, 0);
+    const normalized = rawScores.map((value) => Math.round((value / total) * 100));
+    const sum = normalized.reduce((acc, value) => acc + value, 0);
+    if (sum !== 100)
+        normalized[0] += 100 - sum;
+    return labels.map((label, index) => ({
+        label,
+        score: Math.max(0, normalized[index])
+    }));
+}
+function renderReadingTendency() {
+    var _a, _b;
+    if (!currentTargetUserId)
+        return;
+    const tendencyTextEl = document.getElementById('readingTendencyText');
+    const tendencyBarsEl = document.getElementById('tendencyBars');
+    if (!tendencyTextEl || !tendencyBarsEl)
+        return;
+    const tendency = buildDummyTendency(currentTargetUserId, currentTargetName);
+    const sorted = [...tendency].sort((a, b) => b.score - a.score);
+    const top = ((_a = sorted[0]) === null || _a === void 0 ? void 0 : _a.label) || '균형형';
+    const second = ((_b = sorted[1]) === null || _b === void 0 ? void 0 : _b.label) || '균형형';
+    tendencyTextEl.innerHTML = `<strong>${escapeHtml(currentTargetName)}</strong> 님은 <strong>${escapeHtml(top)}</strong> 성향이 강하고, ${escapeHtml(second)} 패턴도 함께 보입니다. (더미 분석)`;
+    tendencyBarsEl.innerHTML = tendency.map((item) => `
+        <div class="tendency-item">
+            <div class="tendency-label-row">
+                <span>${escapeHtml(item.label)}</span>
+                <strong>${item.score}%</strong>
+            </div>
+            <div class="tendency-bar">
+                <div class="tendency-fill" style="width: ${Math.max(0, Math.min(100, item.score))}%"></div>
+            </div>
+        </div>
+    `).join('');
+}
+function updateFollowHint(message) {
+    const hintEl = document.getElementById('followHint');
+    if (hintEl)
+        hintEl.textContent = message;
+}
+function setFollowerCount(count) {
+    const followerCountEl = document.getElementById('followerCount');
+    if (followerCountEl)
+        followerCountEl.textContent = Math.max(0, count).toLocaleString();
+}
+function syncFollowedUserCache(following, followersCount) {
+    if (!currentTargetUserId)
+        return;
+    if (following) {
+        upsertFollowedUser({
+            userId: currentTargetUserId,
+            name: currentTargetName,
+            avatar: currentTargetAvatar || DEFAULT_AVATAR,
+            followedAt: new Date().toISOString(),
+            followerCount: followersCount
+        });
+    }
+    else {
+        removeFollowedUser(currentTargetUserId);
+    }
+    renderFollowedAccountList(currentTargetUserId);
+}
+async function initFollowButton() {
+    const followBtn = document.getElementById('followToggleBtn');
+    if (!followBtn || !currentTargetUserId)
+        return;
+    const setButtonState = (following) => {
+        followBtn.classList.toggle('following', following);
+        followBtn.textContent = following ? '팔로잉' : '팔로우';
+        updateFollowHint(following ? '현재 팔로우 중입니다.' : '팔로우하여 활동 내역을 빠르게 확인할 수 있습니다.');
+    };
+    const token = getToken();
+    if (!token) {
+        followBtn.classList.remove('following');
+        followBtn.textContent = '로그인 후 팔로우';
+        updateFollowHint('팔로우 기능은 로그인 후 이용할 수 있습니다.');
+        followBtn.onclick = () => {
+            requireLogin('팔로우 기능은 로그인 후 이용할 수 있습니다.');
+        };
+        return;
+    }
+    try {
+        const statusResponse = await fetch(`${API_BASE_URL}/sentences/users/${currentTargetUserId}/follow-status`, {
+            headers: authHeaders()
+        });
+        if (!statusResponse.ok) {
+            followBtn.disabled = true;
+            followBtn.textContent = '상태 확인 실패';
+            updateFollowHint('팔로우 상태를 확인하지 못했습니다.');
+            return;
+        }
+        const statusResult = await statusResponse.json();
+        if (!statusResult.success) {
+            followBtn.disabled = true;
+            followBtn.textContent = '상태 확인 실패';
+            updateFollowHint('팔로우 상태를 확인하지 못했습니다.');
+            return;
+        }
+        setFollowerCount(statusResult.data.followers_count || 0);
+        if (statusResult.data.self) {
+            followBtn.disabled = true;
+            followBtn.textContent = '본인 계정';
+            updateFollowHint('본인 계정은 팔로우할 수 없습니다.');
+            return;
+        }
+        setButtonState(Boolean(statusResult.data.following));
+        syncFollowedUserCache(Boolean(statusResult.data.following), statusResult.data.followers_count || 0);
+        followBtn.onclick = async () => {
+            const response = await fetch(`${API_BASE_URL}/sentences/users/${currentTargetUserId}/follow`, {
+                method: 'POST',
+                headers: authHeaders()
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                alert('팔로우 처리에 실패했습니다.');
+                return;
+            }
+            const following = Boolean(result.data.following);
+            const followersCount = Number(result.data.followers_count || 0);
+            setButtonState(following);
+            setFollowerCount(followersCount);
+            syncFollowedUserCache(following, followersCount);
+        };
+    }
+    catch (error) {
+        console.error('팔로우 버튼 초기화 실패:', error);
+        followBtn.disabled = true;
+        followBtn.textContent = '오류';
+        updateFollowHint('팔로우 처리 중 오류가 발생했습니다.');
+    }
+}
+function initSearch() {
+    const searchBtn = document.getElementById('searchBtn');
+    const searchInput = document.getElementById('searchInput');
+    const handleSearch = () => {
+        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        if (!keyword)
+            return;
+        window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
+    };
+    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
+    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+        if (event.key === 'Enter')
+            handleSearch();
+    });
+}
+async function initFollowInfo() {
+    var _a, _b;
+    initSearch();
+    const target = resolveInitialTarget();
+    renderFollowedAccountList(target.userId);
+    if (!target.userId) {
+        renderNoTargetState();
+        renderReadingTendency();
+        return;
+    }
+    currentTargetUserId = target.userId;
+    currentTargetName = target.name || `user_${target.userId}`;
+    currentTargetAvatar = target.avatar || DEFAULT_AVATAR;
+    renderProfileHeader();
+    const activities = await loadTargetActivities(target.userId);
+    if (activities.length) {
+        const first = activities[0];
+        if ((_a = first.author) === null || _a === void 0 ? void 0 : _a.name)
+            currentTargetName = first.author.name;
+        if ((_b = first.author) === null || _b === void 0 ? void 0 : _b.avatar)
+            currentTargetAvatar = first.author.avatar;
+        renderProfileHeader();
+    }
+    renderActivities(activities);
+    const completedBooks = extractCompletedBooks(activities);
+    renderCompletedBooks(completedBooks);
+    setSummaryCounts(activities.length, completedBooks.length);
+    renderReadingTendency();
+    await initFollowButton();
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFollowInfo);
+}
+else {
+    initFollowInfo();
+}
+export {};
