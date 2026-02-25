@@ -255,6 +255,7 @@ body {
     padding-left: 40px;
     padding-right: 40px;
     border-bottom: 1px solid #000;
+    overflow: hidden;
 }
 
 .section-header-supporters {
@@ -276,8 +277,10 @@ body {
 
 .curator-picks {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 30px; 
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+    align-items: stretch;
+    grid-auto-rows: 1fr;
 }
 
 .curator-card {
@@ -287,7 +290,9 @@ body {
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-height: 420px; 
+    min-height: 420px;
+    box-sizing: border-box;
+    overflow: hidden;
     transition: all 0.3s;
     cursor: pointer;
 }
@@ -340,19 +345,29 @@ body {
     font-size: 13px;
     line-height: 1.6;
     color: #666;
-    margin-bottom: 20px; 
+    margin-bottom: 20px;
     flex-grow: 1;
+    overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
 }
 
 .curator-book {
     display: flex;
-    gap: 14px; 
+    gap: 14px;
     padding: 14px;
     background: #fff;
     border: 1px solid #000;
     transition: all 0.3s;
     cursor: pointer;
     margin-top: auto;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 .curator-book:hover {
@@ -381,8 +396,9 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-width: 0; 
-    min-height: 126px; 
+    min-width: 0;
+    min-height: 126px;
+    overflow: hidden;
 }
 
 .book-info-small h4 {
@@ -398,12 +414,13 @@ body {
 }
 
 .book-info-small p {
-    font-size: 12px; 
+    font-size: 12px;
     color: #666;
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-width: 0;
 }
 
 .book-info-small .price {
