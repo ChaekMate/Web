@@ -3,6 +3,7 @@ export {};
 const SOCIAL_COMPLETE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
 
 interface SocialCompleteResponse {
     success: boolean;
@@ -155,6 +156,7 @@ function initSocialComplete(): void {
             const data = await submitSocialComplete(email, pendingToken);
             persistAuthTokens(data.access_token, data.refresh_token);
             localStorage.setItem('isLoggedIn', 'true');
+            sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
 
             const userInfo = await fetchHeaderUserInfo(data.access_token);
             localStorage.setItem('userInfo', JSON.stringify(userInfo));

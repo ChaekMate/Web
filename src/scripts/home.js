@@ -9,6 +9,8 @@ let bestsellerAutoRotateTimer = null;
 const HERO_ROTATE_MS = 6000;
 let heroRotateTimer = null;
 const HOME_BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
+const HOME_TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
+const HOME_TASTE_SETUP_URL = '/taste-profile-setup.html';
 const heroSlides = [
     {
         titleHtml: '당신의 취향은<br>이미 데이터에 있다',
@@ -490,11 +492,129 @@ const initBetaWelcomeNotice = () => {
     });
     document.addEventListener('keydown', handleEscClose);
 };
+const getHomeAccessToken = () => {
+    const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
+    if (!raw)
+        return null;
+    const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    if (!token)
+        return null;
+    if (localStorage.getItem('access_token') !== token) {
+        localStorage.setItem('access_token', token);
+    }
+    if (localStorage.getItem('token') !== token) {
+        localStorage.setItem('token', token);
+    }
+    return token;
+};
+const isLoggedInUser = () => {
+    if (localStorage.getItem('isLoggedIn') === 'true')
+        return true;
+    return Boolean(getHomeAccessToken());
+};
+const ensureTasteProfileModal = () => {
+    if (document.querySelector('.home-taste-profile-overlay'))
+        return;
+    const overlay = document.createElement('div');
+    overlay.className = 'home-taste-profile-overlay';
+    overlay.innerHTML = `
+    <article class="home-taste-profile-modal" role="dialog" aria-modal="true" aria-labelledby="homeTasteProfileTitle">
+      <h3 id="homeTasteProfileTitle" class="home-taste-profile-title">독서 성향을 먼저 기록해볼까요?</h3>
+      <p class="home-taste-profile-desc">감명 깊게 읽은 책을 기록하면 비교 기능에서 개인 맞춤 추천을 받을 수 있습니다.</p>
+      <p class="home-taste-profile-note">지금 건너뛰어도 되지만, 성향을 등록하기 전까지 홈에 올 때마다 다시 안내됩니다.</p>
+      <div class="home-taste-profile-actions">
+        <button type="button" class="home-taste-profile-primary">지금 기록하기</button>
+        <button type="button" class="home-taste-profile-secondary">다음에 하기</button>
+      </div>
+    </article>
+  `;
+    const closeModal = () => {
+        overlay.classList.remove('is-visible');
+        document.body.classList.remove('home-taste-profile-open');
+        document.removeEventListener('keydown', handleEscClose);
+        window.setTimeout(() => overlay.remove(), 180);
+    };
+    const handleEscClose = (event) => {
+        if (event.key === 'Escape') {
+            closeModal();
+        }
+    };
+    const primaryButton = overlay.querySelector('.home-taste-profile-primary');
+    const secondaryButton = overlay.querySelector('.home-taste-profile-secondary');
+    primaryButton === null || primaryButton === void 0 ? void 0 : primaryButton.addEventListener('click', () => {
+        closeModal();
+        window.location.href = HOME_TASTE_SETUP_URL;
+    });
+    secondaryButton === null || secondaryButton === void 0 ? void 0 : secondaryButton.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) {
+            closeModal();
+        }
+    });
+    document.body.appendChild(overlay);
+    document.body.classList.add('home-taste-profile-open');
+    requestAnimationFrame(() => overlay.classList.add('is-visible'));
+    document.addEventListener('keydown', handleEscClose);
+};
+const showTasteProfilePromptWhenReady = () => {
+    let attempts = 0;
+    const tryOpen = () => {
+        const betaOverlay = document.querySelector('.home-beta-welcome-overlay.is-visible');
+        if (betaOverlay && attempts < 30) {
+            attempts += 1;
+            window.setTimeout(tryOpen, 180);
+            return;
+        }
+        ensureTasteProfileModal();
+    };
+    tryOpen();
+};
+const fetchTasteProfileStatus = async () => {
+    const token = getHomeAccessToken();
+    if (!token)
+        return 'unauthorized';
+    try {
+        const response = await fetch(`${HOME_API_BASE_URL}/recommendations/taste-profile/me`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.ok)
+            return 'exists';
+        if (response.status === 404)
+            return 'missing';
+        if (response.status === 401)
+            return 'unauthorized';
+        return 'error';
+    }
+    catch (error) {
+        console.error('독서 성향 조회 실패:', error);
+        return 'error';
+    }
+};
+const initTasteProfilePrompt = async () => {
+    if (!isLoggedInUser())
+        return;
+    const forcePrompt = sessionStorage.getItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY) === '1';
+    const status = await fetchTasteProfileStatus();
+    if (status === 'exists') {
+        sessionStorage.removeItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY);
+        return;
+    }
+    if (status === 'unauthorized') {
+        sessionStorage.removeItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY);
+        return;
+    }
+    if (status === 'missing' || (forcePrompt && status === 'error')) {
+        sessionStorage.removeItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY);
+        showTasteProfilePromptWhenReady();
+    }
+};
 document.addEventListener('DOMContentLoaded', () => {
     console.log('DOM READY');
     initHeroCarousel();
     loadAllBooks();
     initBetaWelcomeNotice();
+    void initTasteProfilePrompt();
     // Enter 키로 검색
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
