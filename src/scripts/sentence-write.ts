@@ -33,6 +33,20 @@ interface SentenceDetailEditResponse {
     };
 }
 
+interface WeightedPreference {
+    name: string;
+    weight: number;
+}
+
+interface TasteProfileSummary {
+    source_book_ids?: number[];
+    source_explicit_count?: number;
+    preferred_themes?: WeightedPreference[];
+    preferred_categories?: WeightedPreference[];
+    confidence_score?: number;
+    summary?: string | null;
+}
+
 let selectedBook: BookSummary | null = null;
 const hashtags: string[] = [];
 let selectedPostImageFile: File | null = null;
@@ -41,6 +55,23 @@ let isEditMode = false;
 let currentEditImageUrl: string | null = null;
 let isEditImageDirty = false;
 let isAutoQuotingSentence = false;
+
+const TASTE_TEXT_LABEL_MAP: Record<string, string> = {
+    work: '업무',
+    healing: '힐링',
+    growth: '성장',
+    goals: '목표',
+    'self-improvement': '자기계발',
+    humanities: '인문',
+    essay: '에세이',
+    economics: '경제/경영',
+    business: '경제/경영',
+    psychology: '심리',
+    science: '과학',
+    fiction: '소설',
+    novel: '소설',
+    history: '역사',
+};
 
 function clearAuthStorage(): void {
     localStorage.removeItem('isLoggedIn');
@@ -89,6 +120,56 @@ function getValidAccessToken(): string | null {
     }
 
     return token;
+}
+
+function escapeHtml(value: string): string {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function clampPercent(value: number): number {
+    if (Number.isNaN(value)) return 0;
+    return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function localizeTasteText(rawText: string | null | undefined): string {
+    const raw = (rawText || '').trim();
+    if (!raw) return '';
+
+    let localized = raw;
+    Object.entries(TASTE_TEXT_LABEL_MAP).forEach(([key, value]) => {
+        const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        localized = localized.replace(new RegExp(`\\b${escapedKey}\\b`, 'gi'), value);
+    });
+    return localized;
+}
+
+function toKoreanThemeLabel(themeName: string): string {
+    const normalized = (themeName || '').trim().toLowerCase();
+    return TASTE_TEXT_LABEL_MAP[normalized] || themeName;
+}
+
+function formatPreferenceList(items: WeightedPreference[] | undefined, useThemeLabel = false): string {
+    if (!Array.isArray(items) || items.length === 0) return '-';
+
+    const normalizedItems = items
+        .filter((item) => Number.isFinite(item.weight) && (item.name || '').trim())
+        .sort((a, b) => b.weight - a.weight)
+        .slice(0, 2);
+
+    if (normalizedItems.length === 0) return '-';
+
+    return normalizedItems
+        .map((item) => {
+            const name = (item.name || '').trim();
+            const label = useThemeLabel ? toKoreanThemeLabel(name) : localizeTasteText(name);
+            return `${label || '-'} ${clampPercent(item.weight * 100)}%`;
+        })
+        .join(', ');
 }
 
 function getEditSentenceIdFromQuery(): number | null {
@@ -343,22 +424,64 @@ function syncTextCounters(): void {
     if (thoughtsInput && thoughtsCount) thoughtsCount.textContent = String(thoughtsInput.value.length);
 }
 
-function initAiAnalysisPlaceholder(): void {
-    const sentenceInput = document.getElementById('sentenceText') as HTMLTextAreaElement | null;
+async function initTasteProfileCard(): Promise<void> {
     const aiText = document.getElementById('aiAnalysisText');
-    if (!aiText || !sentenceInput) return;
+    if (!aiText) return;
 
-    const syncText = (): void => {
-        const value = sentenceInput.value.trim();
-        if (!value) {
-            aiText.textContent = '문장을 입력하면 AI 분석이 여기에 표시됩니다.';
+    aiText.textContent = '독서 성향을 불러오는 중입니다.';
+    const token = getValidAccessToken();
+    if (!token) {
+        aiText.textContent = '로그인 후 독서 성향을 확인할 수 있습니다.';
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/recommendations/taste-profile/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+            cache: 'no-store',
+        });
+
+        if (response.status === 401) {
+            clearAuthStorage();
+            aiText.textContent = '로그인이 만료되었습니다. 다시 로그인해 주세요.';
             return;
         }
-        aiText.textContent = 'AI 분석 준비중입니다. 추후 모델 연동 후 분석 문장이 표시됩니다.';
-    };
 
-    sentenceInput.addEventListener('input', syncText);
-    syncText();
+        if (response.status === 404) {
+            aiText.textContent = '등록된 독서 성향이 없습니다. 마이페이지에서 독서 성향을 등록해 주세요.';
+            return;
+        }
+
+        if (!response.ok) {
+            aiText.textContent = '독서 성향 정보를 불러오지 못했습니다.';
+            return;
+        }
+
+        const profile = (await response.json()) as TasteProfileSummary;
+        const summary = localizeTasteText(profile.summary) || '등록된 독서 성향을 기반으로 추천 정확도를 높일 수 있습니다.';
+        const themeText = formatPreferenceList(profile.preferred_themes, true);
+        const categoryText = formatPreferenceList(profile.preferred_categories, false);
+        const confidenceText = typeof profile.confidence_score === 'number'
+            ? `${clampPercent(profile.confidence_score * 100)}%`
+            : '-';
+        const sourceCount = typeof profile.source_explicit_count === 'number'
+            ? profile.source_explicit_count
+            : Array.isArray(profile.source_book_ids)
+                ? profile.source_book_ids.length
+                : 0;
+
+        aiText.innerHTML = `
+            <strong>${escapeHtml(summary)}</strong><br>
+            선호 테마: ${escapeHtml(themeText)}<br>
+            선호 카테고리: ${escapeHtml(categoryText)}<br>
+            신뢰도 ${confidenceText} · 기반 도서 ${sourceCount}권
+        `;
+    } catch (error) {
+        console.warn('독서 성향 카드 로드 실패:', error);
+        aiText.textContent = '독서 성향 정보를 불러오지 못했습니다.';
+    }
 }
 
 function renderHashtags(): void {
@@ -688,7 +811,7 @@ async function initSentenceWrite(): Promise<void> {
     initAlignmentControls();
     initTextCounters();
     initSentenceAutoQuotes();
-    initAiAnalysisPlaceholder();
+    void initTasteProfileCard();
     initHashtags();
     initPostImageUpload();
     initFormSubmit();

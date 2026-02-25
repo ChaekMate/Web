@@ -3,6 +3,7 @@ console.log('🔐 ChaekMate Login 로드 완료!');
 const LOGIN_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const LOGIN_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
 function setPostLoginRedirect(path) {
     if (!path || !path.startsWith('/') || path.startsWith('//') || path.startsWith('/login.html')) {
         return;
@@ -153,6 +154,7 @@ const initLoginForm = () => {
             localStorage.setItem('isLoggedIn', 'true');
             const headerUserInfo = await fetchHeaderUserInfo(resolvedAccessToken, email);
             localStorage.setItem('userInfo', JSON.stringify(headerUserInfo));
+            sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
             alert('로그인 성공!');
             // 로그인 직전 페이지로 복귀 (없으면 홈)
             window.location.href = resolvePostLoginRedirectPath();

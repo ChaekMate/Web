@@ -53,15 +53,11 @@
                         </div>
                         <div class="profile-stats">
                             <div class="stat-item">
-                                <span class="stat-label">REVIEWS</span>
-                                <strong class="stat-value" id="statReviews">0</strong>
+                                <span class="stat-label">팔로워</span>
+                                <strong class="stat-value" id="statFollowers">0</strong>
                             </div>
                             <div class="stat-item">
-                                <span class="stat-label">WISHLIST</span>
-                                <strong class="stat-value" id="statWishlist">0</strong>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-label">FOLLOWING</span>
+                                <span class="stat-label">팔로잉</span>
                                 <strong class="stat-value" id="statFollowing">0</strong>
                             </div>
                         </div>
@@ -72,8 +68,8 @@
 
             <nav class="mypage-tabs" aria-label="마이페이지 탭">
                 <button class="profile-tab active" type="button" data-tab="reviews">MY REVIEWS</button>
-                <button class="profile-tab" type="button" data-tab="wishlist">WISHLIST</button>
                 <button class="profile-tab" type="button" data-tab="records">SNS RECORDS</button>
+                <button class="profile-tab" type="button" data-tab="analysis">READING ANALYSIS</button>
                 <button class="profile-tab" type="button" data-tab="settings">SETTINGS</button>
             </nav>
 
@@ -86,26 +82,19 @@
                 </div>
             </section>
 
-            <section class="mypage-panel" id="wishlistTab">
-                <div class="panel-title-row">
-                    <h3>RECENT WISHLIST</h3>
-                    <button class="link-btn" type="button" id="wishlistViewAllBtn">VIEW ALL</button>
-                </div>
-                <div class="wishlist-grid" id="wishlistGrid"></div>
-                <div class="pagination-bar" id="wishlistPagination">
-                    <button type="button" class="page-btn" id="wishlistPrevBtn">PREV</button>
-                    <span class="page-info" id="wishlistPageInfo">1 / 1</span>
-                    <button type="button" class="page-btn" id="wishlistNextBtn">NEXT</button>
-                </div>
+            <section class="mypage-panel" id="recordsTab">
+                <div class="records-list" id="recordsList"></div>
             </section>
 
-            <section class="mypage-panel" id="recordsTab">
+            <section class="mypage-panel" id="analysisTab">
                 <div class="analysis-card">
-                    <h3>AI READING ANALYSIS</h3>
+                    <div class="analysis-title-row">
+                        <h3>독서 성향</h3>
+                        <button type="button" class="line-btn" id="editTasteProfileBtn">독서 성향 등록</button>
+                    </div>
                     <div class="meter-list" id="analysisMeters"></div>
                     <p class="analysis-note" id="analysisNote"></p>
                 </div>
-                <div class="records-list" id="recordsList"></div>
             </section>
 
             <section class="mypage-panel" id="settingsTab">

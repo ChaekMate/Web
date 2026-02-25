@@ -1,6 +1,14 @@
 console.log('📖 ChaekMate Recommend 로드 완료!');
 // ==================== API 설정 ====================
 const API_BASE_URL = 'http://localhost:8000/api/v1';
+function escapeHtml(value) {
+    return String(value !== null && value !== void 0 ? value : '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
 // ==================== 검색 기능 ====================
 function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
@@ -51,11 +59,17 @@ function renderCuratorPicks(books) {
     console.log('📚 큐레이터 추천 렌더링 시작:', books);
     curatorPicks.innerHTML = books.map((book) => {
         // ✅ API에서 받은 실제 큐레이터 정보 사용 (더미 데이터 사용 안 함)
-        const curatorName = book.curator_name || '큐레이터';
-        const curatorSpecialty = book.curator_specialty || '도서 전문';
-        const curatorAvatar = book.curator_avatar || '책';
-        const curatorComment = book.curator_comment || '이 책을 추천합니다.';
-        console.log(`✅ ${book.title}`);
+        const curatorName = escapeHtml(book.curator_name || '큐레이터');
+        const curatorSpecialty = escapeHtml(book.curator_specialty || '도서 전문');
+        const curatorAvatar = escapeHtml(book.curator_avatar || '책');
+        const curatorComment = escapeHtml(book.curator_comment || '이 책을 추천합니다.');
+        const bookTitle = escapeHtml(book.title || '제목 없음');
+        const bookAuthor = escapeHtml(book.author || '작자 미상');
+        const bookPublisher = escapeHtml(book.publisher || '출판사 정보 없음');
+        const bookCover = escapeHtml(book.cover_image ||
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='140'%3E%3Crect fill='%23ddd' width='100' height='140'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E");
+        const bookPrice = Number.isFinite(book.price) ? `${book.price.toLocaleString()}원` : '-';
+        console.log(`✅ ${bookTitle}`);
         console.log(`   큐레이터: ${curatorName} (${curatorSpecialty})`);
         console.log(`   멘트: ${curatorComment.substring(0, 50)}...`);
         return `
@@ -72,14 +86,14 @@ function renderCuratorPicks(books) {
                 </div>
                 <div class="curator-book" data-book-id="${book.id}">
                     <div class="book-cover-small">
-                        <img src="${book.cover_image || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'140\'%3E%3Crect fill=\'%23ddd\' width=\'100\' height=\'140\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'14\'%3E책 표지%3C/text%3E%3C/svg%3E'}" 
-                             alt="${book.title}"
+                        <img src="${bookCover}" 
+                             alt="${bookTitle}"
                              onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'140\'%3E%3Crect fill=\'%23ddd\' width=\'100\' height=\'140\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'14\'%3E책 표지%3C/text%3E%3C/svg%3E'">
                     </div>
                     <div class="book-info-small">
-                        <h4>${book.title}</h4>
-                        <p>${book.author} · ${book.publisher}</p>
-                        <p class="price">${book.price.toLocaleString()}원</p>
+                        <h4>${bookTitle}</h4>
+                        <p>${bookAuthor} · ${bookPublisher}</p>
+                        <p class="price">${bookPrice}</p>
                     </div>
                 </div>
             </div>

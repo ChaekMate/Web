@@ -1,6 +1,7 @@
 console.log('📝 ChaekMate Signup 로드 완료!');
 const SIGNUP_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PHONE_REGEX = /^01[0-9]-?\d{3,4}-?\d{4}$/;
+const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
 const formatPhoneNumber = (value) => {
     const digits = value.replace(/\D/g, '').slice(0, 11);
     if (digits.length < 4)
@@ -79,6 +80,7 @@ const initSignupForm = () => {
                 localStorage.setItem('refresh_token', result.refresh_token);
             }
             localStorage.setItem('isLoggedIn', 'true');
+            sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
             alert('회원가입 성공! 환영합니다.');
             window.location.href = '/home.html';
         }
