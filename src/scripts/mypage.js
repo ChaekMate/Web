@@ -1,8 +1,30 @@
 console.log('ChaekMate MyPage loaded');
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const REVIEWS_PAGE_SIZE = 6;
-const WISHLIST_PAGE_SIZE = 8;
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const TASTE_PROFILE_SETUP_PATH = '/taste-profile-setup.html';
+const THEME_LABEL_MAP = {
+    work: '업무',
+    healing: '힐링',
+    growth: '성장',
+    goals: '목표',
+};
+const TASTE_TEXT_LABEL_MAP = {
+    work: '업무',
+    healing: '힐링',
+    growth: '성장',
+    goals: '목표',
+    'self-improvement': '자기계발',
+    humanities: '인문',
+    essay: '에세이',
+    economics: '경제/경영',
+    business: '경제/경영',
+    psychology: '심리',
+    science: '과학',
+    fiction: '소설',
+    novel: '소설',
+    history: '역사',
+};
 let reviewPagination = {
     page: 1,
     limit: REVIEWS_PAGE_SIZE,
@@ -11,14 +33,7 @@ let reviewPagination = {
     has_prev: false,
     has_next: false,
 };
-let wishlistPagination = {
-    page: 1,
-    limit: WISHLIST_PAGE_SIZE,
-    total: 0,
-    total_pages: 0,
-    has_prev: false,
-    has_next: false,
-};
+let tasteProfileResultCache = null;
 function getAuthHeaders() {
     const token = localStorage.getItem('access_token');
     if (!token)
@@ -47,6 +62,32 @@ function formatDate(isoDate) {
         return '-';
     return `${date.getFullYear()}.${twoDigit(date.getMonth() + 1)}`;
 }
+function formatFullDate(isoDate) {
+    if (!isoDate)
+        return '-';
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime()))
+        return '-';
+    return `${date.getFullYear()}.${twoDigit(date.getMonth() + 1)}.${twoDigit(date.getDate())}`;
+}
+function toKoreanThemeLabel(label) {
+    const raw = (label || '').trim();
+    if (!raw)
+        return '-';
+    const normalized = raw.toLowerCase().replace(/^#/, '');
+    return THEME_LABEL_MAP[normalized] || raw;
+}
+function localizeTasteText(rawText) {
+    const raw = (rawText || '').trim();
+    if (!raw)
+        return '';
+    let localized = raw;
+    Object.entries(TASTE_TEXT_LABEL_MAP).forEach(([key, value]) => {
+        const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        localized = localized.replace(new RegExp(`\\b${escapedKey}\\b`, 'gi'), value);
+    });
+    return localized;
+}
 function escapeHtml(value) {
     return value
         .replace(/&/g, '&amp;')
@@ -56,11 +97,11 @@ function escapeHtml(value) {
         .replace(/'/g, '&#039;');
 }
 function renderProfile(data) {
+    var _a;
     const profileName = document.getElementById('profileName');
     const profileEmail = document.getElementById('profileEmail');
     const profileJoined = document.getElementById('profileJoined');
-    const statReviews = document.getElementById('statReviews');
-    const statWishlist = document.getElementById('statWishlist');
+    const statFollowers = document.getElementById('statFollowers');
     const statFollowing = document.getElementById('statFollowing');
     const profileAvatar = document.getElementById('profileAvatar');
     if (profileName)
@@ -69,10 +110,8 @@ function renderProfile(data) {
         profileEmail.textContent = data.profile.email;
     if (profileJoined)
         profileJoined.textContent = `가입일 ${data.profile.joined_at ? formatDate(data.profile.joined_at) : '-'}`;
-    if (statReviews)
-        statReviews.textContent = String(data.stats.reviews);
-    if (statWishlist)
-        statWishlist.textContent = String(data.stats.wishlist);
+    if (statFollowers)
+        statFollowers.textContent = String((_a = data.stats.followers) !== null && _a !== void 0 ? _a : 0);
     if (statFollowing)
         statFollowing.textContent = String(data.stats.following);
     if (profileAvatar)
@@ -93,7 +132,7 @@ function renderReviews(items) {
         const bookAuthor = escapeHtml(((_b = review.book) === null || _b === void 0 ? void 0 : _b.author) || '-');
         const bookCover = escapeHtml(((_c = review.book) === null || _c === void 0 ? void 0 : _c.cover_image) || 'https://via.placeholder.com/120x160?text=Book');
         const summary = escapeHtml(review.summary || review.message || '-');
-        const theme = escapeHtml((review.theme || 'growth').toUpperCase());
+        const theme = escapeHtml(toKoreanThemeLabel(review.theme || 'growth'));
         return `
                 <article class="review-card" data-history-id="${review.id}">
                     <div class="review-head">
@@ -128,72 +167,194 @@ function renderReviews(items) {
         });
     });
 }
-function renderWishlist(items, totalCount) {
-    const wishlistGrid = document.getElementById('wishlistGrid');
-    const viewAllBtn = document.getElementById('wishlistViewAllBtn');
-    if (!wishlistGrid)
+function clampPercent(value) {
+    if (Number.isNaN(value))
+        return 0;
+    return Math.max(0, Math.min(100, Math.round(value)));
+}
+function toPreferenceMeters(items, useThemeLabel = false) {
+    return items
+        .filter((item) => Number.isFinite(item.weight))
+        .map((item) => {
+        const normalizedName = (item.name || '').trim();
+        const lowerName = normalizedName.toLowerCase();
+        const mappedLabel = useThemeLabel ? toKoreanThemeLabel(lowerName) : localizeTasteText(normalizedName);
+        return {
+            label: mappedLabel || '-',
+            value: clampPercent(item.weight * 100),
+        };
+    })
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 4);
+}
+function renderAnalysisMeters(items) {
+    const analysisMeters = document.getElementById('analysisMeters');
+    if (!analysisMeters)
         return;
     if (items.length === 0) {
-        wishlistGrid.innerHTML = '<div class="empty-state">위시리스트에 담긴 도서가 없습니다.</div>';
+        analysisMeters.innerHTML = '<div class="empty-state">독서 성향 데이터가 아직 충분하지 않습니다.</div>';
+        return;
     }
-    else {
-        wishlistGrid.innerHTML = items
-            .map((book) => `
-                <article class="wish-item" data-book-id="${book.id}">
-                    <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}">
-                    <h4 title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h4>
-                    <p title="${escapeHtml(book.author)}">${escapeHtml(book.author)}</p>
-                </article>
-            `)
-            .join('');
-        wishlistGrid.querySelectorAll('.wish-item').forEach((item) => {
-            item.addEventListener('click', () => {
-                const bookId = item.getAttribute('data-book-id');
-                if (bookId)
-                    window.location.href = `/book-detail.html?id=${bookId}`;
-            });
-        });
-    }
-    if (viewAllBtn) {
-        const count = typeof totalCount === 'number' ? totalCount : 0;
-        viewAllBtn.textContent = `VIEW ALL (${count})`;
-        viewAllBtn.onclick = () => {
-            window.location.href = '/wishlist.html';
-        };
-    }
-}
-function renderRecords(data) {
-    const analysisMeters = document.getElementById('analysisMeters');
-    const analysisNote = document.getElementById('analysisNote');
-    const recordsList = document.getElementById('recordsList');
-    if (analysisMeters) {
-        analysisMeters.innerHTML = data.analysis.theme_distribution
-            .map((item) => `
+    analysisMeters.innerHTML = items
+        .map((item) => `
                 <div class="meter-item">
                     <div class="meter-top"><span>${escapeHtml(item.label)}</span><span>${item.value}%</span></div>
                     <div class="meter-track"><div class="meter-fill" style="width:${item.value}%"></div></div>
                 </div>
             `)
-            .join('');
-    }
+        .join('');
+}
+function renderFallbackAnalysis(analysis) {
+    const analysisNote = document.getElementById('analysisNote');
+    renderAnalysisMeters(analysis.theme_distribution.map((item) => ({
+        label: toKoreanThemeLabel(item.label),
+        value: item.value,
+    })));
     if (analysisNote)
-        analysisNote.textContent = data.analysis.note;
+        analysisNote.textContent = localizeTasteText(analysis.note);
+}
+function renderTasteProfileAnalysis(profile) {
+    const preferredThemes = Array.isArray(profile.preferred_themes) ? profile.preferred_themes : [];
+    const preferredCategories = Array.isArray(profile.preferred_categories) ? profile.preferred_categories : [];
+    const meters = preferredThemes.length > 0
+        ? toPreferenceMeters(preferredThemes, true)
+        : toPreferenceMeters(preferredCategories);
+    renderAnalysisMeters(meters);
+    const analysisNote = document.getElementById('analysisNote');
+    if (!analysisNote)
+        return;
+    const profileSummary = localizeTasteText((profile.summary || '').trim()) || '등록된 독서 성향을 바탕으로 분석 결과를 표시합니다.';
+    const confidenceScore = typeof profile.confidence_score === 'number'
+        ? `신뢰도 ${clampPercent(profile.confidence_score * 100)}%`
+        : '';
+    const sourceCountValue = typeof profile.source_explicit_count === 'number'
+        ? profile.source_explicit_count
+        : Array.isArray(profile.source_book_ids)
+            ? profile.source_book_ids.length
+            : 0;
+    const sourceCountText = sourceCountValue > 0 ? `기반 도서 ${sourceCountValue}권` : '';
+    const updatedAtText = profile.updated_at ? `업데이트 ${formatFullDate(profile.updated_at)}` : '';
+    const detailText = [confidenceScore, sourceCountText, updatedAtText].filter(Boolean).join(' · ');
+    analysisNote.textContent = detailText ? `${profileSummary} (${detailText})` : profileSummary;
+}
+function getRecordActivityMeta(activityType) {
+    const normalized = (activityType || '').trim().toLowerCase();
+    if (normalized === 'post') {
+        return { label: '글 작성', iconClass: 'fa-solid fa-pen-nib', badgeClass: 'post' };
+    }
+    if (normalized === 'comment') {
+        return { label: '댓글 등록', iconClass: 'fa-regular fa-comment-dots', badgeClass: 'comment' };
+    }
+    if (normalized === 'like') {
+        return { label: '좋아요', iconClass: 'fa-regular fa-heart', badgeClass: 'like' };
+    }
+    if (normalized === 'bookmark') {
+        return { label: '저장', iconClass: 'fa-regular fa-bookmark', badgeClass: 'bookmark' };
+    }
+    return { label: '활동', iconClass: 'fa-regular fa-circle', badgeClass: 'default' };
+}
+function renderRecords(data) {
+    const recordsList = document.getElementById('recordsList');
     if (recordsList) {
         if (data.reading_records.length === 0) {
-            recordsList.innerHTML = '<div class="empty-state">기록된 추천 활동이 없습니다.</div>';
+            recordsList.innerHTML = '<div class="empty-state">기록된 SNS 활동이 없습니다.</div>';
         }
         else {
             recordsList.innerHTML = data.reading_records
-                .map((record) => `
-                    <article class="record-item">
-                        <div class="record-top">
-                            <span class="record-theme">${escapeHtml((record.theme || 'growth').toUpperCase())}</span>
-                            <span class="record-date">${formatDate(record.created_at)}</span>
-                        </div>
-                        <p class="record-message" title="${escapeHtml(record.message || '')}">${escapeHtml(record.message || '')}</p>
-                    </article>
-                `)
+                .map((record) => {
+                const meta = getRecordActivityMeta(record.activity_type);
+                const activityLabel = escapeHtml(record.activity_label || meta.label);
+                const message = escapeHtml(record.message || '문장 SNS 활동이 기록되었습니다.');
+                const sentenceId = Number(record.sentence_id);
+                const isNavigable = Number.isInteger(sentenceId) && sentenceId > 0;
+                return `
+                        <article
+                            class="record-card ${isNavigable ? 'is-clickable' : ''}"
+                            ${isNavigable ? `data-sentence-id="${sentenceId}" role="button" tabindex="0"` : ''}
+                        >
+                            <div class="record-card-meta">
+                                <span class="record-card-date">${formatDate(record.created_at)}</span>
+                                <span class="record-card-badge ${meta.badgeClass}">
+                                    <i class="${meta.iconClass}"></i>
+                                    ${activityLabel}
+                                </span>
+                            </div>
+                            <p class="record-card-quote" title="${message}">${message}</p>
+                            <div class="record-card-footer">
+                                <div class="record-card-author">
+                                    <span class="record-card-author-name">MY ACTIVITY</span>
+                                </div>
+                                <div class="record-card-actions">
+                                    <span class="record-card-action">
+                                        <i class="${meta.iconClass}"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+            })
                 .join('');
+            recordsList.querySelectorAll('.record-card.is-clickable[data-sentence-id]').forEach((card) => {
+                const sentenceId = card.getAttribute('data-sentence-id');
+                if (!sentenceId)
+                    return;
+                const targetUrl = `/sentence-detail.html?id=${sentenceId}`;
+                card.addEventListener('click', () => {
+                    window.location.href = targetUrl;
+                });
+                card.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ')
+                        return;
+                    event.preventDefault();
+                    window.location.href = targetUrl;
+                });
+            });
+        }
+    }
+}
+async function fetchTasteProfile(forceRefresh = false) {
+    if (!forceRefresh && tasteProfileResultCache)
+        return tasteProfileResultCache;
+    try {
+        const response = await fetch(`${API_BASE_URL}/recommendations/taste-profile/me`, {
+            headers: getAuthHeaders(),
+            cache: 'no-store',
+        });
+        if (response.status === 401) {
+            tasteProfileResultCache = { status: 'unauthorized' };
+            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+            window.location.href = '/login.html';
+            return tasteProfileResultCache;
+        }
+        if (response.status === 404) {
+            tasteProfileResultCache = { status: 'not_found' };
+            return tasteProfileResultCache;
+        }
+        if (!response.ok) {
+            tasteProfileResultCache = { status: 'error' };
+            return tasteProfileResultCache;
+        }
+        const data = (await response.json());
+        tasteProfileResultCache = { status: 'ok', data };
+        return tasteProfileResultCache;
+    }
+    catch (error) {
+        console.warn('독서 성향 조회 실패:', error);
+        tasteProfileResultCache = { status: 'error' };
+        return tasteProfileResultCache;
+    }
+}
+async function applyDynamicTasteAnalysis(analysisFallback, forceRefresh = false) {
+    const profileResult = await fetchTasteProfile(forceRefresh);
+    if (profileResult.status === 'ok' && profileResult.data) {
+        renderTasteProfileAnalysis(profileResult.data);
+        return;
+    }
+    renderFallbackAnalysis(analysisFallback);
+    if (profileResult.status === 'not_found') {
+        const analysisNote = document.getElementById('analysisNote');
+        if (analysisNote) {
+            analysisNote.textContent = '독서 성향을 등록하면 마이페이지에서 사용자 맞춤 성향 분석을 확인할 수 있습니다.';
         }
     }
 }
@@ -208,10 +369,10 @@ function applySettings(data) {
     if (marketingNotice)
         marketingNotice.checked = data.settings.marketing_notice;
 }
-function updatePaginationUI(prefix, meta) {
-    const info = document.getElementById(`${prefix}PageInfo`);
-    const prev = document.getElementById(`${prefix}PrevBtn`);
-    const next = document.getElementById(`${prefix}NextBtn`);
+function updatePaginationUI(meta) {
+    const info = document.getElementById('reviewsPageInfo');
+    const prev = document.getElementById('reviewsPrevBtn');
+    const next = document.getElementById('reviewsNextBtn');
     if (info) {
         const totalPages = meta.total_pages > 0 ? meta.total_pages : 1;
         info.textContent = `${meta.page} / ${totalPages}`;
@@ -239,7 +400,7 @@ async function saveSettings() {
     if (response.status === 401) {
         alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
         window.location.href = '/login.html';
-        return;
+        throw new Error('AUTH_REDIRECT');
     }
     const result = await response.json();
     if (!response.ok || !result.success) {
@@ -276,28 +437,11 @@ async function loadReviewPage(page) {
     }
     reviewPagination = result.data.pagination;
     renderReviews(result.data.items);
-    updatePaginationUI('reviews', reviewPagination);
-}
-async function loadWishlistPage(page) {
-    const response = await fetch(`${API_BASE_URL}/mypage/wishlist?page=${page}&limit=${WISHLIST_PAGE_SIZE}`, { headers: getAuthHeaders() });
-    if (response.status === 401) {
-        alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
-        window.location.href = '/login.html';
-        return;
-    }
-    const result = await response.json();
-    if (!response.ok || !result.success) {
-        throw new Error('위시리스트를 불러오지 못했습니다.');
-    }
-    wishlistPagination = result.data.pagination;
-    renderWishlist(result.data.items, wishlistPagination.total);
-    updatePaginationUI('wishlist', wishlistPagination);
+    updatePaginationUI(reviewPagination);
 }
 function initPaginationActions() {
     const reviewsPrevBtn = document.getElementById('reviewsPrevBtn');
     const reviewsNextBtn = document.getElementById('reviewsNextBtn');
-    const wishlistPrevBtn = document.getElementById('wishlistPrevBtn');
-    const wishlistNextBtn = document.getElementById('wishlistNextBtn');
     reviewsPrevBtn === null || reviewsPrevBtn === void 0 ? void 0 : reviewsPrevBtn.addEventListener('click', async () => {
         if (!reviewPagination.has_prev)
             return;
@@ -308,48 +452,86 @@ function initPaginationActions() {
             return;
         await loadReviewPage(reviewPagination.page + 1);
     });
-    wishlistPrevBtn === null || wishlistPrevBtn === void 0 ? void 0 : wishlistPrevBtn.addEventListener('click', async () => {
-        if (!wishlistPagination.has_prev)
-            return;
-        await loadWishlistPage(wishlistPagination.page - 1);
-    });
-    wishlistNextBtn === null || wishlistNextBtn === void 0 ? void 0 : wishlistNextBtn.addEventListener('click', async () => {
-        if (!wishlistPagination.has_next)
-            return;
-        await loadWishlistPage(wishlistPagination.page + 1);
-    });
 }
-async function loadMyPageOverview() {
+async function fetchMyPageOverview() {
     const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
         headers: getAuthHeaders(),
     });
     if (response.status === 401) {
         alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
         window.location.href = '/login.html';
-        return;
+        throw new Error('AUTH_REDIRECT');
     }
     const result = await response.json();
     if (!result.success) {
         throw new Error('마이페이지 데이터를 불러오지 못했습니다.');
     }
-    renderProfile(result.data);
-    renderRecords(result.data);
-    applySettings(result.data);
+    return result.data;
+}
+function isMyPageTabName(value) {
+    return value === 'reviews' || value === 'records' || value === 'analysis' || value === 'settings';
+}
+function isAuthRedirectError(error) {
+    return error instanceof Error && error.message === 'AUTH_REDIRECT';
+}
+async function loadTabData(tabName) {
+    switch (tabName) {
+        case 'reviews': {
+            const page = reviewPagination.page > 0 ? reviewPagination.page : 1;
+            await loadReviewPage(page);
+            return;
+        }
+        case 'records': {
+            const data = await fetchMyPageOverview();
+            renderProfile(data);
+            renderRecords(data);
+            return;
+        }
+        case 'analysis': {
+            const data = await fetchMyPageOverview();
+            renderProfile(data);
+            await applyDynamicTasteAnalysis(data.analysis, true);
+            await initTasteProfileAction();
+            return;
+        }
+        case 'settings': {
+            const data = await fetchMyPageOverview();
+            renderProfile(data);
+            applySettings(data);
+            return;
+        }
+        default:
+            return;
+    }
+}
+async function activateTab(tabName) {
+    const tabs = document.querySelectorAll('.profile-tab');
+    const panels = document.querySelectorAll('.mypage-panel');
+    tabs.forEach((item) => item.classList.remove('active'));
+    panels.forEach((panel) => panel.classList.remove('active'));
+    const targetTab = document.querySelector(`.profile-tab[data-tab="${tabName}"]`);
+    const targetPanel = document.getElementById(`${tabName}Tab`);
+    targetTab === null || targetTab === void 0 ? void 0 : targetTab.classList.add('active');
+    targetPanel === null || targetPanel === void 0 ? void 0 : targetPanel.classList.add('active');
+    window.history.replaceState({}, '', `#${tabName}`);
+    try {
+        await loadTabData(tabName);
+    }
+    catch (error) {
+        if (isAuthRedirectError(error))
+            return;
+        console.error(`${tabName} tab load failed:`, error);
+        alert('탭 데이터를 불러오지 못했습니다.');
+    }
 }
 function initTabs() {
     const tabs = document.querySelectorAll('.profile-tab');
-    const panels = document.querySelectorAll('.mypage-panel');
     tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
-            const tabName = tab.getAttribute('data-tab');
-            if (!tabName)
+            const tabName = tab.getAttribute('data-tab') || '';
+            if (!isMyPageTabName(tabName))
                 return;
-            tabs.forEach((item) => item.classList.remove('active'));
-            panels.forEach((panel) => panel.classList.remove('active'));
-            tab.classList.add('active');
-            const target = document.getElementById(`${tabName}Tab`);
-            target === null || target === void 0 ? void 0 : target.classList.add('active');
-            window.history.replaceState({}, '', `#${tabName}`);
+            void activateTab(tabName);
         });
     });
 }
@@ -367,6 +549,32 @@ function initSearch() {
         if (e.key === 'Enter')
             handleSearch();
     });
+}
+async function initTasteProfileAction() {
+    const editTasteProfileBtn = document.getElementById('editTasteProfileBtn');
+    if (!editTasteProfileBtn)
+        return;
+    if (editTasteProfileBtn.dataset.bound !== 'true') {
+        editTasteProfileBtn.addEventListener('click', () => {
+            window.location.href = TASTE_PROFILE_SETUP_PATH;
+        });
+        editTasteProfileBtn.dataset.bound = 'true';
+    }
+    const profileResult = await fetchTasteProfile();
+    if (profileResult.status === 'not_found') {
+        editTasteProfileBtn.textContent = '독서 성향 등록';
+        return;
+    }
+    if (profileResult.status === 'ok' && profileResult.data) {
+        const selectedCount = Array.isArray(profileResult.data.source_book_ids)
+            ? profileResult.data.source_book_ids.length
+            : 0;
+        editTasteProfileBtn.textContent = selectedCount >= 2 ? '관리' : '독서 성향 등록';
+        return;
+    }
+    if (profileResult.status !== 'unauthorized') {
+        editTasteProfileBtn.textContent = '관리';
+    }
 }
 function initActions() {
     const editProfileBtn = document.getElementById('editProfileBtn');
@@ -466,12 +674,11 @@ function initActions() {
         }
     });
 }
-function handleUrlHash() {
+function getInitialTabFromHash() {
     const hash = window.location.hash.replace('#', '').trim();
-    if (!hash)
-        return;
-    const targetTab = document.querySelector(`.profile-tab[data-tab="${hash}"]`);
-    targetTab === null || targetTab === void 0 ? void 0 : targetTab.click();
+    if (isMyPageTabName(hash))
+        return hash;
+    return 'reviews';
 }
 async function initMyPage() {
     if (!ensureLogin())
@@ -481,12 +688,15 @@ async function initMyPage() {
     initActions();
     initSettingsActions();
     initPaginationActions();
-    handleUrlHash();
     try {
-        await loadMyPageOverview();
-        await Promise.all([loadReviewPage(1), loadWishlistPage(1)]);
+        const overviewData = await fetchMyPageOverview();
+        renderProfile(overviewData);
+        const initialTab = getInitialTabFromHash();
+        await activateTab(initialTab);
     }
     catch (error) {
+        if (isAuthRedirectError(error))
+            return;
         console.error('MyPage load failed:', error);
         alert('마이페이지 데이터를 불러오지 못했습니다.');
     }
