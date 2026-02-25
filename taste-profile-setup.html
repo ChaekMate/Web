@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>독서 성향 등록 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <link rel="stylesheet" href="/src/styles/taste-profile-setup.css">
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="taste-setup-main">
+        <section class="taste-setup-intro">
+            <h2>독서 성향 등록</h2>
+            <p>감명 깊게 읽은 책과 별로였던 책을 골라주세요. 비교 기능에서 더 정확한 개인화 추천을 받을 수 있습니다.</p>
+        </section>
+
+        <section class="taste-setup-controls">
+            <div class="search-box">
+                <input id="tasteSearchInput" type="text" placeholder="책 제목, 저자, 출판사로 검색">
+                <button id="tasteSearchBtn" type="button">검색</button>
+            </div>
+            <label class="behavior-toggle">
+                <input id="includeBehaviorSignals" type="checkbox" checked>
+                <span>내 리뷰/위시리스트 행동 데이터도 분석에 반영</span>
+            </label>
+        </section>
+
+        <section class="taste-selected-section">
+            <article class="selected-panel">
+                <div class="selected-panel-header">
+                    <h3>감명 깊게 읽은 책 <strong id="favoriteCount">0권</strong></h3>
+                    <button id="resetFavoriteBtn" type="button" class="reset-selected-btn">초기화</button>
+                </div>
+                <p class="selected-guide">최소 2권 이상 선택해야 저장할 수 있습니다.</p>
+                <div id="favoriteSelectedList" class="selected-list"></div>
+            </article>
+
+            <article class="selected-panel">
+                <div class="selected-panel-header">
+                    <h3>별로였던 책 <strong id="dislikedCount">0권</strong></h3>
+                    <button id="resetDislikedBtn" type="button" class="reset-selected-btn">초기화</button>
+                </div>
+                <p class="selected-guide">선택 사항입니다. 선택 시 회피 성향 분석에 반영됩니다.</p>
+                <div id="dislikedSelectedList" class="selected-list"></div>
+            </article>
+        </section>
+
+        <section class="taste-result-section">
+            <div class="result-header">
+                <h3>도서 선택</h3>
+                <span id="resultMeta">로딩 중...</span>
+            </div>
+            <div id="tasteBookGrid" class="book-grid"></div>
+            <div class="pagination-row">
+                <button id="prevPageBtn" type="button">이전</button>
+                <span id="pageInfo">1 / 1</span>
+                <button id="nextPageBtn" type="button">다음</button>
+            </div>
+        </section>
+
+        <section class="taste-submit-section">
+            <button id="saveTasteProfileBtn" type="button" disabled>독서 성향 저장하기</button>
+        </section>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/taste-profile-setup.js"></script>
+</body>
+</html>
