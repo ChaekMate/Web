@@ -5,6 +5,29 @@ const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const FALLBACK_COVER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";
 let selectedBookIds = [];
 const selectedBooksById = {};
+const ACCESS_TOKEN_KEY = 'access_token';
+const TOKEN_FALLBACK_KEY = 'token';
+function escapeHtml(value) {
+    return String(value !== null && value !== void 0 ? value : '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+function getCurrentPathWithQuery() {
+    return `${window.location.pathname}${window.location.search}`;
+}
+function getLoginRedirectUrl() {
+    return `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
+}
+function getAccessToken() {
+    const raw = localStorage.getItem(ACCESS_TOKEN_KEY) || localStorage.getItem(TOKEN_FALLBACK_KEY);
+    if (!raw)
+        return null;
+    const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    return token || null;
+}
 function persistSelectedBookIds() {
     try {
         sessionStorage.setItem(SELECTED_BOOKS_STORAGE_KEY, JSON.stringify(selectedBookIds));
@@ -16,10 +39,43 @@ function persistSelectedBookIds() {
 function normalizeAuthor(author) {
     if (!author)
         return '저자 미상';
-    const authors = author.split('^').filter(Boolean);
-    if (authors.length >= 2)
-        return `${authors[0]} 외`;
-    return authors[0] || author;
+    const formatted = author
+        .split('^')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .join(', ');
+    return formatted || author.trim() || '저자 미상';
+}
+function toKoreanThemeLabel(theme) {
+    const key = String(theme || '').trim().toLowerCase();
+    if (!key)
+        return '미분류';
+    const themeMap = {
+        work: '업무/성장',
+        healing: '힐링/위로',
+        growth: '자기계발',
+        goals: '목표/동기부여',
+        relationship: '관계',
+        love: '사랑',
+        life: '삶',
+        psychology: '심리',
+        human: '인문',
+        humanities: '인문',
+        society: '사회',
+        social: '사회',
+        economy: '경제',
+        business: '경영',
+        science: '과학',
+        history: '역사',
+        philosophy: '철학',
+        novel: '소설',
+        essay: '에세이',
+        poetry: '시',
+        selfhelp: '자기계발',
+        health: '건강',
+        travel: '여행'
+    };
+    return themeMap[key] || theme || '미분류';
 }
 function toSafeRating(value) {
     const numeric = Number(value);
@@ -248,9 +304,156 @@ function updateCompareButtonState() {
             : '최소 2권의 도서를 선택해주세요';
     }
 }
+async function requestBasicCompare(bookIds) {
+    var _a, _b;
+    const response = await fetch(`${COMPARE_API_BASE_URL}/books/compare`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            book_ids: bookIds
+        })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error('도서 비교에 실패했습니다.');
+    }
+    const books = ((_a = data.data) === null || _a === void 0 ? void 0 : _a.books) || data.books;
+    const summary = ((_b = data.data) === null || _b === void 0 ? void 0 : _b.comparison_summary) || data.comparison_summary;
+    if (!books || !summary) {
+        throw new Error('응답 데이터가 올바르지 않습니다.');
+    }
+    return {
+        books,
+        summary,
+    };
+}
+async function requestPersonalizedCompare(bookIds) {
+    const token = getAccessToken();
+    if (!token) {
+        return {
+            type: 'skip',
+            reason: 'no_token',
+            message: '로그인하면 AI 맞춤 도서 비교를 이용할 수 있습니다.'
+        };
+    }
+    try {
+        const response = await fetch(`${COMPARE_API_BASE_URL}/recommendations/compare/personalized`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                book_ids: bookIds
+            })
+        });
+        if (response.status === 401) {
+            return {
+                type: 'skip',
+                reason: 'unauthorized',
+                message: '로그인이 만료되었습니다. 다시 로그인하면 AI 비교를 사용할 수 있습니다.'
+            };
+        }
+        if (response.status === 404) {
+            const errorPayload = await response.json().catch(() => null);
+            const detail = typeof (errorPayload === null || errorPayload === void 0 ? void 0 : errorPayload.detail) === 'string' ? errorPayload.detail : '';
+            if (detail.toLowerCase().includes('taste profile not found')) {
+                return {
+                    type: 'skip',
+                    reason: 'profile_missing',
+                    message: '독서 성향이 아직 없습니다. 성향 등록 후 AI 맞춤 비교를 사용할 수 있습니다.'
+                };
+            }
+            return {
+                type: 'skip',
+                reason: 'server_error',
+                message: detail || 'AI 맞춤 비교를 사용할 수 없습니다.'
+            };
+        }
+        if (!response.ok) {
+            const errorPayload = await response.json().catch(() => null);
+            const detail = typeof (errorPayload === null || errorPayload === void 0 ? void 0 : errorPayload.detail) === 'string' ? errorPayload.detail : 'AI 맞춤 비교에 실패했습니다.';
+            return {
+                type: 'skip',
+                reason: 'server_error',
+                message: detail
+            };
+        }
+        const payload = await response.json();
+        if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !Array.isArray(payload.books) || payload.books.length < 2) {
+            return {
+                type: 'skip',
+                reason: 'server_error',
+                message: 'AI 맞춤 비교 응답 형식이 올바르지 않습니다.'
+            };
+        }
+        return {
+            type: 'ok',
+            data: payload,
+        };
+    }
+    catch (error) {
+        console.error('AI 맞춤 비교 호출 실패:', error);
+        return {
+            type: 'skip',
+            reason: 'server_error',
+            message: 'AI 맞춤 비교 호출 중 오류가 발생했습니다.'
+        };
+    }
+}
+function mapPersonalizedBooksToDetails(fitBooks) {
+    return fitBooks.map((fit) => {
+        const detailed = selectedBooksById[fit.id];
+        if (detailed) {
+            return detailed;
+        }
+        return {
+            id: fit.id,
+            title: fit.title || `도서 #${fit.id}`,
+            author: fit.author || '저자 미상',
+            publisher: '출판사 정보 없음',
+            isbn: '',
+            cover_image: '',
+            description: '',
+            price: 0,
+            rating: 0,
+            theme: '',
+        };
+    });
+}
+function buildSummaryFromBooks(books, localRatingMap) {
+    const validPrices = books.map((book) => Number(book.price)).filter((price) => Number.isFinite(price) && price > 0);
+    const displayRatings = books.map((book) => resolveDisplayRating(book.id, localRatingMap));
+    const validRatings = displayRatings.filter((rating) => Number.isFinite(rating) && rating > 0);
+    return {
+        lowest_price: validPrices.length ? Math.min(...validPrices) : null,
+        highest_price: validPrices.length ? Math.max(...validPrices) : null,
+        average_price: validPrices.length ? Math.round(validPrices.reduce((acc, price) => acc + price, 0) / validPrices.length) : null,
+        lowest_rating: validRatings.length ? Math.min(...validRatings) : null,
+        highest_rating: validRatings.length ? Math.max(...validRatings) : null,
+        average_rating: validRatings.length ? Number((validRatings.reduce((acc, rating) => acc + rating, 0) / validRatings.length).toFixed(2)) : null,
+    };
+}
+function applyCompareHint(message) {
+    const compareHint = document.querySelector('.compare-hint');
+    if (compareHint) {
+        compareHint.textContent = message;
+    }
+}
+function buildPersonalizedMeta(payload) {
+    return {
+        recommendedBookId: payload.recommended_book_id,
+        recommendedReason: payload.recommended_reason || '',
+        aiSummary: payload.ai_summary || '',
+        aiProvider: payload.ai_provider,
+        aiModel: payload.ai_model,
+        fitMap: new Map(payload.books.map((item) => [item.id, item]))
+    };
+}
 // 도서 비교 API 호출
 async function compareBooks(bookIds) {
-    var _a, _b;
     const loadingState = document.getElementById('loadingState');
     const errorState = document.getElementById('errorState');
     const compareContainer = document.getElementById('compareContainer');
@@ -269,29 +472,38 @@ async function compareBooks(bookIds) {
         loadingState.style.display = 'block';
         errorState.style.display = 'none';
         compareContainer.style.display = 'none';
-        const response = await fetch(`${COMPARE_API_BASE_URL}/books/compare`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                book_ids: bookIds
-            })
-        });
-        const data = await response.json();
-        console.log('API 응답:', data); // 디버깅용
-        if (!response.ok) {
-            throw new Error('도서 비교에 실패했습니다.');
+        await hydrateSelectedBooks(bookIds);
+        let usedPersonalized = false;
+        let personalizedMeta;
+        let compareBooksData;
+        let compareSummary;
+        const personalizedResult = await requestPersonalizedCompare(bookIds);
+        if (personalizedResult.type === 'ok') {
+            compareBooksData = mapPersonalizedBooksToDetails(personalizedResult.data.books);
+            const localRatingMap = buildLocalRatingMap();
+            compareSummary = buildSummaryFromBooks(compareBooksData, localRatingMap);
+            personalizedMeta = buildPersonalizedMeta(personalizedResult.data);
+            usedPersonalized = true;
+            applyCompareHint('AI 맞춤 비교 결과입니다.');
         }
-        // 응답 구조 확인
-        const books = ((_a = data.data) === null || _a === void 0 ? void 0 : _a.books) || data.books;
-        const summary = ((_b = data.data) === null || _b === void 0 ? void 0 : _b.comparison_summary) || data.comparison_summary;
-        if (!books || !summary) {
-            throw new Error('응답 데이터가 올바르지 않습니다.');
+        else {
+            if (personalizedResult.reason === 'no_token' || personalizedResult.reason === 'unauthorized') {
+                applyCompareHint(`${personalizedResult.message} (기본 비교 결과 표시 중)`);
+            }
+            else if (personalizedResult.reason === 'profile_missing') {
+                applyCompareHint(`${personalizedResult.message} (기본 비교 결과 표시 중)`);
+            }
+            else {
+                applyCompareHint('AI 비교를 불러오지 못해 기본 비교 결과를 표시합니다.');
+            }
+            const basicResult = await requestBasicCompare(bookIds);
+            compareBooksData = basicResult.books;
+            compareSummary = basicResult.summary;
         }
         loadingState.style.display = 'none';
         compareContainer.style.display = 'block';
-        renderComparison(books, summary);
+        renderComparison(compareBooksData, compareSummary, personalizedMeta);
+        console.log(`비교 렌더링 완료 (${usedPersonalized ? 'AI 맞춤' : '기본 비교'})`);
     }
     catch (error) {
         console.error('도서 비교 에러:', error);
@@ -313,13 +525,76 @@ function showError(message) {
     }
 }
 // 비교 결과 렌더링
-function renderComparison(books, summary) {
+function renderComparison(books, summary, personalizedMeta) {
     const localRatingMap = buildLocalRatingMap();
-    renderSummary(books, summary, localRatingMap);
-    renderTable(books, summary, localRatingMap);
+    renderSummary(books, summary, localRatingMap, personalizedMeta);
+    renderTable(books, summary, localRatingMap, personalizedMeta);
+}
+function buildAiFactorSummary(books, personalizedMeta) {
+    const factors = [
+        { key: 'theme', label: '테마' },
+        { key: 'category', label: '카테고리' },
+        { key: 'keyword', label: '키워드' },
+        { key: 'page_length', label: '분량' },
+        { key: 'quality', label: '품질' },
+        { key: 'avoid_penalty', label: '회피요소', lowerIsBetter: true },
+    ];
+    const winnerBookId = personalizedMeta.recommendedBookId;
+    const winnerBook = books.find((book) => book.id === winnerBookId) || books[0];
+    const winnerFit = personalizedMeta.fitMap.get(winnerBookId)
+        || (winnerBook ? personalizedMeta.fitMap.get(winnerBook.id) : undefined);
+    const getFactorValue = (fit, key) => {
+        var _a, _b;
+        const raw = Number((_b = (_a = fit === null || fit === void 0 ? void 0 : fit.facet_scores) === null || _a === void 0 ? void 0 : _a[key]) !== null && _b !== void 0 ? _b : 0);
+        return Number.isFinite(raw) ? raw : 0;
+    };
+    const otherFits = books
+        .filter((book) => book.id !== ((winnerBook === null || winnerBook === void 0 ? void 0 : winnerBook.id) || winnerBookId))
+        .map((book) => personalizedMeta.fitMap.get(book.id))
+        .filter((fit) => Boolean(fit));
+    let superiorLabels = factors.filter((factor) => {
+        if (!winnerFit)
+            return false;
+        if (otherFits.length === 0)
+            return true;
+        const winnerValue = getFactorValue(winnerFit, factor.key);
+        const others = otherFits.map((fit) => getFactorValue(fit, factor.key));
+        if (others.length === 0)
+            return true;
+        if (factor.lowerIsBetter)
+            return winnerValue <= Math.min(...others) + 1e-6;
+        return winnerValue >= Math.max(...others) - 1e-6;
+    }).map((factor) => factor.label);
+    if (superiorLabels.length === 0 && winnerFit) {
+        superiorLabels = factors
+            .map((factor) => {
+            const winnerValue = getFactorValue(winnerFit, factor.key);
+            const others = otherFits.map((fit) => getFactorValue(fit, factor.key));
+            const avgOthers = others.length > 0
+                ? others.reduce((acc, value) => acc + value, 0) / others.length
+                : winnerValue;
+            const margin = factor.lowerIsBetter ? (avgOthers - winnerValue) : (winnerValue - avgOthers);
+            return { label: factor.label, margin };
+        })
+            .sort((a, b) => b.margin - a.margin)
+            .slice(0, 3)
+            .map((item) => item.label);
+    }
+    const tooltipText = superiorLabels.length > 0
+        ? superiorLabels.join(' · ')
+        : factors.map((factor) => factor.label).join(' · ');
+    return `
+        <div class="ai-factor-compact">
+            <p class="ai-factor-compact-line">
+                <span class="compare-group-hint" data-tooltip="${escapeHtml(tooltipText)}">여러 비교군</span>에서
+                "${escapeHtml((winnerBook === null || winnerBook === void 0 ? void 0 : winnerBook.title) || '-')}" 도서가 우위를 보였습니다.
+            </p>
+        </div>
+    `;
 }
 // 비교 요약 렌더링
-function renderSummary(books, summary, localRatingMap) {
+function renderSummary(books, summary, localRatingMap, personalizedMeta) {
+    var _a;
     const summaryContainer = document.getElementById('compareSummary');
     if (!summaryContainer)
         return;
@@ -327,8 +602,21 @@ function renderSummary(books, summary, localRatingMap) {
     const averageRating = ratings.length > 0
         ? ratings.reduce((acc, rating) => acc + rating, 0) / ratings.length
         : 0;
-    const html = `
-        <h3>비교 요약</h3>
+    const aiBlock = personalizedMeta
+        ? `
+        <div class="ai-summary-box">
+            <div class="ai-summary-title">AI 맞춤 비교 요약</div>
+            <div class="ai-summary-meta">
+                <span class="ai-summary-recommend">적합 도서: <strong>${escapeHtml(((_a = books.find((book) => book.id === personalizedMeta.recommendedBookId)) === null || _a === void 0 ? void 0 : _a.title) || `도서 #${personalizedMeta.recommendedBookId}`)}</strong></span>
+            </div>
+            <div class="ai-summary-text">${escapeHtml(personalizedMeta.aiSummary || personalizedMeta.recommendedReason || '사용자 독서 성향을 기반으로 우선순위를 정했습니다.')}</div>
+            ${buildAiFactorSummary(books, personalizedMeta)}
+        </div>
+        `
+        : '';
+    const baseSummaryBlock = personalizedMeta
+        ? ''
+        : `
         <div class="summary-item">
             <span class="summary-label">최저가:</span>
             <span class="summary-value">${summary.lowest_price ? summary.lowest_price.toLocaleString() + '원' : '정보 없음'}</span>
@@ -345,6 +633,11 @@ function renderSummary(books, summary, localRatingMap) {
             <span class="summary-label">평균 평점:</span>
             <span class="summary-value">${toSafeRating(averageRating).toFixed(1)}</span>
         </div>
+        `;
+    const html = `
+        <h3>비교 요약</h3>
+        ${aiBlock}
+        ${baseSummaryBlock}
     `;
     summaryContainer.innerHTML = html;
 }
@@ -356,7 +649,7 @@ function getStarRating(rating) {
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
 }
 // 비교 테이블 렌더링 (카드형)
-function renderTable(books, summary, localRatingMap) {
+function renderTable(books, summary, localRatingMap, personalizedMeta) {
     const tableContainer = document.getElementById('compareTable');
     if (!tableContainer)
         return;
@@ -371,18 +664,24 @@ function renderTable(books, summary, localRatingMap) {
         const isLowestPrice = book.price === summary.lowest_price;
         const safeBookRating = ratingByBookId.get(book.id) || 0;
         const isHighestRating = highestDisplayRating > 0 && safeBookRating === highestDisplayRating;
+        const fit = personalizedMeta === null || personalizedMeta === void 0 ? void 0 : personalizedMeta.fitMap.get(book.id);
+        const isRecommended = (personalizedMeta === null || personalizedMeta === void 0 ? void 0 : personalizedMeta.recommendedBookId) === book.id;
         let cardClass = 'book-compare-card';
-        if (isLowestPrice)
+        if (isRecommended || (!personalizedMeta && isLowestPrice))
             cardClass += ' best-price';
         if (isHighestRating)
             cardClass += ' best-rating';
         const badges = [];
-        if (isLowestPrice)
+        if (isRecommended) {
+            badges.push('<span class="badge badge-price">적합</span>');
+        }
+        else if (isLowestPrice) {
             badges.push('<span class="badge badge-price">최저가</span>');
+        }
         if (isHighestRating)
             badges.push('<span class="badge badge-rating">최고평점</span>');
         return `
-            <div class="${cardClass}">
+            <div class="${cardClass}" data-book-id="${book.id}" role="link" tabindex="0" aria-label="${escapeHtml(book.title)} 상세 페이지로 이동">
                 <div class="card-badges">
                     ${badges.join('')}
                 </div>
@@ -393,21 +692,21 @@ function renderTable(books, summary, localRatingMap) {
                 </div>
                 
                 <div class="card-info">
-                    <h3 class="card-title">${book.title}</h3>
+                    <h3 class="card-title">${escapeHtml(book.title)}</h3>
                     
                     <div class="info-row">
                         <span class="info-label">저자</span>
-                        <span class="info-value">${book.author}</span>
+                        <span class="info-value">${escapeHtml(book.author)}</span>
                     </div>
                     
                     <div class="info-row">
                         <span class="info-label">출판사</span>
-                        <span class="info-value">${book.publisher}</span>
+                        <span class="info-value">${escapeHtml(book.publisher)}</span>
                     </div>
                     
                     <div class="info-row">
                         <span class="info-label">ISBN</span>
-                        <span class="info-value">${book.isbn || '정보 없음'}</span>
+                        <span class="info-value">${escapeHtml(book.isbn || '정보 없음')}</span>
                     </div>
                     
                     <div class="info-row">
@@ -422,19 +721,37 @@ function renderTable(books, summary, localRatingMap) {
                     
                     <div class="info-row">
                         <span class="info-label">테마</span>
-                        <span class="info-value">${book.theme || '미분류'}</span>
+                        <span class="info-value">${escapeHtml(toKoreanThemeLabel(book.theme || ''))}</span>
                     </div>
+
+                    ${fit ? `
+                    <div class="info-row ai-fit-row">
+                        <span class="info-label">적합도</span>
+                        <span class="info-value ${isRecommended ? 'recommended-fit-score' : ''}">${Number.isFinite(fit.blended_fit_score) ? Number(fit.blended_fit_score).toFixed(1) : fit.fit_score.toFixed(1)} / 100</span>
+                    </div>
+                    <div class="ai-fit-box">
+                        <div class="ai-fit-line">
+                            <span class="ai-fit-tag positive">강점</span>
+                            <span class="ai-fit-text">${escapeHtml((Array.isArray(fit.ai_pros) && fit.ai_pros.length > 0 ? fit.ai_pros[0] : fit.fit_reason) || '성향과 맞는 요소가 있습니다.')}</span>
+                        </div>
+                        ${Array.isArray(fit.ai_cons) && fit.ai_cons.length > 0 ? `
+                        <div class="ai-fit-line">
+                            <span class="ai-fit-tag caution">주의</span>
+                            <span class="ai-fit-text">${escapeHtml(fit.ai_cons[0])}</span>
+                        </div>` : ''}
+                    </div>
+                    ` : ''}
                     
                     ${book.description ? `
                     <div class="card-description">
-                        ${book.description.length > 150 ? book.description.substring(0, 150) + '...' : book.description}
+                        ${escapeHtml(book.description.length > 150 ? book.description.substring(0, 150) + '...' : book.description)}
                     </div>
                     ` : ''}
                 </div>
                 
                 <div class="card-price">
                     <div class="price-label">가격</div>
-                    <div class="price-value ${isLowestPrice ? 'lowest' : ''}">
+                    <div class="price-value ${!personalizedMeta && isLowestPrice ? 'lowest' : ''}">
                         ${book.price.toLocaleString()}원
                     </div>
                 </div>
@@ -442,6 +759,27 @@ function renderTable(books, summary, localRatingMap) {
         `;
     }).join('');
     tableContainer.innerHTML = cardsHtml;
+    tableContainer.querySelectorAll('.book-compare-card').forEach((card) => {
+        const cardEl = card;
+        const bookId = Number(cardEl.dataset.bookId || '0');
+        if (!bookId)
+            return;
+        const moveToDetail = () => {
+            window.location.href = `/book-detail.html?id=${bookId}`;
+        };
+        cardEl.addEventListener('click', (event) => {
+            const target = event.target;
+            if (target && target.closest && target.closest('a, button'))
+                return;
+            moveToDetail();
+        });
+        cardEl.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                moveToDetail();
+            }
+        });
+    });
 }
 // 검색 기능
 function initSearch() {
