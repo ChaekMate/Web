@@ -165,39 +165,54 @@ function parseAiMetricScore(value) {
     }
     return null;
 }
+function renderAiChips(chipsEl, emotion, topic) {
+    const chips = [
+        emotion ? `감정: ${emotion}` : '',
+        topic ? `주제: ${topic}` : '',
+    ].filter(Boolean);
+    chipsEl.innerHTML = '';
+    if (!chips.length) {
+        chipsEl.style.display = 'none';
+        return;
+    }
+    chips.forEach((label) => {
+        const chip = document.createElement('span');
+        chip.className = 'ai-chip';
+        chip.textContent = label;
+        chipsEl.appendChild(chip);
+    });
+    chipsEl.style.display = 'flex';
+}
 function renderAiInsight(item) {
-    var _a, _b, _c;
     const aiInsightEl = document.getElementById('detailAiInsight');
     const aiTitleEl = document.getElementById('detailAiTitle');
+    const aiChipsEl = document.getElementById('detailAiChips');
     const aiDescriptionEl = document.getElementById('detailAiDescription');
     const aiMetricEl = document.getElementById('detailAiMetric');
     const aiMetricNameEl = document.getElementById('detailAiMetricName');
     const aiMetricValueEl = document.getElementById('detailAiMetricValue');
     const aiMetricFillEl = document.getElementById('detailAiMetricFill');
-    if (!aiInsightEl || !aiTitleEl || !aiDescriptionEl || !aiMetricEl || !aiMetricNameEl || !aiMetricValueEl || !aiMetricFillEl) {
+    if (!aiInsightEl || !aiTitleEl || !aiChipsEl || !aiDescriptionEl || !aiMetricEl || !aiMetricNameEl || !aiMetricValueEl || !aiMetricFillEl) {
         return;
     }
     const ai = item.ai_analysis || null;
-    const description = ((ai === null || ai === void 0 ? void 0 : ai.description) || '').trim();
+    const emotion = ((ai === null || ai === void 0 ? void 0 : ai.emotion_label) || '').trim();
+    const topic = ((ai === null || ai === void 0 ? void 0 : ai.topic_label) || '').trim();
+    const comment = ((ai === null || ai === void 0 ? void 0 : ai.comment) || '').trim();
+    const fallbackDescription = [emotion ? `감정 ${emotion}` : '', topic ? `주제 ${topic}` : '', comment]
+        .filter(Boolean)
+        .join(' · ');
+    const description = (((ai === null || ai === void 0 ? void 0 : ai.description) || fallbackDescription)).trim();
     if (!description) {
         aiInsightEl.style.display = 'none';
+        renderAiChips(aiChipsEl, '', '');
         return;
     }
     aiInsightEl.style.display = 'block';
-    aiTitleEl.textContent = ((ai === null || ai === void 0 ? void 0 : ai.title) || 'AI 분석').trim();
+    aiTitleEl.textContent = 'AI Comment';
+    renderAiChips(aiChipsEl, emotion, topic);
     aiDescriptionEl.textContent = description;
-    const metricLabel = ((ai === null || ai === void 0 ? void 0 : ai.metric_label) || ((_a = ai === null || ai === void 0 ? void 0 : ai.metric) === null || _a === void 0 ? void 0 : _a.label) || '').trim();
-    const metricScore = parseAiMetricScore((_b = ai === null || ai === void 0 ? void 0 : ai.metric_score) !== null && _b !== void 0 ? _b : (_c = ai === null || ai === void 0 ? void 0 : ai.metric) === null || _c === void 0 ? void 0 : _c.score);
-    if (metricLabel && metricScore !== null) {
-        const clamped = Math.max(0, Math.min(100, metricScore));
-        aiMetricEl.style.display = 'block';
-        aiMetricNameEl.textContent = metricLabel;
-        aiMetricValueEl.textContent = `${Math.round(clamped)}%`;
-        aiMetricFillEl.style.width = `${clamped}%`;
-    }
-    else {
-        aiMetricEl.style.display = 'none';
-    }
+    aiMetricEl.style.display = 'none';
 }
 function initSearch() {
     const searchBtn = document.getElementById('searchBtn');

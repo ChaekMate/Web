@@ -34,6 +34,9 @@ interface SentenceItem {
     ai_analysis?: {
         title?: string | null;
         description?: string | null;
+        emotion_label?: string | null;
+        topic_label?: string | null;
+        comment?: string | null;
         metric_label?: string | null;
         metric_score?: number | string | null;
         metric?: {
@@ -244,41 +247,60 @@ function parseAiMetricScore(value: unknown): number | null {
     return null;
 }
 
+function renderAiChips(chipsEl: HTMLElement, emotion: string, topic: string): void {
+    const chips = [
+        emotion ? `감정: ${emotion}` : '',
+        topic ? `주제: ${topic}` : '',
+    ].filter(Boolean);
+
+    chipsEl.innerHTML = '';
+    if (!chips.length) {
+        chipsEl.style.display = 'none';
+        return;
+    }
+
+    chips.forEach((label) => {
+        const chip = document.createElement('span');
+        chip.className = 'ai-chip';
+        chip.textContent = label;
+        chipsEl.appendChild(chip);
+    });
+    chipsEl.style.display = 'flex';
+}
+
 function renderAiInsight(item: SentenceItem): void {
     const aiInsightEl = document.getElementById('detailAiInsight');
     const aiTitleEl = document.getElementById('detailAiTitle');
+    const aiChipsEl = document.getElementById('detailAiChips') as HTMLElement | null;
     const aiDescriptionEl = document.getElementById('detailAiDescription');
     const aiMetricEl = document.getElementById('detailAiMetric');
     const aiMetricNameEl = document.getElementById('detailAiMetricName');
     const aiMetricValueEl = document.getElementById('detailAiMetricValue');
     const aiMetricFillEl = document.getElementById('detailAiMetricFill') as HTMLElement | null;
 
-    if (!aiInsightEl || !aiTitleEl || !aiDescriptionEl || !aiMetricEl || !aiMetricNameEl || !aiMetricValueEl || !aiMetricFillEl) {
+    if (!aiInsightEl || !aiTitleEl || !aiChipsEl || !aiDescriptionEl || !aiMetricEl || !aiMetricNameEl || !aiMetricValueEl || !aiMetricFillEl) {
         return;
     }
 
     const ai = item.ai_analysis || null;
-    const description = (ai?.description || '').trim();
+    const emotion = (ai?.emotion_label || '').trim();
+    const topic = (ai?.topic_label || '').trim();
+    const comment = (ai?.comment || '').trim();
+    const fallbackDescription = [emotion ? `감정 ${emotion}` : '', topic ? `주제 ${topic}` : '', comment]
+        .filter(Boolean)
+        .join(' · ');
+    const description = (ai?.description || fallbackDescription).trim();
     if (!description) {
         aiInsightEl.style.display = 'none';
+        renderAiChips(aiChipsEl, '', '');
         return;
     }
 
     aiInsightEl.style.display = 'block';
-    aiTitleEl.textContent = (ai?.title || 'AI 분석').trim();
+    aiTitleEl.textContent = 'AI Comment';
+    renderAiChips(aiChipsEl, emotion, topic);
     aiDescriptionEl.textContent = description;
-
-    const metricLabel = (ai?.metric_label || ai?.metric?.label || '').trim();
-    const metricScore = parseAiMetricScore(ai?.metric_score ?? ai?.metric?.score);
-    if (metricLabel && metricScore !== null) {
-        const clamped = Math.max(0, Math.min(100, metricScore));
-        aiMetricEl.style.display = 'block';
-        aiMetricNameEl.textContent = metricLabel;
-        aiMetricValueEl.textContent = `${Math.round(clamped)}%`;
-        aiMetricFillEl.style.width = `${clamped}%`;
-    } else {
-        aiMetricEl.style.display = 'none';
-    }
+    aiMetricEl.style.display = 'none';
 }
 
 function initSearch(): void {

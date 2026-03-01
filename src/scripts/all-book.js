@@ -2,6 +2,10 @@ const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 20;
 const PAGE_GROUP_SIZE = 5;
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
+const urlParams = new URLSearchParams(window.location.search);
+const pageSource = (urlParams.get('source') || '').toLowerCase();
+const isDiscussSource = pageSource === 'discuss';
+const MAX_SELECTABLE = isDiscussSource ? 1 : 3;
 const categoryLabelMap = {
     novel: '소설/시/희곡',
     humanities: '인문/사회/역사',
@@ -15,6 +19,8 @@ let filteredBooks = [];
 let selectedBookIds = [];
 let currentPage = 1;
 function loadStoredSelectedBookIds() {
+    if (isDiscussSource)
+        return [];
     try {
         const raw = sessionStorage.getItem(SELECTED_BOOKS_STORAGE_KEY);
         if (!raw)
@@ -30,6 +36,8 @@ function loadStoredSelectedBookIds() {
     }
 }
 function persistSelectedBookIds() {
+    if (isDiscussSource)
+        return;
     try {
         sessionStorage.setItem(SELECTED_BOOKS_STORAGE_KEY, JSON.stringify(selectedBookIds));
     }
@@ -37,57 +45,72 @@ function persistSelectedBookIds() {
         console.error(error);
     }
 }
+function buildDiscussBookPayload(book) {
+    return encodeURIComponent(JSON.stringify({
+        id: book.id,
+        title: book.title,
+        author: book.author,
+        publisher: book.publisher,
+        cover_image: book.cover_image || '',
+        description: book.description || '',
+        price: Number.isFinite(Number(book.price)) ? Number(book.price) : 0,
+        rating: Number.isFinite(Number(book.rating)) ? Number(book.rating) : 0,
+        review_count: Number.isFinite(Number(book.review_count)) ? Number(book.review_count) : 0,
+    }));
+}
+function moveToDiscussWithBook(bookId) {
+    const book = allBooks.find((item) => item.id === bookId);
+    if (!book)
+        return;
+    const payload = buildDiscussBookPayload(book);
+    window.location.href = `/discuss.html?book_id=${book.id}&book=${payload}`;
+}
 function normalizeText(value) {
-    return value.toLowerCase().trim();
+    return String(value !== null && value !== void 0 ? value : '').toLowerCase().trim();
+}
+function toNumber(value, fallback = 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+}
+function hasAnyToken(raw, tokens) {
+    return tokens.some((token) => raw.includes(token));
+}
+function mapByRawCategory(raw) {
+    if (!raw)
+        return null;
+    if (hasAnyToken(raw, ['novel', 'fiction', 'poetry', '소설', '희곡', '시집', 'children', 'kid', '어린이', '아동']))
+        return 'novel';
+    if (hasAnyToken(raw, ['humanities', 'history', 'social', 'society', '인문', '역사', '사회', '철학']))
+        return 'humanities';
+    if (hasAnyToken(raw, ['economics', 'business', 'management', 'self-help', 'selfhelp', 'self-improvement', '경제', '경영', '자기계발']))
+        return 'economics';
+    if (hasAnyToken(raw, ['science', 'technology', 'tech', '과학', '기술', '공학', 'it', 'ai']))
+        return 'science';
+    if (hasAnyToken(raw, ['art', 'design', '예술', '디자인', '미술', '음악', '사진']))
+        return 'art';
+    if (hasAnyToken(raw, ['essay', '에세이', '수필']))
+        return 'essay';
+    return null;
+}
+function mapByTheme(raw) {
+    if (!raw)
+        return null;
+    if (hasAnyToken(raw, ['growth', 'work', 'goal', 'goals', 'career', 'success']))
+        return 'economics';
+    if (hasAnyToken(raw, ['science', 'technology', 'tech', 'ai']))
+        return 'science';
+    if (hasAnyToken(raw, ['art', 'design']))
+        return 'art';
+    if (hasAnyToken(raw, ['human', 'history', 'society']))
+        return 'humanities';
+    if (hasAnyToken(raw, ['healing', 'life', 'love', 'relation']))
+        return 'essay';
+    return null;
 }
 function resolveCategoryKey(book) {
-    const raw = normalizeText(`${book.category || ''} ${book.theme || ''}`);
-    if (!raw)
-        return 'essay';
-    if (raw.indexOf('novel') >= 0 ||
-        raw.indexOf('fiction') >= 0 ||
-        raw.indexOf('poetry') >= 0 ||
-        raw.indexOf('소설') >= 0 ||
-        raw.indexOf('시') >= 0 ||
-        raw.indexOf('희곡') >= 0) {
-        return 'novel';
-    }
-    if (raw.indexOf('humanities') >= 0 ||
-        raw.indexOf('history') >= 0 ||
-        raw.indexOf('social') >= 0 ||
-        raw.indexOf('society') >= 0 ||
-        raw.indexOf('인문') >= 0 ||
-        raw.indexOf('역사') >= 0 ||
-        raw.indexOf('사회') >= 0) {
-        return 'humanities';
-    }
-    if (raw.indexOf('economics') >= 0 ||
-        raw.indexOf('business') >= 0 ||
-        raw.indexOf('management') >= 0 ||
-        raw.indexOf('self-help') >= 0 ||
-        raw.indexOf('selfhelp') >= 0 ||
-        raw.indexOf('경제') >= 0 ||
-        raw.indexOf('경영') >= 0 ||
-        raw.indexOf('자기계발') >= 0 ||
-        raw.indexOf('work') >= 0 ||
-        raw.indexOf('growth') >= 0 ||
-        raw.indexOf('goals') >= 0) {
-        return 'economics';
-    }
-    if (raw.indexOf('science') >= 0 ||
-        raw.indexOf('technology') >= 0 ||
-        raw.indexOf('tech') >= 0 ||
-        raw.indexOf('과학') >= 0 ||
-        raw.indexOf('기술') >= 0) {
-        return 'science';
-    }
-    if (raw.indexOf('art') >= 0 ||
-        raw.indexOf('design') >= 0 ||
-        raw.indexOf('예술') >= 0 ||
-        raw.indexOf('디자인') >= 0) {
-        return 'art';
-    }
-    return 'essay';
+    const categoryRaw = normalizeText(book.category);
+    const themeRaw = normalizeText(book.theme);
+    return mapByRawCategory(categoryRaw) || mapByTheme(themeRaw) || 'essay';
 }
 function getCategoryLabel(book) {
     const key = resolveCategoryKey(book);
@@ -105,7 +128,7 @@ function renderSelectedList() {
     if (!list || !compareBtn)
         return;
     if (selectedBookIds.length === 0) {
-        list.innerHTML = '<span class="selected-empty">선택된 도서가 없습니다. (최대 3권)</span>';
+        list.innerHTML = `<span class="selected-empty">선택된 도서가 없습니다. (최대 ${MAX_SELECTABLE}권)</span>`;
     }
     else {
         const html = selectedBookIds
@@ -135,7 +158,12 @@ function renderSelectedList() {
             });
         });
     }
-    compareBtn.disabled = selectedBookIds.length < 2;
+    if (isDiscussSource) {
+        compareBtn.disabled = true;
+    }
+    else {
+        compareBtn.disabled = selectedBookIds.length < 2;
+    }
 }
 function syncSelectionButtons() {
     document.querySelectorAll('.book-card').forEach((card) => {
@@ -151,12 +179,25 @@ function syncSelectionButtons() {
 }
 function toggleBookSelection(bookId) {
     const existingIndex = selectedBookIds.indexOf(bookId);
+    if (isDiscussSource) {
+        if (existingIndex >= 0) {
+            selectedBookIds = [];
+            renderSelectedList();
+            syncSelectionButtons();
+            return;
+        }
+        selectedBookIds = [bookId];
+        renderSelectedList();
+        syncSelectionButtons();
+        moveToDiscussWithBook(bookId);
+        return;
+    }
     if (existingIndex >= 0) {
         selectedBookIds.splice(existingIndex, 1);
     }
     else {
-        if (selectedBookIds.length >= 3) {
-            alert('도서는 최대 3권까지 선택할 수 있습니다.');
+        if (selectedBookIds.length >= MAX_SELECTABLE) {
+            alert(`도서는 최대 ${MAX_SELECTABLE}권까지 선택할 수 있습니다.`);
             return;
         }
         selectedBookIds.push(bookId);
@@ -190,13 +231,13 @@ function applyFilters() {
         filteredBooks.sort((a, b) => b.id - a.id);
     }
     else if (sort === 'rating') {
-        filteredBooks.sort((a, b) => b.rating - a.rating);
+        filteredBooks.sort((a, b) => toNumber(b.rating) - toNumber(a.rating));
     }
     else if (sort === 'price-low') {
-        filteredBooks.sort((a, b) => a.price - b.price);
+        filteredBooks.sort((a, b) => toNumber(a.price) - toNumber(b.price));
     }
     else if (sort === 'price-high') {
-        filteredBooks.sort((a, b) => b.price - a.price);
+        filteredBooks.sort((a, b) => toNumber(b.price) - toNumber(a.price));
     }
     currentPage = 1;
     renderCurrentPage();
@@ -320,10 +361,10 @@ async function loadAllBooks() {
         filteredBooks = [...allBooks].sort((a, b) => b.id - a.id);
         selectedBookIds = loadStoredSelectedBookIds()
             .filter((id) => allBooks.some((book) => book.id === id))
-            .slice(0, 3);
-        const preselectId = Number(new URLSearchParams(window.location.search).get('select') || '0');
+            .slice(0, MAX_SELECTABLE);
+        const preselectId = Number(urlParams.get('select') || '0');
         if (preselectId && selectedBookIds.indexOf(preselectId) < 0 && allBooks.some((book) => book.id === preselectId)) {
-            if (selectedBookIds.length >= 3) {
+            if (selectedBookIds.length >= MAX_SELECTABLE) {
                 selectedBookIds = selectedBookIds.slice(1);
             }
             selectedBookIds.push(preselectId);
@@ -361,6 +402,15 @@ function initPageActions() {
     const sortFilter = document.getElementById('sortFilter');
     const compareGoBtn = document.getElementById('compareGoBtn');
     const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+    const compareAction = document.querySelector('.compare-action');
+    const heroCopy = document.querySelector('.hero-copy');
+    if (isDiscussSource) {
+        if (compareAction)
+            compareAction.style.display = 'none';
+        if (heroCopy) {
+            heroCopy.textContent = '토론할 도서를 선택하면 선택 완료 없이 바로 책 토론 페이지로 이동합니다.';
+        }
+    }
     keywordSearchBtn === null || keywordSearchBtn === void 0 ? void 0 : keywordSearchBtn.addEventListener('click', applyFilters);
     keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
@@ -375,6 +425,12 @@ function initPageActions() {
         syncSelectionButtons();
     });
     compareGoBtn === null || compareGoBtn === void 0 ? void 0 : compareGoBtn.addEventListener('click', () => {
+        if (isDiscussSource) {
+            if (selectedBookIds.length >= 1) {
+                moveToDiscussWithBook(selectedBookIds[0]);
+            }
+            return;
+        }
         if (selectedBookIds.length < 2) {
             alert('최소 2권 이상 선택해주세요.');
             return;

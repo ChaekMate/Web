@@ -2,6 +2,16 @@ console.log('HEADER TS START');
 const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+const SESSION_LAST_ACTIVITY_KEY = 'session_last_activity_at';
+const SESSION_LAST_CLOSED_AT_KEY = 'session_last_closed_at';
+const ACCESS_REFRESH_BEFORE_MS = 5 * 60 * 1000;
+const ACTIVE_WINDOW_MS = 2 * 60 * 1000;
+const CLOSED_AUTO_LOGOUT_MS = 10 * 60 * 1000;
+const SESSION_MONITOR_INTERVAL_MS = 60 * 1000;
+const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
+let sessionMonitorTimer = null;
+let lastActivityWriteAt = 0;
+let refreshInFlight = null;
 function getCurrentPathWithQuery() {
     return `${window.location.pathname}${window.location.search}`;
 }
@@ -21,6 +31,19 @@ function clearAuthStorage() {
     localStorage.removeItem('token');
     localStorage.removeItem('refresh_token');
 }
+function clearAccessTokenOnly() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('token');
+}
+function normalizeToken(rawToken) {
+    if (!rawToken)
+        return null;
+    const normalized = rawToken.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    return normalized || null;
+}
+function getRefreshToken() {
+    return normalizeToken(localStorage.getItem('refresh_token'));
+}
 function decodeJwtPayload(token) {
     try {
         const parts = token.split('.');
@@ -37,17 +60,169 @@ function decodeJwtPayload(token) {
         return null;
     }
 }
-function getValidAccessToken() {
-    const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
-    if (!raw)
+function getTokenExpiryMs(token) {
+    var _a;
+    const payload = decodeJwtPayload(token);
+    const exp = typeof ((_a = payload) === null || _a === void 0 ? void 0 : _a.exp) === 'number' ? payload.exp : null;
+    if (!exp)
         return null;
-    const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    return exp * 1000;
+}
+function isTokenExpired(token) {
+    const expMs = getTokenExpiryMs(token);
+    if (!expMs)
+        return false;
+    return Date.now() >= expMs;
+}
+function isAccessTokenExpiringSoon(token, thresholdMs = ACCESS_REFRESH_BEFORE_MS) {
+    const expMs = getTokenExpiryMs(token);
+    if (!expMs)
+        return false;
+    return Date.now() >= expMs - thresholdMs;
+}
+function touchActivity(force = false) {
+    const now = Date.now();
+    if (!force && now - lastActivityWriteAt < ACTIVITY_WRITE_THROTTLE_MS)
+        return;
+    lastActivityWriteAt = now;
+    localStorage.setItem(SESSION_LAST_ACTIVITY_KEY, String(now));
+    localStorage.removeItem(SESSION_LAST_CLOSED_AT_KEY);
+}
+function getLastActivityAt() {
+    const raw = localStorage.getItem(SESSION_LAST_ACTIVITY_KEY);
+    if (!raw)
+        return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+function isRecentlyActive() {
+    const lastActivityAt = getLastActivityAt();
+    if (!lastActivityAt)
+        return true;
+    return Date.now() - lastActivityAt <= ACTIVE_WINDOW_MS;
+}
+function persistAuthTokens(accessToken, refreshToken) {
+    localStorage.setItem('access_token', accessToken);
+    localStorage.setItem('token', accessToken);
+    if (refreshToken) {
+        localStorage.setItem('refresh_token', refreshToken);
+    }
+    localStorage.setItem('isLoggedIn', 'true');
+}
+async function refreshSessionTokens(reason) {
+    if (refreshInFlight)
+        return refreshInFlight;
+    const refreshToken = getRefreshToken();
+    if (!refreshToken)
+        return false;
+    if (isTokenExpired(refreshToken)) {
+        clearAuthStorage();
+        return false;
+    }
+    refreshInFlight = (async () => {
+        try {
+            const response = await fetch(`${HEADER_API_BASE_URL}/auth/refresh`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refresh_token: refreshToken }),
+            });
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) {
+                    clearAuthStorage();
+                }
+                return false;
+            }
+            const result = await response.json();
+            if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.access_token))
+                return false;
+            persistAuthTokens(result.access_token, result.refresh_token || refreshToken);
+            touchActivity(true);
+            console.log(`[session] token refreshed (${reason})`);
+            return true;
+        }
+        catch (_a) {
+            return false;
+        }
+        finally {
+            refreshInFlight = null;
+        }
+    })();
+    return refreshInFlight;
+}
+async function maybeRefreshSession(reason, force = false) {
+    const accessToken = normalizeToken(localStorage.getItem('access_token') || localStorage.getItem('token'));
+    const refreshToken = getRefreshToken();
+    if (!refreshToken)
+        return;
+    if (isTokenExpired(refreshToken)) {
+        clearAuthStorage();
+        return;
+    }
+    const needsRefresh = !accessToken || isAccessTokenExpiringSoon(accessToken);
+    if (!needsRefresh)
+        return;
+    if (!force && !isRecentlyActive())
+        return;
+    await refreshSessionTokens(reason);
+}
+function applyClosedPageAutoLogoutPolicy() {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken)
+        return;
+    const closedAtRaw = localStorage.getItem(SESSION_LAST_CLOSED_AT_KEY);
+    if (!closedAtRaw)
+        return;
+    const closedAt = Number(closedAtRaw);
+    localStorage.removeItem(SESSION_LAST_CLOSED_AT_KEY);
+    if (!Number.isFinite(closedAt))
+        return;
+    const idleAfterCloseMs = Date.now() - closedAt;
+    if (idleAfterCloseMs > CLOSED_AUTO_LOGOUT_MS) {
+        clearAuthStorage();
+    }
+}
+function setupActivityListeners() {
+    const onActivity = () => touchActivity(false);
+    ['click', 'keydown', 'scroll', 'mousemove', 'touchstart'].forEach((eventName) => {
+        window.addEventListener(eventName, onActivity, { passive: true });
+    });
+    window.addEventListener('focus', () => touchActivity(true));
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            touchActivity(true);
+            void maybeRefreshSession('visibility');
+        }
+    });
+}
+function setupCloseTimestampTracking() {
+    const markClosed = () => {
+        localStorage.setItem(SESSION_LAST_CLOSED_AT_KEY, String(Date.now()));
+    };
+    window.addEventListener('beforeunload', markClosed);
+    window.addEventListener('pagehide', markClosed);
+}
+function startSessionMonitor() {
+    if (sessionMonitorTimer !== null) {
+        window.clearInterval(sessionMonitorTimer);
+    }
+    sessionMonitorTimer = window.setInterval(() => {
+        void maybeRefreshSession('interval');
+    }, SESSION_MONITOR_INTERVAL_MS);
+}
+async function bootstrapSession() {
+    applyClosedPageAutoLogoutPolicy();
+    touchActivity(true);
+    await maybeRefreshSession('bootstrap', true);
+    setupActivityListeners();
+    setupCloseTimestampTracking();
+    startSessionMonitor();
+}
+function getValidAccessToken() {
+    const token = normalizeToken(localStorage.getItem('access_token') || localStorage.getItem('token'));
     if (!token)
         return null;
-    const payload = decodeJwtPayload(token);
-    const exp = typeof (payload === null || payload === void 0 ? void 0 : payload.exp) === 'number' ? payload.exp : null;
-    if (exp && Date.now() >= exp * 1000) {
-        clearAuthStorage();
+    if (isTokenExpired(token)) {
+        clearAccessTokenOnly();
         return null;
     }
     if (localStorage.getItem('access_token') !== token) {
@@ -293,11 +468,12 @@ const attachTopNavDiscussLink = () => {
         return;
     discussLink.addEventListener('click', (e) => {
         e.preventDefault();
-        window.location.assign('/discuss.html?v=20260218');
+        window.location.assign('/discuss.html?v=20260228');
     });
 };
 document.addEventListener('DOMContentLoaded', async () => {
     cacheCurrentPageForPostLogin();
+    await bootstrapSession();
     await updateHeader();
     attachTopNavDiscussLink();
     const searchBtn = document.getElementById('searchBtn');

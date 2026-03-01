@@ -60,6 +60,77 @@ button {
     overflow-y: auto;
 }
 
+.book-sidebar.selection-mode {
+    display: flex;
+    flex-direction: column;
+}
+
+.discuss-book-selection {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+.book-sidebar.selection-mode .discuss-book-selection {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.discuss-book-selection .selection-slot {
+    position: relative;
+    aspect-ratio: 3/4;
+    border: 3px dashed #ccc;
+    background-color: #fafafa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.book-sidebar.selection-mode .discuss-book-selection .selection-slot {
+    height: 100%;
+    min-height: clamp(430px, 68vh, 760px);
+    aspect-ratio: auto;
+}
+
+.discuss-book-selection .selection-slot.empty:hover {
+    border-color: #000;
+    background-color: #f0f0f0;
+    transform: translateY(-4px);
+}
+
+.discuss-book-selection .slot-content {
+    text-align: center;
+    padding: 20px;
+}
+
+.discuss-book-selection .slot-content i {
+    font-size: 48px;
+    color: #ccc;
+    margin-bottom: 16px;
+    display: block;
+    transition: all 0.3s;
+}
+
+.discuss-book-selection .selection-slot.empty:hover .slot-content i {
+    color: #000;
+    transform: scale(1.1);
+}
+
+.discuss-book-selection .slot-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.discuss-book-selection .slot-desc {
+    font-size: 13px;
+    color: #999;
+}
+
 .book-info-card {
     display: flex;
     flex-direction: column;
@@ -145,15 +216,17 @@ button {
 
 .book-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
     margin-top: 8px;
 }
 
 .action-btn {
-    flex: 1;
-    padding: 12px;
+    flex: 1 1 calc(50% - 8px);
+    min-width: 110px;
+    padding: 10px 12px;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 13px;
     border-radius: 6px;
     transition: all 0.2s;
 }
@@ -176,6 +249,28 @@ button {
 
 .action-btn.secondary:hover {
     background-color: #f5f5f5;
+}
+
+.action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.book-select-hint {
+    padding: 12px;
+    border: 1px dashed #bbb;
+    background: #fafafa;
+    border-radius: 8px;
+}
+
+.book-select-hint-text {
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 8px;
+}
+
+.book-select-hint[hidden] {
+    display: none;
 }
 
 /* ==================== 우측: 채팅 섹션 ==================== */
@@ -204,6 +299,64 @@ button {
     font-size: 14px;
     color: #666;
 }
+
+.chat-session-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.chat-session-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.session-status {
+    font-size: 12px;
+    font-weight: 700;
+    color: #444;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #ddd;
+    background: #fff;
+}
+
+.session-status.connected {
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+    background: #eff6ff;
+}
+
+.session-reset-btn {
+    padding: 7px 10px;
+    border: 1px solid #111;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.session-reset-btn:hover {
+    background: #f3f3f3;
+}
+
+.session-history-btn {
+    padding: 7px 10px;
+    border: 1px solid #111;
+    border-radius: 6px;
+    background: #111;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.session-history-btn:hover {
+    background: #333;
+}
+
 
 /* ==================== 채팅 메시지 영역 ==================== */
 .chat-messages {
@@ -241,6 +394,7 @@ button {
     justify-content: center;
     font-size: 20px;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .ai-message .message-avatar {
@@ -249,6 +403,13 @@ button {
 
 .user-message .message-avatar {
     background-color: #4CAF50;
+}
+
+.user-avatar-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .message-content {
@@ -264,6 +425,7 @@ button {
     font-size: 15px;
     line-height: 1.6;
     max-width: 85%;
+    word-break: break-word;
 }
 
 .ai-message .message-text {
@@ -279,6 +441,92 @@ button {
     background-color: #000;
     color: #fff;
     margin-left: auto;
+}
+
+.message-text a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.message-text.message-text-collapsed {
+    max-height: 170px;
+    overflow: hidden;
+}
+
+.message-expand-btn {
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid #ccc;
+    border-radius: 999px;
+    background: #fff;
+}
+
+.message-expand-btn:hover {
+    background: #f1f1f1;
+}
+
+.message-meta {
+    margin-top: 8px;
+    max-width: 85%;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+.message-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.message-meta-row:last-child {
+    margin-bottom: 0;
+}
+
+.message-meta-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.message-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: #eef2ff;
+    color: #3730a3;
+}
+
+.message-meta-details {
+    font-size: 12px;
+}
+
+.message-meta-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #334155;
+}
+
+.message-meta-details ul {
+    margin-top: 6px;
+    padding-left: 16px;
+    color: #475569;
+}
+
+.message-meta-details li {
+    margin-bottom: 4px;
 }
 
 /* ==================== 추천 질문 ==================== */
@@ -420,6 +668,10 @@ button {
         max-height: none;
     }
 
+    .book-sidebar.selection-mode .discuss-book-selection .selection-slot {
+        min-height: 420px;
+    }
+
     .chat-section {
         height: 600px;
     }
@@ -444,6 +696,15 @@ button {
 
     .chat-title {
         font-size: 20px;
+    }
+
+    .chat-session-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .chat-session-actions {
+        width: 100%;
     }
 
     .chat-messages {

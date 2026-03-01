@@ -55,7 +55,7 @@
                     </div>
                     <div class="header-actions">
                         <button class="btn-outline" id="newSessionBtn">새로운 대화</button>
-                        <button class="btn-filled" id="shareBtn">대화 공유하기</button>
+                        <button class="btn-filled" id="shareBtn">이전 대화</button>
                     </div>
                 </header>
 
@@ -74,25 +74,7 @@
                         </div>
 
                         <!-- 추천 질문 카드 -->
-                        <div class="suggestion-cards">
-                            <button class="suggestion-card"
-                                data-question="복잡한 생각 없이 몰입할 수 있는 현대적인 미니멀리즘 디자인 서적이나, 차분한 철학 에세이를 추천해줘">
-                                <i class="fa-solid fa-palette"></i>
-                                <span>미니멀리즘 & 철학</span>
-                            </button>
-                            <button class="suggestion-card" data-question="일과 업무에 도움이 되는 자기계발서나 비즈니스 서적을 추천해줘">
-                                <i class="fa-solid fa-briefcase"></i>
-                                <span>자기계발 & 비즈니스</span>
-                            </button>
-                            <button class="suggestion-card" data-question="마음이 힐링되는 따뜻한 에세이나 감성적인 소설을 추천해줘">
-                                <i class="fa-solid fa-heart"></i>
-                                <span>힐링 & 에세이</span>
-                            </button>
-                            <button class="suggestion-card" data-question="SF나 판타지 같은 상상력이 풍부한 소설을 추천해줘">
-                                <i class="fa-solid fa-wand-sparkles"></i>
-                                <span>SF & 판타지</span>
-                            </button>
-                        </div>
+                        <div class="suggestion-cards" id="dynamicSuggestionCards"></div>
                     </div>
 
                     <!-- 동적으로 메시지가 추가되는 영역 -->
@@ -114,9 +96,9 @@
             <aside id="curation-panel">
                 <!-- User Analysis Section -->
                 <div class="panel-section analysis-section">
-                    <h2 class="panel-title">취향 분석</h2>
+                    <h2 class="panel-title">독서 성향</h2>
                     <div id="analysisContainer">
-                        <p class="analysis-placeholder">대화를 시작하면<br />취향 분석 결과가 표시됩니다</p>
+                        <p class="analysis-placeholder">대화를 시작하면<br />독서 성향 결과가 표시됩니다</p>
                     </div>
                 </div>
 
@@ -149,7 +131,7 @@
     <!-- Scripts -->
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
-    <script type="module" src="/src/scripts/ai-recommend.js"></script>
+    <script type="module" src="/src/scripts/ai-recommend.js?v=20260228p"></script>
 </body>
 
 </html>

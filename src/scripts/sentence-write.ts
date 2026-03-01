@@ -33,6 +33,16 @@ interface SentenceDetailEditResponse {
     };
 }
 
+interface SentenceAiCommentResponse {
+    success: boolean;
+    data?: {
+        description?: string;
+        emotion_label?: string;
+        topic_label?: string;
+        comment?: string;
+    };
+}
+
 interface WeightedPreference {
     name: string;
     weight: number;
@@ -55,6 +65,9 @@ let isEditMode = false;
 let currentEditImageUrl: string | null = null;
 let isEditImageDirty = false;
 let isAutoQuotingSentence = false;
+let aiCommentDebounceTimer: number | null = null;
+let aiCommentRequestSeq = 0;
+let lastAiCommentFingerprint = '';
 
 const TASTE_TEXT_LABEL_MAP: Record<string, string> = {
     work: '업무',
@@ -328,6 +341,7 @@ function applySelectedBook(book: BookSummary): void {
     }
     if (placeholder) placeholder.style.display = 'none';
     if (infoDisplay) infoDisplay.style.display = 'flex';
+    scheduleAiCommentUpdate(180);
 }
 
 function initRemoveBook(): void {
@@ -339,6 +353,7 @@ function initRemoveBook(): void {
         const infoDisplay = selectedBookEl?.querySelector('.book-info-display') as HTMLElement | null;
         if (placeholder) placeholder.style.display = 'flex';
         if (infoDisplay) infoDisplay.style.display = 'none';
+        scheduleAiCommentUpdate(180);
     });
 }
 
@@ -363,9 +378,11 @@ function initTextCounters(): void {
 
     sentenceInput?.addEventListener('input', () => {
         if (sentenceCount) sentenceCount.textContent = String(sentenceInput.value.length);
+        scheduleAiCommentUpdate(420);
     });
     thoughtsInput?.addEventListener('input', () => {
         if (thoughtsCount) thoughtsCount.textContent = String(thoughtsInput.value.length);
+        scheduleAiCommentUpdate(520);
     });
 }
 
@@ -424,64 +441,154 @@ function syncTextCounters(): void {
     if (thoughtsInput && thoughtsCount) thoughtsCount.textContent = String(thoughtsInput.value.length);
 }
 
-async function initTasteProfileCard(): Promise<void> {
-    const aiText = document.getElementById('aiAnalysisText');
-    if (!aiText) return;
+function getAiCommentElement(): HTMLElement | null {
+    return document.getElementById('aiAnalysisText') as HTMLElement | null;
+}
 
-    aiText.textContent = '독서 성향을 불러오는 중입니다.';
-    const token = getValidAccessToken();
-    if (!token) {
-        aiText.textContent = '로그인 후 독서 성향을 확인할 수 있습니다.';
+function getAiCommentChipsElement(): HTMLElement | null {
+    return document.getElementById('aiCommentChips') as HTMLElement | null;
+}
+
+function renderAiCommentChips(emotion: string | null | undefined, topic: string | null | undefined): void {
+    const chipsEl = getAiCommentChipsElement();
+    if (!chipsEl) return;
+
+    const normalizedEmotion = (emotion || '').trim();
+    const normalizedTopic = (topic || '').trim();
+    const chips = [
+        normalizedEmotion ? `감정: ${normalizedEmotion}` : '',
+        normalizedTopic ? `주제: ${normalizedTopic}` : '',
+    ].filter(Boolean);
+
+    chipsEl.innerHTML = '';
+    if (!chips.length) {
+        chipsEl.style.display = 'none';
         return;
     }
 
+    chips.forEach((label) => {
+        const chip = document.createElement('span');
+        chip.className = 'ai-chip';
+        chip.textContent = label;
+        chipsEl.appendChild(chip);
+    });
+    chipsEl.style.display = 'flex';
+}
+
+function readDraftSentenceForAnalysis(): string {
+    const sentenceInput = document.getElementById('sentenceText') as HTMLTextAreaElement | null;
+    return extractSentenceCoreForSubmit(sentenceInput?.value || '');
+}
+
+function readDraftThoughtsForAnalysis(): string {
+    const thoughtsInput = document.getElementById('myThoughts') as HTMLTextAreaElement | null;
+    return (thoughtsInput?.value || '').trim();
+}
+
+function buildAiCommentFingerprint(): string {
+    return [
+        readDraftSentenceForAnalysis(),
+        readDraftThoughtsForAnalysis(),
+        selectedBook?.id || '',
+        hashtags.join(','),
+    ].join('|');
+}
+
+async function requestDraftAiComment(): Promise<void> {
+    const aiText = getAiCommentElement();
+    if (!aiText) return;
+
+    const token = getValidAccessToken();
+    if (!token) {
+        aiText.textContent = '로그인 후 AI 코멘트를 확인할 수 있습니다.';
+        renderAiCommentChips('', '');
+        return;
+    }
+
+    const sentence = readDraftSentenceForAnalysis();
+    if (sentence.length < 2) {
+        aiText.textContent = '문장을 입력하면 감정/주제 AI 코멘트가 표시됩니다.';
+        renderAiCommentChips('', '');
+        return;
+    }
+
+    const payload = {
+        sentence,
+        thoughts: readDraftThoughtsForAnalysis() || null,
+        tags: hashtags,
+        book_id: selectedBook?.id || null,
+    };
+    const fingerprint = buildAiCommentFingerprint();
+    lastAiCommentFingerprint = fingerprint;
+    const requestSeq = ++aiCommentRequestSeq;
+    aiText.textContent = 'AI가 감정과 주제를 분석하는 중입니다...';
+    renderAiCommentChips('', '');
+
     try {
-        const response = await fetch(`${API_BASE_URL}/recommendations/taste-profile/me`, {
+        const response = await fetch(`${API_BASE_URL}/sentences/ai-comment`, {
+            method: 'POST',
             headers: {
+                'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`,
             },
-            cache: 'no-store',
+            body: JSON.stringify(payload),
         });
+        const result = (await response.json()) as SentenceAiCommentResponse;
+        if (requestSeq !== aiCommentRequestSeq) return;
 
         if (response.status === 401) {
             clearAuthStorage();
             aiText.textContent = '로그인이 만료되었습니다. 다시 로그인해 주세요.';
+            renderAiCommentChips('', '');
             return;
         }
 
-        if (response.status === 404) {
-            aiText.textContent = '등록된 독서 성향이 없습니다. 마이페이지에서 독서 성향을 등록해 주세요.';
+        if (!response.ok || !result.success) {
+            aiText.textContent = 'AI 코멘트를 불러오지 못했습니다.';
+            renderAiCommentChips('', '');
             return;
         }
 
-        if (!response.ok) {
-            aiText.textContent = '독서 성향 정보를 불러오지 못했습니다.';
-            return;
-        }
-
-        const profile = (await response.json()) as TasteProfileSummary;
-        const summary = localizeTasteText(profile.summary) || '등록된 독서 성향을 기반으로 추천 정확도를 높일 수 있습니다.';
-        const themeText = formatPreferenceList(profile.preferred_themes, true);
-        const categoryText = formatPreferenceList(profile.preferred_categories, false);
-        const confidenceText = typeof profile.confidence_score === 'number'
-            ? `${clampPercent(profile.confidence_score * 100)}%`
-            : '-';
-        const sourceCount = typeof profile.source_explicit_count === 'number'
-            ? profile.source_explicit_count
-            : Array.isArray(profile.source_book_ids)
-                ? profile.source_book_ids.length
-                : 0;
-
-        aiText.innerHTML = `
-            <strong>${escapeHtml(summary)}</strong><br>
-            선호 테마: ${escapeHtml(themeText)}<br>
-            선호 카테고리: ${escapeHtml(categoryText)}<br>
-            신뢰도 ${confidenceText} · 기반 도서 ${sourceCount}권
-        `;
+        const line = (result.data?.description || '').trim();
+        aiText.textContent = line || 'AI 코멘트를 준비 중입니다.';
+        renderAiCommentChips(result.data?.emotion_label, result.data?.topic_label);
     } catch (error) {
-        console.warn('독서 성향 카드 로드 실패:', error);
-        aiText.textContent = '독서 성향 정보를 불러오지 못했습니다.';
+        console.warn('AI 코멘트 로드 실패:', error);
+        if (requestSeq !== aiCommentRequestSeq) return;
+        aiText.textContent = 'AI 코멘트를 불러오지 못했습니다.';
+        renderAiCommentChips('', '');
     }
+}
+
+function scheduleAiCommentUpdate(delayMs = 500): void {
+    const aiText = getAiCommentElement();
+    if (!aiText) return;
+
+    const nextFingerprint = buildAiCommentFingerprint();
+    if (nextFingerprint === lastAiCommentFingerprint) return;
+
+    if (aiCommentDebounceTimer !== null) {
+        window.clearTimeout(aiCommentDebounceTimer);
+        aiCommentDebounceTimer = null;
+    }
+
+    aiCommentDebounceTimer = window.setTimeout(() => {
+        void requestDraftAiComment();
+    }, delayMs);
+}
+
+async function initAiCommentCard(): Promise<void> {
+    const aiText = document.getElementById('aiAnalysisText');
+    if (!aiText) return;
+
+    aiText.textContent = '문장을 입력하면 감정/주제 AI 코멘트가 표시됩니다.';
+    renderAiCommentChips('', '');
+    const token = getValidAccessToken();
+    if (!token) {
+        aiText.textContent = '로그인 후 AI 코멘트를 확인할 수 있습니다.';
+        return;
+    }
+    scheduleAiCommentUpdate(100);
 }
 
 function renderHashtags(): void {
@@ -498,6 +605,7 @@ function renderHashtags(): void {
             const index = hashtags.indexOf(tag);
             if (index >= 0) hashtags.splice(index, 1);
             renderHashtags();
+            scheduleAiCommentUpdate(180);
         });
     });
 }
@@ -513,6 +621,7 @@ function addHashtag(tag: string): void {
     }
     hashtags.push(clean);
     renderHashtags();
+    scheduleAiCommentUpdate(180);
 }
 
 function initHashtags(): void {
@@ -637,6 +746,7 @@ function applyEditModeUI(item: SentenceDetailItem): void {
     });
     renderHashtags();
     syncTextCounters();
+    scheduleAiCommentUpdate(120);
 
     const visibilityRadios = document.querySelectorAll('input[name="visibility"]') as NodeListOf<HTMLInputElement>;
     visibilityRadios.forEach((radio) => {
@@ -811,7 +921,7 @@ async function initSentenceWrite(): Promise<void> {
     initAlignmentControls();
     initTextCounters();
     initSentenceAutoQuotes();
-    void initTasteProfileCard();
+    void initAiCommentCard();
     initHashtags();
     initPostImageUpload();
     initFormSubmit();
