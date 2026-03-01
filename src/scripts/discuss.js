@@ -1,8 +1,15 @@
 console.log('💬 ChaekMate Discuss 로드 완료!');
 const DISCUSS_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
+const DISCUSS_DEFAULT_MAX_CONTEXT_CHUNKS = 6;
+const DISCUSS_DEFAULT_INCLUDE_WEB_CONTEXT = true;
+const DISCUSS_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const messages = [];
 let currentBook = null;
+let discussionId = null;
+let discussionTopic = '';
+let isSending = false;
+const MESSAGE_COLLAPSE_THRESHOLD = 380;
 // ==================== 검색 기능 ====================
 function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
@@ -28,6 +35,116 @@ function getBookIdFromUrl() {
         return null;
     const parsed = parseInt(bookId, 10);
     return Number.isNaN(parsed) ? null : parsed;
+}
+function getDiscussionIdFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const value = (urlParams.get('discussion_id') || '').trim();
+    return value || null;
+}
+function getTopicFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return (urlParams.get('topic') || '').trim();
+}
+function syncDiscussionIdToUrl(nextDiscussionId) {
+    const url = new URL(window.location.href);
+    if (nextDiscussionId) {
+        url.searchParams.set('discussion_id', nextDiscussionId);
+    }
+    else {
+        url.searchParams.delete('discussion_id');
+    }
+    const query = url.searchParams.toString();
+    const nextPath = query ? `${url.pathname}?${query}` : url.pathname;
+    window.history.replaceState(null, '', nextPath);
+}
+function getCurrentPathWithQuery() {
+    return `${window.location.pathname}${window.location.search}`;
+}
+function getLoginRedirectUrl() {
+    return `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
+}
+function getAccessToken() {
+    const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
+    if (!raw)
+        return null;
+    const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    return token || null;
+}
+function getUserProfileImageUrl() {
+    try {
+        const raw = localStorage.getItem('userInfo');
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.profileImage && parsed.profileImage.trim()) {
+                return parsed.profileImage.trim();
+            }
+        }
+    }
+    catch (_a) {
+        // no-op
+    }
+    const headerProfileImage = document.querySelector('#user-profile-area .profile-image-wrapper img');
+    if (headerProfileImage === null || headerProfileImage === void 0 ? void 0 : headerProfileImage.src) {
+        return headerProfileImage.src;
+    }
+    return DISCUSS_DEFAULT_PROFILE_IMAGE;
+}
+function getApiErrorMessage(payload, fallback) {
+    if (!payload)
+        return fallback;
+    if (typeof payload.detail === 'string' && payload.detail.trim())
+        return payload.detail.trim();
+    if (typeof payload.message === 'string' && payload.message.trim())
+        return payload.message.trim();
+    return fallback;
+}
+function escapeHtml(value) {
+    return String(value !== null && value !== void 0 ? value : '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+function formatMessageHtml(text) {
+    const escaped = escapeHtml(text || '');
+    const linked = escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    return linked.replace(/\n/g, '<br>');
+}
+function truncateText(value, limit = 220) {
+    if (!value)
+        return '';
+    if (value.length <= limit)
+        return value;
+    return `${value.slice(0, limit)}...`;
+}
+function createFallbackBook() {
+    return {
+        id: 0,
+        title: '선택한 도서',
+        author: '저자 미상',
+        publisher: '',
+        cover_image: '',
+        description: '',
+        price: 0,
+        rating: 0,
+    };
+}
+function syncSessionStatus() {
+    const statusEl = document.getElementById('sessionStatus');
+    if (!statusEl)
+        return;
+    statusEl.classList.remove('connected');
+    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+        statusEl.textContent = '도서를 선택하면 토론을 시작할 수 있어요';
+        return;
+    }
+    if (discussionId) {
+        statusEl.textContent = '이전 토론 이어지는 중';
+        statusEl.classList.add('connected');
+        return;
+    }
+    statusEl.textContent = '새 토론 세션';
 }
 function getBookFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -58,10 +175,12 @@ function getBookFromUrl() {
 function toDisplayAuthor(author) {
     if (!author)
         return '저자 미상';
-    const authors = author.split('^').filter(Boolean);
-    if (authors.length >= 2)
-        return `${authors[0]} 외`;
-    return authors[0] || author;
+    const formatted = author
+        .split('^')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .join(', ');
+    return formatted || author.trim() || '저자 미상';
 }
 function toSafeRating(value) {
     const numeric = Number(value);
@@ -156,7 +275,6 @@ async function loadBookInfo() {
     }
     const bookId = getBookIdFromUrl();
     if (!bookId) {
-        // 헤더 등에서 직접 진입한 경우, 기본 플레이스홀더 상태로 사용
         return;
     }
     const fetched = await fetchBookById(bookId);
@@ -166,6 +284,99 @@ async function loadBookInfo() {
     }
     currentBook = fetched;
     renderBookInfo(fetched);
+}
+function showBookSelectHint(show) {
+    const hint = document.getElementById('bookSelectHint');
+    if (!hint)
+        return;
+    if (show) {
+        hint.removeAttribute('hidden');
+    }
+    else {
+        hint.setAttribute('hidden', 'true');
+    }
+}
+function setBookActionButtonsDisabled(disabled) {
+    const detailBtn = document.getElementById('detailBtn');
+    const wishlistBtn = document.getElementById('wishlistBtnDiscuss');
+    const compareBtn = document.getElementById('compareBtnDiscuss');
+    if (detailBtn)
+        detailBtn.disabled = disabled;
+    if (wishlistBtn)
+        wishlistBtn.disabled = disabled;
+    if (compareBtn)
+        compareBtn.disabled = disabled;
+}
+function setBookSelectionMode(hasBook) {
+    const selectionArea = document.getElementById('discussBookSelection');
+    const infoCard = document.getElementById('bookInfoCard');
+    const bookSidebar = document.querySelector('.book-sidebar');
+    if (selectionArea) {
+        selectionArea.style.display = hasBook ? 'none' : 'block';
+    }
+    if (infoCard) {
+        infoCard.style.display = hasBook ? 'flex' : 'none';
+    }
+    if (bookSidebar) {
+        bookSidebar.classList.toggle('selection-mode', !hasBook);
+    }
+}
+function renderBookEmptyState() {
+    const bookCover = document.getElementById('bookCover');
+    const bookTitle = document.getElementById('bookTitle');
+    const bookAuthor = document.getElementById('bookAuthor');
+    const bookPublisher = document.getElementById('bookPublisher');
+    const bookPrice = document.getElementById('bookPrice');
+    const bookRatingStars = document.getElementById('bookRatingStars');
+    const bookRating = document.getElementById('bookRating');
+    const bookDescription = document.getElementById('bookDescription');
+    const chatSubtitle = document.querySelector('.chat-subtitle');
+    if (bookCover) {
+        bookCover.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E";
+    }
+    if (bookTitle)
+        bookTitle.textContent = '토론할 도서를 선택해주세요';
+    if (bookAuthor)
+        bookAuthor.textContent = '도서 미선택';
+    if (bookPublisher)
+        bookPublisher.textContent = '';
+    if (bookPrice)
+        bookPrice.textContent = '-';
+    if (bookRatingStars)
+        bookRatingStars.textContent = '☆☆☆☆☆';
+    if (bookRating)
+        bookRating.textContent = '0.0';
+    if (bookDescription)
+        bookDescription.textContent = '좌측 버튼으로 전체 도서 페이지로 이동해 토론할 책을 선택해주세요.';
+    if (chatSubtitle)
+        chatSubtitle.textContent = '도서를 선택하면 맞춤 토론 질문을 시작할 수 있어요';
+    setBookSelectionMode(false);
+    showBookSelectHint(true);
+    setBookActionButtonsDisabled(true);
+    syncSessionStatus();
+}
+function resetChatToInitial(book) {
+    const chatMessages = document.getElementById('chatMessages');
+    if (!chatMessages)
+        return;
+    messages.length = 0;
+    chatMessages.innerHTML = `
+        <div class="message ai-message">
+            <div class="message-avatar">🤖</div>
+            <div class="message-content">
+                <div class="message-text">
+                    안녕하세요! 이 책에 대해 무엇이든 물어보세요.
+                    책의 내용, 저자의 의도, 핵심 메시지 등 다양한 주제로 토론할 수 있습니다.
+                </div>
+            </div>
+        </div>
+        <div class="suggested-questions" id="suggestedQuestions">
+            <p class="suggested-title">💡 이런 질문은 어때요?</p>
+        </div>
+    `;
+    renderInitialDiscussMessage(book);
+    renderDynamicSuggestedQuestions(book);
+    initSuggestedQuestions();
 }
 // ==================== 도서 정보 렌더링 ====================
 function renderBookInfo(book) {
@@ -200,17 +411,90 @@ function renderBookInfo(book) {
     if (chatSubtitle) {
         chatSubtitle.textContent = `"${book.title}"에 대해 궁금한 점을 물어보세요`;
     }
+    if (!discussionTopic) {
+        discussionTopic = `${book.title} 독서 토론`;
+    }
+    setBookSelectionMode(true);
+    showBookSelectHint(false);
+    setBookActionButtonsDisabled(false);
+    syncSessionStatus();
+    if (messages.length === 0) {
+        renderInitialDiscussMessage(book);
+        renderDynamicSuggestedQuestions(book);
+        initSuggestedQuestions();
+    }
+}
+function renderInitialDiscussMessage(book) {
+    const firstAiMessage = document.querySelector('#chatMessages .ai-message .message-text');
+    if (!firstAiMessage)
+        return;
+    const displayAuthor = toDisplayAuthor(book.author);
+    firstAiMessage.textContent = `"${book.title}" (${displayAuthor})에 대해 무엇이든 물어보세요. 핵심 메시지, 관점 차이, 적용 방법까지 함께 토론해드릴게요.`;
+}
+function extractDiscussKeywords(description) {
+    if (!description)
+        return [];
+    const tokens = description
+        .replace(/[^0-9a-zA-Z가-힣\s]/g, ' ')
+        .split(/\s+/)
+        .map((token) => token.trim())
+        .filter((token) => token.length >= 2);
+    const unique = [];
+    for (const token of tokens) {
+        if (unique.includes(token))
+            continue;
+        unique.push(token);
+        if (unique.length >= 4)
+            break;
+    }
+    return unique;
+}
+function buildDynamicDiscussQuestions(book) {
+    const title = book.title || '이 책';
+    const author = toDisplayAuthor(book.author);
+    const keywords = extractDiscussKeywords(book.description || '');
+    const topicA = keywords[0];
+    const topicB = keywords[1];
+    const questions = [
+        `${title}의 핵심 메시지를 3줄로 정리해줘`,
+        `${author}가 이 책에서 가장 강조한 관점은 뭐야?`,
+    ];
+    if (topicA) {
+        questions.push(`${topicA} 관점에서 이 책의 장단점을 설명해줘`);
+    }
+    if (topicB) {
+        questions.push(`${topicB}를 내 일상에 적용하려면 어떻게 하면 좋을까?`);
+    }
+    if (questions.length < 4) {
+        questions.push(`${title}가 특히 잘 맞는 독자 유형을 이유와 함께 알려줘`);
+    }
+    return questions.slice(0, 4);
+}
+function renderDynamicSuggestedQuestions(book) {
+    const suggestedQuestions = document.getElementById('suggestedQuestions');
+    if (!suggestedQuestions)
+        return;
+    const titleEl = suggestedQuestions.querySelector('.suggested-title');
+    const questions = buildDynamicDiscussQuestions(book);
+    const buttonsHtml = questions
+        .map((question) => `<button class="question-btn">${question}</button>`)
+        .join('');
+    suggestedQuestions.innerHTML = `${titleEl ? titleEl.outerHTML : '<p class="suggested-title">💡 이런 질문은 어때요?</p>'}${buttonsHtml}`;
 }
 // ==================== 메시지 추가 ====================
-function addMessage(type, text) {
+function addMessage(type, text, meta = {}) {
     const message = {
         type,
         text,
-        timestamp: new Date()
+        timestamp: new Date(),
+        stance: meta.stance,
+        references: meta.references,
+        contextSources: meta.contextSources,
+        contextChunkCount: meta.contextChunkCount,
+        usedCachedContext: meta.usedCachedContext,
     };
     messages.push(message);
     renderMessage(message);
-    // 스크롤을 최하단으로
     const chatMessages = document.getElementById('chatMessages');
     if (chatMessages) {
         chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -221,20 +505,49 @@ function renderMessage(message) {
     const chatMessages = document.getElementById('chatMessages');
     if (!chatMessages)
         return;
-    // 추천 질문 제거 (첫 메시지 이후)
     const suggestedQuestions = chatMessages.querySelector('.suggested-questions');
     if (suggestedQuestions && messages.length > 1) {
         suggestedQuestions.remove();
     }
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${message.type}-message`;
-    const avatar = message.type === 'ai' ? '🤖' : '👤';
-    messageDiv.innerHTML = `
-        <div class="message-avatar">${avatar}</div>
-        <div class="message-content">
-            <div class="message-text">${message.text}</div>
-        </div>
-    `;
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    if (message.type === 'ai') {
+        avatar.textContent = '🤖';
+    }
+    else {
+        avatar.innerHTML = `<img class="user-avatar-image" src="${escapeHtml(getUserProfileImageUrl())}" alt="내 프로필 이미지">`;
+        const avatarImg = avatar.querySelector('.user-avatar-image');
+        if (avatarImg) {
+            avatarImg.addEventListener('error', () => {
+                avatarImg.src = DISCUSS_DEFAULT_PROFILE_IMAGE;
+            });
+        }
+    }
+    const content = document.createElement('div');
+    content.className = 'message-content';
+    const text = document.createElement('div');
+    text.className = 'message-text';
+    text.innerHTML = formatMessageHtml(message.text);
+    const shouldCollapse = message.type === 'ai' && (message.text || '').length > MESSAGE_COLLAPSE_THRESHOLD;
+    if (shouldCollapse) {
+        text.classList.add('message-text-collapsed');
+    }
+    content.appendChild(text);
+    if (shouldCollapse) {
+        const expandBtn = document.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'message-expand-btn';
+        expandBtn.textContent = '더보기';
+        expandBtn.addEventListener('click', () => {
+            const collapsed = text.classList.toggle('message-text-collapsed');
+            expandBtn.textContent = collapsed ? '더보기' : '접기';
+        });
+        content.appendChild(expandBtn);
+    }
+    messageDiv.appendChild(avatar);
+    messageDiv.appendChild(content);
     chatMessages.appendChild(messageDiv);
 }
 // ==================== 타이핑 인디케이터 ====================
@@ -267,23 +580,214 @@ function hideTypingIndicator() {
         typingIndicator.remove();
     }
 }
-// ==================== AI 응답 생성 (더미) ====================
-async function getAIResponse(userMessage) {
-    // TODO: API 연동 시 실제 AI 응답 받기
-    // 현재는 더미 응답 반환
-    await new Promise(resolve => setTimeout(resolve, 1500)); // 1.5초 대기
-    const responses = [
-        '좋은 질문이네요! 이 책에서는 2026년의 주요 트렌드를 다양한 관점에서 분석하고 있습니다.',
-        '저자는 AI 기술의 발전이 소비 패턴에 미치는 영향을 특히 강조하고 있습니다.',
-        '이 주제는 책의 3장에서 자세히 다루어지고 있는데, 매우 흥미로운 관점을 제시합니다.',
-        '네, 맞습니다. 책에서는 이러한 변화가 우리 일상에 어떤 영향을 미칠지 구체적인 사례와 함께 설명하고 있습니다.'
-    ];
-    return responses[Math.floor(Math.random() * responses.length)];
+function setInputSendingState(sending) {
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    if (chatInput) {
+        chatInput.disabled = sending;
+        if (sending) {
+            chatInput.setAttribute('aria-busy', 'true');
+        }
+        else {
+            chatInput.removeAttribute('aria-busy');
+        }
+    }
+    if (sendBtn) {
+        sendBtn.disabled = sending;
+    }
+}
+function mapHistoryBookToBook(book) {
+    return {
+        id: Number(book.id || 0),
+        title: book.title || `도서 #${book.id}`,
+        author: book.author || '저자 미상',
+        publisher: book.publisher || '출판사 정보 없음',
+        cover_image: book.cover_image || '',
+        description: book.description || '도서 설명이 없습니다.',
+        price: Number(book.price || 0),
+        rating: Number(book.rating || 0),
+        review_count: undefined,
+    };
+}
+function renderMessagesFromDiscussionHistory(turns) {
+    const chatMessages = document.getElementById('chatMessages');
+    if (!chatMessages)
+        return;
+    messages.length = 0;
+    chatMessages.innerHTML = '';
+    if (!Array.isArray(turns) || turns.length === 0) {
+        resetChatToInitial(currentBook || createFallbackBook());
+        return;
+    }
+    turns.forEach((turn) => {
+        const userText = String((turn === null || turn === void 0 ? void 0 : turn.user) || '').trim();
+        const assistantText = String((turn === null || turn === void 0 ? void 0 : turn.assistant) || '').trim();
+        if (userText)
+            addMessage('user', userText);
+        if (assistantText)
+            addMessage('ai', assistantText);
+    });
+}
+async function fetchDiscussionHistoryDetail(token, targetDiscussionId) {
+    let response;
+    try {
+        response = await fetch(`${DISCUSS_API_BASE_URL}/recommendations/discuss/history/${encodeURIComponent(targetDiscussionId)}`, {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+    }
+    catch (error) {
+        console.error('토론 히스토리 상세 조회 네트워크 오류:', error);
+        throw new Error('NETWORK_ERROR');
+    }
+    const payload = await response.json().catch(() => null);
+    if (response.status === 401) {
+        throw new Error('LOGIN_REQUIRED');
+    }
+    if (response.status === 404) {
+        throw new Error('DISCUSSION_NOT_FOUND');
+    }
+    if (!response.ok || !(payload === null || payload === void 0 ? void 0 : payload.success) || !(payload === null || payload === void 0 ? void 0 : payload.data)) {
+        throw new Error('DISCUSSION_HISTORY_FAILED');
+    }
+    return payload;
+}
+async function hydrateDiscussionFromHistory() {
+    var _a, _b;
+    if (!discussionId)
+        return;
+    const token = getAccessToken();
+    if (!token)
+        return;
+    try {
+        const detail = await fetchDiscussionHistoryDetail(token, discussionId);
+        const detailData = detail.data;
+        if ((_b = (_a = detailData === null || detailData === void 0 ? void 0 : detailData.book) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : 0) {
+            const historyBook = mapHistoryBookToBook(detailData.book);
+            currentBook = historyBook;
+            renderBookInfo(historyBook);
+        }
+        else if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id) && (detailData === null || detailData === void 0 ? void 0 : detailData.book_id)) {
+            const fetched = await fetchBookById(detailData.book_id);
+            if (fetched) {
+                currentBook = fetched;
+                renderBookInfo(fetched);
+            }
+        }
+        if (detailData === null || detailData === void 0 ? void 0 : detailData.topic) {
+            discussionTopic = detailData.topic;
+        }
+        renderMessagesFromDiscussionHistory(detail.conversation_history || []);
+        syncSessionStatus();
+    }
+    catch (error) {
+        if (error instanceof Error && error.message === 'DISCUSSION_NOT_FOUND') {
+            discussionId = null;
+            syncDiscussionIdToUrl(null);
+            syncSessionStatus();
+            return;
+        }
+        if (error instanceof Error && error.message === 'LOGIN_REQUIRED') {
+            return;
+        }
+        console.error('토론 히스토리 복원 실패:', error);
+    }
+}
+async function requestDiscussion(userMessage, canRetry = true) {
+    const token = getAccessToken();
+    if (!token) {
+        throw new Error('LOGIN_REQUIRED');
+    }
+    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+        throw new Error('BOOK_REQUIRED');
+    }
+    const payload = {
+        user_message: userMessage,
+        include_web_context: DISCUSS_DEFAULT_INCLUDE_WEB_CONTEXT
+    };
+    if (discussionId) {
+        payload.discussion_id = discussionId;
+        if (discussionTopic) {
+            payload.topic = discussionTopic;
+        }
+    }
+    else {
+        payload.book_id = currentBook.id;
+        payload.topic = discussionTopic || `${currentBook.title} 독서 토론`;
+        payload.max_context_chunks = DISCUSS_DEFAULT_MAX_CONTEXT_CHUNKS;
+    }
+    let response;
+    try {
+        response = await fetch(`${DISCUSS_API_BASE_URL}/recommendations/discuss/book`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+        });
+    }
+    catch (error) {
+        console.error('토론 API 네트워크 오류:', error);
+        throw new Error('NETWORK_ERROR');
+    }
+    const raw = await response.json().catch(() => null);
+    if (!response.ok) {
+        if (response.status === 401) {
+            throw new Error('LOGIN_REQUIRED');
+        }
+        if (response.status === 404 && discussionId && canRetry) {
+            discussionId = null;
+            syncDiscussionIdToUrl(null);
+            syncSessionStatus();
+            return requestDiscussion(userMessage, false);
+        }
+        const detail = typeof (raw === null || raw === void 0 ? void 0 : raw.detail) === 'string' ? raw.detail : '토론 요청에 실패했습니다.';
+        throw new Error(detail);
+    }
+    const result = raw;
+    if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.discussion_id)) {
+        throw new Error('AI 응답 형식이 올바르지 않습니다.');
+    }
+    discussionId = result.discussion_id;
+    syncDiscussionIdToUrl(discussionId);
+    syncSessionStatus();
+    console.log(`🌐 토론 웹검색 사용 여부: ${Boolean(result.web_search_used)} (refs=${Number(result.web_search_reference_count || 0)})`);
+    if (!discussionTopic) {
+        discussionTopic = `${currentBook.title} 독서 토론`;
+    }
+    if (result.ai_provider || result.ai_model) {
+        console.log(`🤖 토론 응답 모델: ${result.ai_provider || '-'} / ${result.ai_model || '-'}`);
+    }
+    return result;
+}
+function resolveDiscussErrorMessage(error) {
+    if (!(error instanceof Error)) {
+        return '응답 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+    }
+    if (error.message === 'LOGIN_REQUIRED') {
+        return '로그인이 필요합니다. 로그인 후 다시 토론을 진행해주세요.';
+    }
+    if (error.message === 'BOOK_REQUIRED') {
+        return '토론할 도서를 먼저 선택해주세요. 도서 상세 페이지에서 AI 토론으로 진입하면 됩니다.';
+    }
+    if (error.message === 'NETWORK_ERROR') {
+        return '서버에 연결하지 못했습니다. 백엔드 서버 실행 상태를 확인해주세요.';
+    }
+    return error.message || '토론 중 오류가 발생했습니다.';
 }
 // ==================== 메시지 전송 ====================
 async function sendMessage(text) {
+    if (isSending)
+        return;
     if (!text.trim())
         return;
+    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+        addMessage('ai', '토론할 도서를 먼저 선택해주세요. 도서 상세 페이지에서 AI 토론으로 진입하면 됩니다.');
+        return;
+    }
     // 사용자 메시지 추가
     addMessage('user', text);
     // 입력창 초기화
@@ -292,14 +796,36 @@ async function sendMessage(text) {
         chatInput.value = '';
         chatInput.style.height = 'auto';
     }
+    isSending = true;
+    setInputSendingState(true);
     // 타이핑 인디케이터 표시
     showTypingIndicator();
-    // AI 응답 받기 (더미)
-    const aiResponse = await getAIResponse(text);
-    // 타이핑 인디케이터 제거
-    hideTypingIndicator();
-    // AI 응답 추가
-    addMessage('ai', aiResponse);
+    try {
+        const result = await requestDiscussion(text.trim());
+        hideTypingIndicator();
+        addMessage('ai', result.answer || '답변을 받지 못했습니다.', {
+            stance: result.stance,
+            references: result.references || [],
+            contextSources: result.context_sources || [],
+            contextChunkCount: result.context_chunk_count,
+            usedCachedContext: result.used_cached_context,
+        });
+    }
+    catch (error) {
+        hideTypingIndicator();
+        const errorMessage = resolveDiscussErrorMessage(error);
+        addMessage('ai', errorMessage);
+        if (error instanceof Error && error.message === 'LOGIN_REQUIRED') {
+            const shouldMove = window.confirm('로그인이 필요한 기능입니다. 로그인 페이지로 이동할까요?');
+            if (shouldMove) {
+                window.location.href = getLoginRedirectUrl();
+            }
+        }
+    }
+    finally {
+        isSending = false;
+        setInputSendingState(false);
+    }
 }
 // ==================== 입력 이벤트 ====================
 function initChatInput() {
@@ -337,28 +863,136 @@ function initSuggestedQuestions() {
     console.log('✅ 추천 질문 초기화 완료');
 }
 // ==================== 도서 액션 버튼 ====================
+async function addCurrentBookToWishlist() {
+    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+        window.alert('먼저 도서를 선택해주세요.');
+        return;
+    }
+    const token = getAccessToken();
+    if (!token) {
+        const shouldMove = window.confirm('로그인 후 위시리스트에 추가할 수 있습니다. 로그인 페이지로 이동할까요?');
+        if (shouldMove) {
+            window.location.href = getLoginRedirectUrl();
+        }
+        return;
+    }
+    try {
+        const response = await fetch(`${DISCUSS_API_BASE_URL}/wishlist`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ book_id: currentBook.id }),
+        });
+        if (response.status === 401) {
+            const shouldMove = window.confirm('로그인 세션이 만료되었습니다. 다시 로그인할까요?');
+            if (shouldMove) {
+                window.location.href = getLoginRedirectUrl();
+            }
+            return;
+        }
+        if (!response.ok) {
+            const payload = await response.json().catch(() => null);
+            window.alert(getApiErrorMessage(payload, '위시리스트 추가에 실패했습니다.'));
+            return;
+        }
+        window.alert('위시리스트에 추가되었습니다.');
+    }
+    catch (error) {
+        console.error('위시리스트 추가 실패:', error);
+        window.alert('위시리스트 추가 중 오류가 발생했습니다.');
+    }
+}
+function buildCompareBookPayload(book) {
+    return encodeURIComponent(JSON.stringify({
+        id: book.id,
+        title: book.title,
+        author: book.author,
+        cover_image: book.cover_image,
+        description: book.description || '',
+        price: book.price,
+        rating: book.rating,
+    }));
+}
 function initBookActions() {
-    const primaryBtn = document.querySelector('.action-btn.primary');
-    const secondaryBtn = document.querySelector('.action-btn.secondary');
-    primaryBtn === null || primaryBtn === void 0 ? void 0 : primaryBtn.addEventListener('click', () => {
-        const bookId = (currentBook === null || currentBook === void 0 ? void 0 : currentBook.id) || getBookIdFromUrl();
-        if (bookId) {
-            window.location.href = `/book-detail.html?id=${bookId}`;
+    const detailBtn = document.getElementById('detailBtn');
+    const wishlistBtn = document.getElementById('wishlistBtnDiscuss');
+    const compareBtn = document.getElementById('compareBtnDiscuss');
+    const goAllBooksBtn = document.getElementById('goAllBooksBtn');
+    const discussSelectSlot = document.getElementById('discussSelectSlot');
+    detailBtn === null || detailBtn === void 0 ? void 0 : detailBtn.addEventListener('click', () => {
+        if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id))
+            return;
+        window.location.href = `/book-detail.html?id=${currentBook.id}`;
+    });
+    wishlistBtn === null || wishlistBtn === void 0 ? void 0 : wishlistBtn.addEventListener('click', async () => {
+        await addCurrentBookToWishlist();
+    });
+    compareBtn === null || compareBtn === void 0 ? void 0 : compareBtn.addEventListener('click', () => {
+        if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id))
+            return;
+        const ids = encodeURIComponent(String(currentBook.id));
+        const bookPayload = buildCompareBookPayload(currentBook);
+        window.location.href = `/compare.html?ids=${ids}&book=${bookPayload}`;
+    });
+    goAllBooksBtn === null || goAllBooksBtn === void 0 ? void 0 : goAllBooksBtn.addEventListener('click', () => {
+        window.location.href = '/all-book.html?source=discuss';
+    });
+    const moveToAllBooks = () => {
+        window.location.href = '/all-book.html?source=discuss';
+    };
+    discussSelectSlot === null || discussSelectSlot === void 0 ? void 0 : discussSelectSlot.addEventListener('click', moveToAllBooks);
+    discussSelectSlot === null || discussSelectSlot === void 0 ? void 0 : discussSelectSlot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            moveToAllBooks();
         }
     });
-    secondaryBtn === null || secondaryBtn === void 0 ? void 0 : secondaryBtn.addEventListener('click', () => {
-        alert('장바구니 기능은 준비 중입니다.');
-    });
     console.log('✅ 도서 액션 버튼 초기화 완료');
+}
+function initSessionControls() {
+    const historyBtn = document.getElementById('discussHistoryBtn');
+    const resetBtn = document.getElementById('resetDiscussionBtn');
+    historyBtn === null || historyBtn === void 0 ? void 0 : historyBtn.addEventListener('click', () => {
+        window.location.href = '/discuss-history.html';
+    });
+    resetBtn === null || resetBtn === void 0 ? void 0 : resetBtn.addEventListener('click', () => {
+        discussionId = null;
+        syncDiscussionIdToUrl(null);
+        syncSessionStatus();
+        const chatInput = document.getElementById('chatInput');
+        if (chatInput) {
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+        }
+        if (currentBook === null || currentBook === void 0 ? void 0 : currentBook.id) {
+            resetChatToInitial(currentBook);
+            return;
+        }
+        renderBookEmptyState();
+        resetChatToInitial(createFallbackBook());
+    });
 }
 // ==================== 메인 초기화 ====================
 async function initDiscuss() {
     console.log('🎬 ChaekMate Discuss 초기화 시작...');
+    discussionId = getDiscussionIdFromUrl();
+    discussionTopic = getTopicFromUrl();
     initSearch();
     await loadBookInfo();
+    await hydrateDiscussionFromHistory();
+    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+        renderBookEmptyState();
+        resetChatToInitial(createFallbackBook());
+    }
+    else {
+        syncSessionStatus();
+    }
     initChatInput();
     initSuggestedQuestions();
     initBookActions();
+    initSessionControls();
     console.log('✨ ChaekMate Discuss 초기화 완료!');
 }
 // DOMContentLoaded 이벤트에서 초기화

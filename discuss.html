@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
-    <link rel="stylesheet" href="/src/styles/discuss.css">
+    <link rel="stylesheet" href="/src/styles/discuss.css?v=20260228c">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
@@ -40,7 +40,17 @@
             <div class="discuss-container">
                 <!-- 좌측: 도서 정보 -->
                 <aside class="book-sidebar">
-                    <div class="book-info-card">
+                    <div class="book-selection-area discuss-book-selection" id="discussBookSelection" style="display: none;">
+                        <div class="selection-slot empty" id="discussSelectSlot" role="button" tabindex="0" aria-label="토론할 도서 선택하기">
+                            <div class="slot-content">
+                                <i class="fa-solid fa-plus"></i>
+                                <p class="slot-title">도서 선택하기</p>
+                                <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="book-info-card" id="bookInfoCard">
                         <div class="book-cover">
                             <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책 표지" id="bookCover">
                         </div>
@@ -67,10 +77,16 @@
                             <div class="book-description" id="bookDescription">
                                 도서 설명을 불러오는 중입니다.
                             </div>
+
+                            <div class="book-select-hint" id="bookSelectHint" hidden>
+                                <p class="book-select-hint-text">도서를 선택하면 AI 토론을 시작할 수 있어요.</p>
+                                <button class="action-btn primary" id="goAllBooksBtn" type="button">전체 도서에서 선택</button>
+                            </div>
                             
                             <div class="book-actions">
-                                <button class="action-btn primary">상세보기</button>
-                                <button class="action-btn secondary">장바구니</button>
+                                <button class="action-btn primary" id="detailBtn" type="button">상세보기</button>
+                                <button class="action-btn secondary" id="wishlistBtnDiscuss" type="button">위시리스트</button>
+                                <button class="action-btn secondary" id="compareBtnDiscuss" type="button">도서 비교</button>
                             </div>
                         </div>
                     </div>
@@ -81,6 +97,13 @@
                     <div class="chat-header">
                         <h1 class="chat-title">💬 AI와 책 토론하기</h1>
                         <p class="chat-subtitle">선택한 도서에 대해 궁금한 점을 물어보세요</p>
+                        <div class="chat-session-row">
+                            <span class="session-status" id="sessionStatus">새 토론 세션</span>
+                            <div class="chat-session-actions">
+                                <button class="session-history-btn" id="discussHistoryBtn" type="button">토론 내역</button>
+                                <button class="session-reset-btn" id="resetDiscussionBtn" type="button">새 토론 시작</button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="chat-messages" id="chatMessages">
@@ -96,12 +119,8 @@
                         </div>
 
                         <!-- 추천 질문 -->
-                        <div class="suggested-questions">
+                        <div class="suggested-questions" id="suggestedQuestions">
                             <p class="suggested-title">💡 이런 질문은 어때요?</p>
-                            <button class="question-btn">이 책의 핵심 메시지는 무엇인가요?</button>
-                            <button class="question-btn">저자가 가장 강조하는 트렌드는?</button>
-                            <button class="question-btn">2026년 소비 트렌드 요약해주세요</button>
-                            <button class="question-btn">이 책을 누구에게 추천하나요?</button>
                         </div>
                     </div>
 
@@ -124,6 +143,6 @@
     </main>
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
-    <script type="module" src="/src/scripts/discuss.js?v=20260218"></script>
+    <script type="module" src="/src/scripts/discuss.js?v=20260301a"></script>
 </body>
 </html>
