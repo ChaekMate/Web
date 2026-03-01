@@ -376,10 +376,16 @@ button {
     flex-wrap: nowrap !important;
 }
 
-.filter-left,
-.filter-right {
+.filter-left {
     width: auto !important;
     justify-content: flex-start !important;
+}
+
+.filter-right {
+    width: auto !important;
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
+    justify-content: flex-end !important;
 }
 
 .books-grid {

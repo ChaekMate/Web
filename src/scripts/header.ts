@@ -5,6 +5,16 @@ console.log('HEADER TS START');
 const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+const SESSION_LAST_ACTIVITY_KEY = 'session_last_activity_at';
+const SESSION_LAST_CLOSED_AT_KEY = 'session_last_closed_at';
+const ACCESS_REFRESH_BEFORE_MS = 5 * 60 * 1000; // access 만료 5분 전 갱신
+const ACTIVE_WINDOW_MS = 2 * 60 * 1000; // 최근 2분 이내 활동 시 활성 사용자로 간주
+const CLOSED_AUTO_LOGOUT_MS = 10 * 60 * 1000; // 페이지 종료 후 10분 미복귀 시 로그아웃
+const SESSION_MONITOR_INTERVAL_MS = 60 * 1000;
+const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
+let sessionMonitorTimer: number | null = null;
+let lastActivityWriteAt = 0;
+let refreshInFlight: Promise<boolean> | null = null;
 
 interface UserInfo {
   username: string;
@@ -35,6 +45,21 @@ function clearAuthStorage(): void {
   localStorage.removeItem('refresh_token');
 }
 
+function clearAccessTokenOnly(): void {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('token');
+}
+
+function normalizeToken(rawToken: string | null): string | null {
+  if (!rawToken) return null;
+  const normalized = rawToken.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+  return normalized || null;
+}
+
+function getRefreshToken(): string | null {
+  return normalizeToken(localStorage.getItem('refresh_token'));
+}
+
 function decodeJwtPayload(token: string): any | null {
   try {
     const parts = token.split('.');
@@ -52,17 +77,178 @@ function decodeJwtPayload(token: string): any | null {
   }
 }
 
-function getValidAccessToken(): string | null {
-  const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
-  if (!raw) return null;
-
-  const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
-  if (!token) return null;
-
+function getTokenExpiryMs(token: string): number | null {
   const payload = decodeJwtPayload(token);
   const exp = typeof payload?.exp === 'number' ? payload.exp : null;
-  if (exp && Date.now() >= exp * 1000) {
+  if (!exp) return null;
+  return exp * 1000;
+}
+
+function isTokenExpired(token: string): boolean {
+  const expMs = getTokenExpiryMs(token);
+  if (!expMs) return false;
+  return Date.now() >= expMs;
+}
+
+function isAccessTokenExpiringSoon(token: string, thresholdMs: number = ACCESS_REFRESH_BEFORE_MS): boolean {
+  const expMs = getTokenExpiryMs(token);
+  if (!expMs) return false;
+  return Date.now() >= expMs - thresholdMs;
+}
+
+function touchActivity(force = false): void {
+  const now = Date.now();
+  if (!force && now - lastActivityWriteAt < ACTIVITY_WRITE_THROTTLE_MS) return;
+  lastActivityWriteAt = now;
+  localStorage.setItem(SESSION_LAST_ACTIVITY_KEY, String(now));
+  localStorage.removeItem(SESSION_LAST_CLOSED_AT_KEY);
+}
+
+function getLastActivityAt(): number {
+  const raw = localStorage.getItem(SESSION_LAST_ACTIVITY_KEY);
+  if (!raw) return 0;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function isRecentlyActive(): boolean {
+  const lastActivityAt = getLastActivityAt();
+  if (!lastActivityAt) return true;
+  return Date.now() - lastActivityAt <= ACTIVE_WINDOW_MS;
+}
+
+function persistAuthTokens(accessToken: string, refreshToken?: string | null): void {
+  localStorage.setItem('access_token', accessToken);
+  localStorage.setItem('token', accessToken);
+  if (refreshToken) {
+    localStorage.setItem('refresh_token', refreshToken);
+  }
+  localStorage.setItem('isLoggedIn', 'true');
+}
+
+async function refreshSessionTokens(reason: string): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return false;
+  if (isTokenExpired(refreshToken)) {
     clearAuthStorage();
+    return false;
+  }
+
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${HEADER_API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          clearAuthStorage();
+        }
+        return false;
+      }
+
+      const result = await response.json();
+      if (!result?.success || !result?.access_token) return false;
+
+      persistAuthTokens(result.access_token, result.refresh_token || refreshToken);
+      touchActivity(true);
+      console.log(`[session] token refreshed (${reason})`);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
+async function maybeRefreshSession(reason: string, force = false): Promise<void> {
+  const accessToken = normalizeToken(localStorage.getItem('access_token') || localStorage.getItem('token'));
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return;
+
+  if (isTokenExpired(refreshToken)) {
+    clearAuthStorage();
+    return;
+  }
+
+  const needsRefresh = !accessToken || isAccessTokenExpiringSoon(accessToken);
+  if (!needsRefresh) return;
+  if (!force && !isRecentlyActive()) return;
+
+  await refreshSessionTokens(reason);
+}
+
+function applyClosedPageAutoLogoutPolicy(): void {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return;
+
+  const closedAtRaw = localStorage.getItem(SESSION_LAST_CLOSED_AT_KEY);
+  if (!closedAtRaw) return;
+
+  const closedAt = Number(closedAtRaw);
+  localStorage.removeItem(SESSION_LAST_CLOSED_AT_KEY);
+  if (!Number.isFinite(closedAt)) return;
+
+  const idleAfterCloseMs = Date.now() - closedAt;
+  if (idleAfterCloseMs > CLOSED_AUTO_LOGOUT_MS) {
+    clearAuthStorage();
+  }
+}
+
+function setupActivityListeners(): void {
+  const onActivity = (): void => touchActivity(false);
+  ['click', 'keydown', 'scroll', 'mousemove', 'touchstart'].forEach((eventName) => {
+    window.addEventListener(eventName, onActivity, { passive: true });
+  });
+
+  window.addEventListener('focus', () => touchActivity(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      touchActivity(true);
+      void maybeRefreshSession('visibility');
+    }
+  });
+}
+
+function setupCloseTimestampTracking(): void {
+  const markClosed = (): void => {
+    localStorage.setItem(SESSION_LAST_CLOSED_AT_KEY, String(Date.now()));
+  };
+  window.addEventListener('beforeunload', markClosed);
+  window.addEventListener('pagehide', markClosed);
+}
+
+function startSessionMonitor(): void {
+  if (sessionMonitorTimer !== null) {
+    window.clearInterval(sessionMonitorTimer);
+  }
+  sessionMonitorTimer = window.setInterval(() => {
+    void maybeRefreshSession('interval');
+  }, SESSION_MONITOR_INTERVAL_MS);
+}
+
+async function bootstrapSession(): Promise<void> {
+  applyClosedPageAutoLogoutPolicy();
+  touchActivity(true);
+  await maybeRefreshSession('bootstrap', true);
+  setupActivityListeners();
+  setupCloseTimestampTracking();
+  startSessionMonitor();
+}
+
+function getValidAccessToken(): string | null {
+  const token = normalizeToken(localStorage.getItem('access_token') || localStorage.getItem('token'));
+  if (!token) return null;
+
+  if (isTokenExpired(token)) {
+    clearAccessTokenOnly();
     return null;
   }
 
@@ -338,12 +524,13 @@ const attachTopNavDiscussLink = (): void => {
 
   discussLink.addEventListener('click', (e: MouseEvent) => {
     e.preventDefault();
-    window.location.assign('/discuss.html?v=20260218');
+    window.location.assign('/discuss.html?v=20260228');
   });
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
   cacheCurrentPageForPostLogin();
+  await bootstrapSession();
   await updateHeader();
   attachTopNavDiscussLink();
 

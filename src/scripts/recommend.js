@@ -1,6 +1,8 @@
 console.log('📖 ChaekMate Recommend 로드 완료!');
 // ==================== API 설정 ====================
 const API_BASE_URL = 'http://localhost:8000/api/v1';
+const CURATOR_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
+let curatorRefreshTimer = null;
 function escapeHtml(value) {
     return String(value !== null && value !== void 0 ? value : '')
         .replace(/&/g, '&amp;')
@@ -8,6 +10,16 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+function getAccessToken() {
+    const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
+    if (!raw)
+        return null;
+    const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+    return token || null;
+}
+function getFallbackCover() {
+    return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E";
 }
 // ==================== 검색 기능 ====================
 function initSearch() {
@@ -27,11 +39,137 @@ function initSearch() {
     });
     console.log('✅ 검색 기능 초기화 완료');
 }
+// ==================== AI 맞춤 추천 로드 ====================
+async function fetchPopularFallbackBooks(limit = 4) {
+    const response = await fetch(`${API_BASE_URL}/books/popular?limit=${limit}`);
+    if (!response.ok)
+        return [];
+    const payload = await response.json();
+    if (!payload.success || !Array.isArray(payload.data))
+        return [];
+    return payload.data.slice(0, limit);
+}
+function renderPersonalizedAIBooks(books) {
+    const grid = document.querySelector('.ai-books-grid');
+    if (!grid)
+        return;
+    if (!books.length) {
+        grid.innerHTML = `
+            <div class="ai-book-card book-card">
+                <div class="book-cover">
+                    <img src="${getFallbackCover()}" alt="추천 도서">
+                    <div class="match-badge">AI PICK</div>
+                </div>
+                <div class="book-info">
+                    <h3>추천 도서를 준비 중입니다</h3>
+                    <p class="book-author">잠시 후 다시 시도해주세요</p>
+                </div>
+            </div>
+        `;
+        return;
+    }
+    grid.innerHTML = books.map((book) => {
+        const title = escapeHtml(book.title || '제목 없음');
+        const author = escapeHtml((book.author || '저자 미상').replace(/\^/g, ', '));
+        const cover = escapeHtml(book.cover_image || getFallbackCover());
+        const score = Number(book.match_score);
+        const badgeLabel = Number.isFinite(score) && score > 0
+            ? `${Math.round(score)}% MATCH`
+            : 'AI PICK';
+        return `
+            <div class="ai-book-card book-card" data-book-id="${book.id}">
+                <div class="book-cover">
+                    <img src="${cover}" alt="${title}">
+                    <div class="match-badge">${escapeHtml(badgeLabel)}</div>
+                </div>
+                <div class="book-info">
+                    <h3>${title}</h3>
+                    <p class="book-author">${author}</p>
+                </div>
+            </div>
+        `;
+    }).join('');
+    initAIPersonalizedBooks();
+}
+function renderPersonalizedAISkeleton(count = 4) {
+    const grid = document.querySelector('.ai-books-grid');
+    if (!grid)
+        return;
+    grid.innerHTML = Array.from({ length: count })
+        .map(() => `
+            <div class="ai-book-card book-card is-loading" aria-hidden="true">
+                <div class="book-cover skeleton-block"></div>
+                <div class="book-info">
+                    <div class="skeleton-line skeleton-title"></div>
+                    <div class="skeleton-line skeleton-author"></div>
+                </div>
+            </div>
+        `)
+        .join('');
+}
+async function loadPersonalizedAIBooks() {
+    const token = getAccessToken();
+    try {
+        if (!token) {
+            const fallbackBooks = await fetchPopularFallbackBooks(4);
+            renderPersonalizedAIBooks(fallbackBooks);
+            return;
+        }
+        renderPersonalizedAISkeleton(4);
+        const response = await fetch(`${API_BASE_URL}/recommendations/home/personalized-books?limit=4`, {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+        if (response.status === 401 || response.status === 403) {
+            const fallbackBooks = await fetchPopularFallbackBooks(4);
+            renderPersonalizedAIBooks(fallbackBooks);
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(`Failed to fetch personalized books: ${response.status}`);
+        }
+        const payload = await response.json();
+        if (!payload.success || !Array.isArray(payload.books)) {
+            throw new Error('Invalid personalized recommendation response');
+        }
+        renderPersonalizedAIBooks(payload.books.slice(0, 4));
+        console.log(`✅ 개인화 AI 추천 로드 완료: ${payload.books.length}권 (${payload.ai_provider || '-'} / ${payload.ai_model || '-'})`);
+    }
+    catch (error) {
+        console.error('❌ 개인화 AI 추천 로드 실패:', error);
+        const fallbackBooks = await fetchPopularFallbackBooks(4);
+        renderPersonalizedAIBooks(fallbackBooks);
+    }
+}
+function initAIPersonalizedBooks() {
+    const cards = document.querySelectorAll('.ai-book-card[data-book-id]');
+    cards.forEach((card) => {
+        card.addEventListener('click', () => {
+            const bookId = card.getAttribute('data-book-id');
+            if (!bookId)
+                return;
+            window.location.href = `/book-detail.html?id=${bookId}`;
+        });
+    });
+}
 // ==================== 큐레이터 추천 로드 ====================
 async function loadCuratorPicks() {
     try {
         console.log('🔄 큐레이터 추천 로딩 중...');
-        const response = await fetch(`${API_BASE_URL}/books/curator-picks?limit=3`);
+        const token = getAccessToken();
+        if (!token) {
+            renderCuratorPicksFallback();
+            scheduleNextCuratorRefresh();
+            return;
+        }
+        const response = await fetch(`${API_BASE_URL}/books/curator-picks?limit=3`, {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
         if (!response.ok) {
             throw new Error('Failed to fetch curator picks');
         }
@@ -43,13 +181,35 @@ async function loadCuratorPicks() {
         else {
             console.warn('⚠️ 큐레이터 추천 데이터 없음');
         }
+        scheduleNextCuratorRefresh(result.cache_expires_at);
+        if (result.selection_ai_provider || result.selection_ai_model) {
+            console.log(`🤖 큐레이터 선정 모델: ${result.selection_ai_provider || '-'} / ${result.selection_ai_model || '-'}`);
+        }
         console.log('✅ 큐레이터 추천 로드 완료:', result.data.length);
     }
     catch (error) {
         console.error('❌ 큐레이터 추천 로드 실패:', error);
         // 폴백: 더미 데이터 표시
         renderCuratorPicksFallback();
+        scheduleNextCuratorRefresh();
     }
+}
+function scheduleNextCuratorRefresh(cacheExpiresAt) {
+    if (curatorRefreshTimer !== null) {
+        window.clearTimeout(curatorRefreshTimer);
+        curatorRefreshTimer = null;
+    }
+    let delayMs = CURATOR_REFRESH_INTERVAL_MS;
+    if (cacheExpiresAt) {
+        const expiresTs = Date.parse(cacheExpiresAt);
+        if (Number.isFinite(expiresTs)) {
+            delayMs = Math.max(15000, expiresTs - Date.now() + 1000);
+        }
+    }
+    curatorRefreshTimer = window.setTimeout(() => {
+        console.log('🔄 6시간 주기 큐레이터 추천 자동 새로고침');
+        loadCuratorPicks();
+    }, delayMs);
 }
 // ==================== 큐레이터 추천 렌더링 ====================
 function renderCuratorPicks(books) {
@@ -59,7 +219,7 @@ function renderCuratorPicks(books) {
     console.log('📚 큐레이터 추천 렌더링 시작:', books);
     curatorPicks.innerHTML = books.map((book) => {
         // ✅ API에서 받은 실제 큐레이터 정보 사용 (더미 데이터 사용 안 함)
-        const curatorName = escapeHtml(book.curator_name || '큐레이터');
+        const curatorName = escapeHtml(book.curator_name || '서포터즈');
         const curatorSpecialty = escapeHtml(book.curator_specialty || '도서 전문');
         const curatorAvatar = escapeHtml(book.curator_avatar || '책');
         const curatorComment = escapeHtml(book.curator_comment || '이 책을 추천합니다.');
@@ -77,7 +237,7 @@ function renderCuratorPicks(books) {
                 <div class="curator-info">
                     <div class="curator-avatar">${curatorAvatar}</div>
                     <div class="curator-name">
-                        <strong>${curatorName}</strong> 큐레이터
+                        <strong>${curatorName}</strong> 서포터즈
                         <span>${curatorSpecialty}</span>
                     </div>
                 </div>
@@ -111,7 +271,7 @@ function renderCuratorPicksFallback() {
     console.log('⚠️ 폴백 데이터 사용');
     curatorPicks.innerHTML = `
         <div style="grid-column: 1/-1; text-align: center; padding: 40px;">
-            <p style="color: #666;">큐레이터 추천을 불러오는 중입니다...</p>
+            <p style="color: #666;">서포터즈 추천을 불러오는 중입니다...</p>
         </div>
     `;
 }
@@ -354,10 +514,17 @@ function initScrollAnimations() {
 // ==================== AI 추천 배너 클릭 ====================
 function initAIBanner() {
     const bannerBtn = document.querySelector('.banner-btn');
+    const bannerMoreBtn = document.querySelector('.banner-more-btn');
     bannerBtn === null || bannerBtn === void 0 ? void 0 : bannerBtn.addEventListener('click', (e) => {
         e.preventDefault();
         console.log('AI 추천 배너 클릭');
         window.location.href = '/ai-recommend.html';
+    });
+    bannerMoreBtn === null || bannerMoreBtn === void 0 ? void 0 : bannerMoreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        console.log('내 취향 더보기 클릭');
+        const section = document.getElementById('aiPersonalizedSection');
+        section === null || section === void 0 ? void 0 : section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     console.log('✅ AI 배너 초기화 완료');
 }
@@ -370,6 +537,7 @@ function initRecommend() {
     initScrollAnimations();
     initAIBanner();
     // API 데이터 로드
+    loadPersonalizedAIBooks();
     loadCuratorPicks();
     loadAgeBooks('20s'); // 기본 20대 데이터 로드
     loadTrendingBooks();

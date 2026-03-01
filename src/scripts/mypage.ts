@@ -59,6 +59,7 @@ interface MyPageOverviewResponse {
             message: string;
             summary: string;
             theme: string;
+            rating?: number;
             book: MyPageBook | null;
         }>;
         recent_wishlist: MyPageBook[];
@@ -116,6 +117,7 @@ interface ReviewsPageResponse {
             message: string;
             summary: string;
             theme: string;
+            rating?: number;
             book: MyPageBook | null;
         }>;
         pagination: PaginationMeta;
@@ -244,23 +246,27 @@ function renderReviews(items: ReviewsPageResponse['data']['items']): void {
     if (!reviewsGrid) return;
 
     if (items.length === 0) {
-        reviewsGrid.innerHTML = '<div class="empty-state">추천 히스토리가 아직 없습니다.</div>';
+        reviewsGrid.innerHTML = '<div class="empty-state">등록한 도서 리뷰가 아직 없습니다.</div>';
         return;
     }
 
     reviewsGrid.innerHTML = items
         .map((review) => {
-            const bookTitle = escapeHtml(review.book?.title || '추천 기록');
+            const bookTitle = escapeHtml(review.book?.title || '도서 정보 없음');
             const bookAuthor = escapeHtml(review.book?.author || '-');
             const bookCover = escapeHtml(review.book?.cover_image || 'https://via.placeholder.com/120x160?text=Book');
             const summary = escapeHtml(review.summary || review.message || '-');
-            const theme = escapeHtml(toKoreanThemeLabel(review.theme || 'growth'));
+            const rating = Number(review.rating || 0);
+            const badgeText = rating > 0 ? `별점 ${rating}점` : escapeHtml(review.theme || '리뷰');
+            const bookId = Number(review.book?.id || 0);
+            const ctaText = bookId > 0 ? '상세보기' : '-';
+            const ctaDisabled = bookId > 0 ? '' : 'disabled';
 
             return `
-                <article class="review-card" data-history-id="${review.id}">
+                <article class="review-card" data-review-id="${review.id}">
                     <div class="review-head">
                         <span class="review-date">${formatDate(review.created_at)}</span>
-                        <span class="review-stars">${theme}</span>
+                        <span class="review-stars">${badgeText}</span>
                     </div>
                     <div class="review-book">
                         <img src="${bookCover}" alt="${bookTitle}">
@@ -275,18 +281,18 @@ function renderReviews(items: ReviewsPageResponse['data']['items']): void {
                             <i class="fa-regular fa-heart"></i>
                             <i class="fa-regular fa-comment"></i>
                         </div>
-                        <button class="link-btn" type="button" data-history-id="${review.id}">READ MORE</button>
+                        <button class="link-btn" type="button" data-book-id="${bookId}" ${ctaDisabled}>${ctaText}</button>
                     </div>
                 </article>
             `;
         })
         .join('');
 
-    reviewsGrid.querySelectorAll('.link-btn[data-history-id]').forEach((btn) => {
+    reviewsGrid.querySelectorAll('.link-btn[data-book-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const historyId = (btn as HTMLElement).getAttribute('data-history-id');
-            if (!historyId) return;
-            window.location.href = `/ai-recommend.html#history-${historyId}`;
+            const bookId = Number((btn as HTMLElement).getAttribute('data-book-id') || 0);
+            if (!bookId) return;
+            window.location.href = `/book-detail.html?id=${bookId}`;
         });
     });
 }

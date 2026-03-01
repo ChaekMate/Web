@@ -135,55 +135,105 @@ body {
     line-height: 1.6;
 }
 
+.ai-personalized-message {
+    font-size: 14px;
+    color: #666;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+}
+
 .ai-books-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 24px;
 }
 
-.ai-book-card {
+.ai-books-grid .ai-book-card {
     cursor: pointer;
     transition: all 0.3s;
+    min-width: 0;
 }
 
-.ai-book-cover {
+.ai-books-grid .ai-book-card:hover {
+    transform: scale(1.05);
+}
+
+.ai-books-grid .ai-book-card .book-cover {
     position: relative;
-    aspect-ratio: 3/4;
-    background: none;
-    border: none;
-    overflow: hidden;
-    margin-bottom: 24px;
-}
-
-.ai-book-cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
-    transition: all 0.5s;
 }
 
 .match-badge {
     position: absolute;
-    top: 16px;
-    right: 16px;
+    top: 12px;
+    right: 12px;
     background: #000;
     color: #fff;
-    padding: 4px 12px;
+    padding: 4px 10px;
     font-size: 11px;
     font-weight: 900;
+    z-index: 2;
 }
 
-.ai-book-card h3 {
-    font-size: 18px;
-    font-weight: 900;
-    margin-bottom: 4px;
+.ai-books-grid .ai-book-card:hover .book-cover img {
+    transform: scale(1.05);
 }
 
-.book-meta {
-    font-size: 14px;
-    color: #666;
-    font-weight: 500;
+.ai-books-grid .ai-book-card .book-info {
+    min-width: 0;
+}
+
+.ai-books-grid .ai-book-card.is-loading {
+    pointer-events: none;
+    cursor: default;
+    transform: none;
+}
+
+.ai-books-grid .ai-book-card.is-loading .book-cover,
+.ai-books-grid .ai-book-card.is-loading .skeleton-line {
+    background: linear-gradient(90deg, rgba(245, 245, 245, 0.65) 25%, rgba(222, 222, 222, 0.85) 50%, rgba(245, 245, 245, 0.65) 75%);
+    background-size: 240% 100%;
+    animation: aiSkeletonPulse 1.2s ease-in-out infinite;
+}
+
+.ai-books-grid .ai-book-card.is-loading .book-cover {
+    border-radius: 2px;
+    margin-bottom: 16px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .book-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .skeleton-line {
+    display: block;
+    border-radius: 4px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .skeleton-title {
+    width: 82%;
+    height: 18px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .skeleton-author {
+    width: 56%;
+    height: 14px;
+}
+
+@keyframes aiSkeletonPulse {
+    0% {
+        background-position: 100% 0;
+        opacity: 0.72;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        background-position: -100% 0;
+        opacity: 0.72;
+    }
 }
 
 /* ==================== 테마 섹션 ==================== */
@@ -380,7 +430,7 @@ body {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     flex-shrink: 0;
     overflow: hidden;
-    background: none;
+    background: transparent !important;
 }
 
 .book-cover-small img {
@@ -389,6 +439,7 @@ body {
     object-fit: contain;
     object-position: center;
     transition: all 0.5s;
+    background: transparent !important;
 }
 
 .book-info-small {

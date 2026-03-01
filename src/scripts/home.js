@@ -344,9 +344,13 @@ const runBestsellerTransition = (nextIndex, books, containerSelector) => {
         updateBestsellerView(books, containerSelector);
     });
 };
-const fetchBooks = async (endpoint) => {
+const fetchBooks = async (endpoint, token) => {
     try {
-        const response = await fetch(HOME_API_BASE_URL + endpoint);
+        const headers = {};
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+        const response = await fetch(HOME_API_BASE_URL + endpoint, { headers });
         const data = await response.json();
         return data.data || [];
     }
@@ -392,9 +396,12 @@ const renderCuratorPicks = (books, containerSelector) => {
 };
 const loadAllBooks = async () => {
     console.log('Loading all books...');
+    const token = getHomeAccessToken();
     // 베스트셀러 20권, 큐레이터 추천 5권
     const popular = await fetchBooks('/books/popular?limit=20');
-    const curatorPicks = await fetchBooks('/books/curator-picks?limit=5');
+    const curatorPicks = token
+        ? await fetchBooks('/books/curator-picks?limit=5', token)
+        : [];
     console.log('Popular:', popular.length);
     console.log('Curator Picks:', curatorPicks.length);
     // 베스트셀러 데이터 저장
