@@ -65,6 +65,74 @@ function getBookIdFromQuery() {
         return null;
     return id;
 }
+function getAccessToken() {
+    return localStorage.getItem('access_token') || localStorage.getItem('token');
+}
+function checkLoginStatus() {
+    return !!getAccessToken();
+}
+function renderBookMatchScore(book) {
+    const fitBox = document.getElementById('bookFitBox');
+    const fitScore = document.getElementById('bookFitScore');
+    const fitLevel = document.getElementById('bookFitLevel');
+    const fitGaugeProgress = document.getElementById('bookFitGaugeProgress');
+    const fitLock = document.getElementById('bookFitLock');
+    if (!fitBox || !fitScore || !fitLock || !fitGaugeProgress)
+        return;
+    const toneClasses = ['fit-tone-red', 'fit-tone-green', 'fit-tone-blue', 'fit-tone-neutral'];
+    const clearToneClasses = () => {
+        toneClasses.forEach((className) => fitBox.classList.remove(className));
+    };
+    const setToneByScore = (targetScore) => {
+        clearToneClasses();
+        if (targetScore === null) {
+            fitBox.classList.add('fit-tone-neutral');
+            return;
+        }
+        if (targetScore >= 67)
+            fitBox.classList.add('fit-tone-blue');
+        else if (targetScore >= 34)
+            fitBox.classList.add('fit-tone-green');
+        else
+            fitBox.classList.add('fit-tone-red');
+    };
+    const isLoggedIn = checkLoginStatus();
+    const score = typeof book.match_score === 'number' && Number.isFinite(book.match_score)
+        ? Math.max(0, Math.min(100, Math.round(book.match_score)))
+        : null;
+    const gaugeLength = 157;
+    if (!isLoggedIn) {
+        fitBox.classList.add('is-locked');
+        setToneByScore(null);
+        fitScore.textContent = '--%';
+        if (fitLevel)
+            fitLevel.textContent = '로그인 필요';
+        fitGaugeProgress.style.strokeDashoffset = `${gaugeLength}`;
+        fitLock.textContent = '🔒 로그인 후 확인 가능';
+        return;
+    }
+    fitBox.classList.remove('is-locked');
+    fitLock.textContent = '';
+    if (score === null) {
+        setToneByScore(null);
+        fitScore.textContent = '--%';
+        if (fitLevel)
+            fitLevel.textContent = '데이터 수집 중';
+        fitGaugeProgress.style.strokeDashoffset = `${gaugeLength}`;
+        return;
+    }
+    setToneByScore(score);
+    fitScore.textContent = `${score}%`;
+    fitGaugeProgress.style.strokeDashoffset = `${gaugeLength * (1 - score / 100)}`;
+    if (fitLevel) {
+        if (score >= 67)
+            fitLevel.textContent = '높음';
+        else if (score >= 34)
+            fitLevel.textContent = '중간';
+        else
+            fitLevel.textContent = '낮음';
+    }
+}
 function renderBookDetail(book) {
     const titleEl = document.getElementById('bookTitle');
     const breadcrumbTitleEl = document.getElementById('breadcrumbTitle');
@@ -109,6 +177,7 @@ function renderBookDetail(book) {
             imageEl.src = DEFAULT_IMAGE;
         };
     }
+    renderBookMatchScore(book);
 }
 function renderError(message) {
     const container = document.querySelector('.detail-main');
@@ -149,7 +218,12 @@ function renderRelatedBooks(books) {
     });
 }
 async function loadBookDetail(bookId) {
-    const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+    const headers = {};
+    const token = getAccessToken();
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+    const response = await fetch(`${API_BASE_URL}/books/${bookId}`, { headers });
     const result = await response.json();
     if (!response.ok || !result.success || !result.data) {
         throw new Error('도서 상세 데이터를 불러오지 못했습니다.');

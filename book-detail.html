@@ -85,6 +85,21 @@
                         <div class="price-amount" id="finalPrice"></div>
                     </div>
 
+                    <div class="book-fit-section is-locked" id="bookFitSection" aria-live="polite">
+                        <p class="book-fit-label">독서 성향 적합도</p>
+                        <div class="book-fit-gauge-wrap">
+                            <div class="book-fit-gauge" aria-hidden="true">
+                                <svg viewBox="0 0 120 70">
+                                    <path class="fit-gauge-track" d="M10 60 A50 50 0 0 1 110 60"></path>
+                                    <path class="fit-gauge-progress" id="bookFitGaugeProgress" d="M10 60 A50 50 0 0 1 110 60"></path>
+                                </svg>
+                            </div>
+                            <p class="book-fit-value" id="bookFitValue">--%</p>
+                        </div>
+                        <p class="book-fit-level" id="bookFitLevel">로그인 필요</p>
+                        <div class="book-fit-overlay" id="bookFitOverlay">로그인이 필요한 기능입니다</div>
+                    </div>
+
                     <div class="book-actions">
                         <button class="btn-purchase" id="purchaseBtn">
                             🛒 구매하기

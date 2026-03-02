@@ -342,7 +342,12 @@ async function loadBookData() {
     }
     console.log('책 ID:', bookId);
     try {
-        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}`);
+        const headers = {};
+        const token = getAccessToken();
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+        const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${bookId}`, { headers });
         const data = await response.json();
         if (data.success && data.data) {
             renderBookData(data.data);
@@ -355,6 +360,68 @@ async function loadBookData() {
         console.error('책 데이터 로드 에러:', error);
         alert('도서 정보를 불러오는 중 오류가 발생했습니다.');
         window.location.href = '/home.html';
+    }
+}
+function renderBookMatchScore(book) {
+    const fitSection = document.getElementById('bookFitSection');
+    const fitValue = document.getElementById('bookFitValue');
+    const fitLevel = document.getElementById('bookFitLevel');
+    const fitGaugeProgress = document.getElementById('bookFitGaugeProgress');
+    const fitOverlay = document.getElementById('bookFitOverlay');
+    if (!fitSection || !fitValue || !fitOverlay || !fitGaugeProgress)
+        return;
+    const toneClasses = ['fit-tone-red', 'fit-tone-green', 'fit-tone-blue', 'fit-tone-neutral'];
+    const clearToneClasses = () => {
+        toneClasses.forEach((className) => fitSection.classList.remove(className));
+    };
+    const setToneByScore = (targetScore) => {
+        clearToneClasses();
+        if (targetScore === null) {
+            fitSection.classList.add('fit-tone-neutral');
+            return;
+        }
+        if (targetScore >= 67)
+            fitSection.classList.add('fit-tone-blue');
+        else if (targetScore >= 34)
+            fitSection.classList.add('fit-tone-green');
+        else
+            fitSection.classList.add('fit-tone-red');
+    };
+    const isLoggedIn = checkLoginStatus();
+    const score = typeof book.match_score === 'number' && Number.isFinite(book.match_score)
+        ? Math.max(0, Math.min(100, Math.round(book.match_score)))
+        : null;
+    const gaugeLength = 157;
+    if (!isLoggedIn) {
+        fitSection.classList.add('is-locked');
+        setToneByScore(null);
+        fitValue.textContent = '--%';
+        if (fitLevel)
+            fitLevel.textContent = '로그인 필요';
+        fitGaugeProgress.style.strokeDashoffset = `${gaugeLength}`;
+        fitOverlay.textContent = '🔒 로그인 후 확인 가능';
+        return;
+    }
+    fitSection.classList.remove('is-locked');
+    fitOverlay.textContent = '';
+    if (score === null) {
+        setToneByScore(null);
+        fitValue.textContent = '--%';
+        if (fitLevel)
+            fitLevel.textContent = '데이터 수집 중';
+        fitGaugeProgress.style.strokeDashoffset = `${gaugeLength}`;
+        return;
+    }
+    setToneByScore(score);
+    fitValue.textContent = `${score}%`;
+    fitGaugeProgress.style.strokeDashoffset = `${gaugeLength * (1 - score / 100)}`;
+    if (fitLevel) {
+        if (score >= 67)
+            fitLevel.textContent = '높음';
+        else if (score >= 34)
+            fitLevel.textContent = '중간';
+        else
+            fitLevel.textContent = '낮음';
     }
 }
 // 책 데이터 렌더링
@@ -405,6 +472,7 @@ function renderBookData(book) {
     const bottomActionBar = document.getElementById('bottomActionBar');
     if (bottomActionBar)
         bottomActionBar.style.display = 'block';
+    renderBookMatchScore(book);
     // 설명
     const bookDescription = document.getElementById('bookDescription');
     if (bookDescription) {

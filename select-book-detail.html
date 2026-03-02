@@ -74,6 +74,21 @@
                     <span class="rating" id="bookRating">★ 0.0</span>
                 </div>
 
+                <div class="book-fit-box is-locked" id="bookFitBox">
+                    <p class="book-fit-title">독서 성향 적합도</p>
+                    <div class="book-fit-gauge-wrap">
+                        <div class="book-fit-gauge" aria-hidden="true">
+                            <svg viewBox="0 0 120 70">
+                                <path class="fit-gauge-track" d="M10 60 A50 50 0 0 1 110 60"></path>
+                                <path class="fit-gauge-progress" id="bookFitGaugeProgress" d="M10 60 A50 50 0 0 1 110 60"></path>
+                            </svg>
+                        </div>
+                        <p class="book-fit-score" id="bookFitScore">--%</p>
+                    </div>
+                    <p class="book-fit-level" id="bookFitLevel">로그인 필요</p>
+                    <div class="book-fit-lock" id="bookFitLock">로그인이 필요한 기능입니다</div>
+                </div>
+
                 <div class="book-actions">
                     <button type="button" id="selectThisBookBtn" class="primary-btn">이 도서 선택하기</button>
                     <button type="button" id="goCompareBtn" class="line-btn">취소</button>
