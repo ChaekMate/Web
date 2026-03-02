@@ -12,6 +12,7 @@ const ACTIVE_WINDOW_MS = 2 * 60 * 1000; // 최근 2분 이내 활동 시 활성 
 const CLOSED_AUTO_LOGOUT_MS = 10 * 60 * 1000; // 페이지 종료 후 10분 미복귀 시 로그아웃
 const SESSION_MONITOR_INTERVAL_MS = 60 * 1000;
 const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
+const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
 let sessionMonitorTimer: number | null = null;
 let lastActivityWriteAt = 0;
 let refreshInFlight: Promise<boolean> | null = null;
@@ -21,6 +22,14 @@ interface UserInfo {
   profileImage: string;
   isPremium?: boolean;
   isAdmin?: boolean;
+}
+
+type PersonalizationConsentStatus = 'pending' | 'agreed' | 'declined';
+
+interface PersonalizationConsentResponse {
+  success: boolean;
+  status: PersonalizationConsentStatus;
+  can_use_personalization: boolean;
 }
 
 function getCurrentPathWithQuery(): string {
@@ -327,6 +336,148 @@ async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
   }
 }
 
+function removePersonalizationConsentModal(): void {
+  const modal = document.querySelector('.personalization-consent-overlay');
+  if (modal) modal.remove();
+  document.body.classList.remove('personalization-consent-open');
+}
+
+function isAuthenticated(): boolean {
+  return localStorage.getItem('isLoggedIn') === 'true' || Boolean(getValidAccessToken());
+}
+
+async function fetchPersonalizationConsentStatus(): Promise<PersonalizationConsentResponse | null> {
+  const token = getValidAccessToken();
+  if (!token) return null;
+
+  try {
+    const response = await fetch(`${HEADER_API_BASE_URL}/recommendations/personalization-consent/me`, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (response.status === 401) {
+      clearAuthStorage();
+      removePersonalizationConsentModal();
+      return null;
+    }
+    if (!response.ok) return null;
+
+    const result = (await response.json()) as PersonalizationConsentResponse;
+    if (!result?.success) return null;
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+async function updatePersonalizationConsentStatus(
+  status: Extract<PersonalizationConsentStatus, 'agreed' | 'declined'>,
+): Promise<PersonalizationConsentResponse | null> {
+  const token = getValidAccessToken();
+  if (!token) return null;
+
+  try {
+    const response = await fetch(`${HEADER_API_BASE_URL}/recommendations/personalization-consent`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status }),
+    });
+
+    if (response.status === 401) {
+      clearAuthStorage();
+      removePersonalizationConsentModal();
+      return null;
+    }
+    if (!response.ok) return null;
+
+    const result = (await response.json()) as PersonalizationConsentResponse;
+    if (!result?.success) return null;
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+function renderPersonalizationConsentModal(): void {
+  if (document.querySelector('.personalization-consent-overlay')) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'personalization-consent-overlay';
+  overlay.innerHTML = `
+    <article class="personalization-consent-modal" role="dialog" aria-modal="true" aria-labelledby="personalizationConsentTitle">
+      <h3 id="personalizationConsentTitle" class="personalization-consent-title">독서 성향 및 프로파일 활용 동의</h3>
+      <p class="personalization-consent-desc">
+        맞춤 추천, 도서 비교 적합도, 독서 성향 분석에는 독서 성향 데이터 활용 동의가 필요합니다.
+      </p>
+      <p class="personalization-consent-note">
+        동의 여부를 먼저 선택해주세요. 선택 전까지 이 안내가 계속 표시됩니다.
+      </p>
+      <div class="personalization-consent-actions">
+        <button type="button" class="personalization-consent-agree">동의</button>
+        <button type="button" class="personalization-consent-decline">미동의</button>
+      </div>
+    </article>
+  `;
+
+  const agreeButton = overlay.querySelector('.personalization-consent-agree') as HTMLButtonElement | null;
+  const declineButton = overlay.querySelector('.personalization-consent-decline') as HTMLButtonElement | null;
+
+  const setBusy = (busy: boolean): void => {
+    if (agreeButton) agreeButton.disabled = busy;
+    if (declineButton) declineButton.disabled = busy;
+  };
+
+  agreeButton?.addEventListener('click', async () => {
+    setBusy(true);
+    const updated = await updatePersonalizationConsentStatus('agreed');
+    if (!updated) {
+      setBusy(false);
+      alert('동의 처리 중 오류가 발생했습니다. 다시 시도해주세요.');
+      return;
+    }
+    removePersonalizationConsentModal();
+    if (window.location.pathname === '/mypage.html') return;
+    if (window.location.pathname !== PERSONALIZATION_CONSENT_SETUP_PATH) {
+      window.location.href = PERSONALIZATION_CONSENT_SETUP_PATH;
+    }
+  });
+
+  declineButton?.addEventListener('click', async () => {
+    setBusy(true);
+    const updated = await updatePersonalizationConsentStatus('declined');
+    if (!updated) {
+      setBusy(false);
+      alert('미동의 처리 중 오류가 발생했습니다. 다시 시도해주세요.');
+      return;
+    }
+    removePersonalizationConsentModal();
+  });
+
+  document.body.appendChild(overlay);
+  document.body.classList.add('personalization-consent-open');
+}
+
+async function initPersonalizationConsentGate(): Promise<void> {
+  if (!isAuthenticated()) {
+    removePersonalizationConsentModal();
+    return;
+  }
+
+  const consent = await fetchPersonalizationConsentStatus();
+  if (!consent) return;
+
+  if (consent.status === 'pending') {
+    renderPersonalizationConsentModal();
+    return;
+  }
+
+  removePersonalizationConsentModal();
+}
+
 function renderLoggedInHeader(headerRight: Element, userInfo: UserInfo): void {
   const actionAreaHTML = `
     <div id="user-action-area">
@@ -382,6 +533,7 @@ const updateHeader = async (): Promise<void> => {
   if (existingActionArea) existingActionArea.remove();
 
   if (!isLoggedIn) {
+    removePersonalizationConsentModal();
     renderLoggedOutHeader(headerRight);
     return;
   }
@@ -532,6 +684,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   cacheCurrentPageForPostLogin();
   await bootstrapSession();
   await updateHeader();
+  await initPersonalizationConsentGate();
   attachTopNavDiscussLink();
 
   const searchBtn = document.getElementById('searchBtn');

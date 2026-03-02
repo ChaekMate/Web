@@ -367,27 +367,4 @@ button {
     }
 }
 
-/* ==================== Fixed Desktop Layout ==================== */
-.main .container {
-    min-width: 1200px;
-}
-
-.filter-section {
-    flex-wrap: nowrap !important;
-}
-
-.filter-left {
-    width: auto !important;
-    justify-content: flex-start !important;
-}
-
-.filter-right {
-    width: auto !important;
-    margin-left: auto !important;
-    flex: 0 0 auto !important;
-    justify-content: flex-end !important;
-}
-
-.books-grid {
-    grid-template-columns: repeat(3, 1fr) !important;
-}
+/* home.css 기준 배율/레이아웃 유지 */
