@@ -1503,6 +1503,132 @@ body {
     font-style: italic;
 }
 
+.book-fit-section {
+    position: relative;
+    width: auto;
+    --fit-score-color: #d62222;
+    margin: 8px 0 6px;
+    align-self: flex-end;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+}
+
+.book-fit-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #000;
+    font-weight: 900;
+    margin: 0 0 2px;
+    text-align: right;
+}
+
+.book-fit-gauge-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    min-height: 88px;
+}
+
+.book-fit-gauge {
+    width: 136px;
+    height: 82px;
+    flex-shrink: 0;
+}
+
+.book-fit-gauge svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.fit-gauge-track,
+.fit-gauge-progress {
+    fill: none;
+    stroke-width: 11;
+    stroke-linecap: round;
+}
+
+.fit-gauge-track {
+    stroke: #e6e6e6;
+}
+
+.fit-gauge-progress {
+    stroke: #111;
+    stroke-dasharray: 157;
+    stroke-dashoffset: 157;
+    transition: stroke-dashoffset 0.35s ease;
+}
+
+.book-fit-value {
+    position: absolute;
+    left: 53%;
+    bottom: 2px;
+    transform: translateX(-50%);
+    margin: 0;
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--fit-score-color);
+}
+
+.book-fit-section.fit-tone-red {
+    --fit-score-color: #d62222;
+}
+
+.book-fit-section.fit-tone-green {
+    --fit-score-color: #16a34a;
+}
+
+.book-fit-section.fit-tone-blue {
+    --fit-score-color: #2563eb;
+}
+
+.book-fit-section.fit-tone-neutral {
+    --fit-score-color: #6b7280;
+}
+
+.book-fit-level {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 700;
+    color: #555;
+    text-align: right;
+    transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.book-fit-overlay {
+    position: absolute;
+    top: 28px;
+    right: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 9px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    background: #111;
+    border: 1px solid #111;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.book-fit-section.is-locked .book-fit-gauge-wrap,
+.book-fit-section.is-locked .book-fit-level {
+    filter: blur(6px);
+    opacity: 0.45;
+}
+
+.book-fit-section.is-locked .book-fit-overlay {
+    display: flex;
+}
+
 .book-tabs {
     position: sticky;
     top: 90px;
@@ -1600,6 +1726,11 @@ body #top-nav a {
 
     .book-price-section {
         width: 100%;
+    }
+
+    .book-fit-section {
+        width: auto;
+        align-self: flex-start;
     }
 
     .price-amount {
