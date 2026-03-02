@@ -41,6 +41,7 @@ let heroRotateTimer: number | null = null;
 const HOME_BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
 const HOME_TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
 const HOME_TASTE_SETUP_URL = '/taste-profile-setup.html';
+const HOME_PERSONALIZATION_CONSENT_API_PATH = '/recommendations/personalization-consent/me';
 
 const heroSlides: HeroSlide[] = [
   {
@@ -688,8 +689,43 @@ const fetchTasteProfileStatus = async (): Promise<'exists' | 'missing' | 'unauth
   }
 };
 
+const fetchPersonalizationConsentStatus = async (): Promise<'agreed' | 'declined' | 'pending' | 'unauthorized' | 'error'> => {
+  const token = getHomeAccessToken();
+  if (!token) return 'unauthorized';
+
+  try {
+    const response = await fetch(`${HOME_API_BASE_URL}${HOME_PERSONALIZATION_CONSENT_API_PATH}`, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (response.status === 401) return 'unauthorized';
+    if (!response.ok) return 'error';
+
+    const result = await response.json() as { status?: string };
+    const status = String(result?.status || '').toLowerCase();
+    if (status === 'agreed' || status === 'declined' || status === 'pending') {
+      return status;
+    }
+    return 'error';
+  } catch (error) {
+    console.error('개인화 동의 상태 조회 실패:', error);
+    return 'error';
+  }
+};
+
 const initTasteProfilePrompt = async (): Promise<void> => {
   if (!isLoggedInUser()) return;
+
+  const consentStatus = await fetchPersonalizationConsentStatus();
+  if (consentStatus === 'pending' || consentStatus === 'declined') {
+    sessionStorage.removeItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY);
+    return;
+  }
+  if (consentStatus === 'unauthorized') {
+    sessionStorage.removeItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY);
+    return;
+  }
 
   const forcePrompt = sessionStorage.getItem(HOME_TASTE_PROMPT_AFTER_LOGIN_KEY) === '1';
   const status = await fetchTasteProfileStatus();

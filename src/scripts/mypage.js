@@ -34,6 +34,7 @@ let reviewPagination = {
     has_next: false,
 };
 let tasteProfileResultCache = null;
+let personalizationConsentCache = null;
 function getAuthHeaders() {
     const token = localStorage.getItem('access_token');
     if (!token)
@@ -95,6 +96,13 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+function normalizeConsentStatus(status) {
+    const normalized = (status || '').trim().toLowerCase();
+    if (normalized === 'agreed' || normalized === 'declined' || normalized === 'pending') {
+        return normalized;
+    }
+    return 'pending';
 }
 function renderProfile(data) {
     var _a;
@@ -334,6 +342,10 @@ async function fetchTasteProfile(forceRefresh = false) {
             tasteProfileResultCache = { status: 'not_found' };
             return tasteProfileResultCache;
         }
+        if (response.status === 403) {
+            tasteProfileResultCache = { status: 'not_found' };
+            return tasteProfileResultCache;
+        }
         if (!response.ok) {
             tasteProfileResultCache = { status: 'error' };
             return tasteProfileResultCache;
@@ -348,7 +360,68 @@ async function fetchTasteProfile(forceRefresh = false) {
         return tasteProfileResultCache;
     }
 }
-async function applyDynamicTasteAnalysis(analysisFallback, forceRefresh = false) {
+async function fetchPersonalizationConsent(forceRefresh = false) {
+    if (!forceRefresh && personalizationConsentCache)
+        return personalizationConsentCache;
+    try {
+        const response = await fetch(`${API_BASE_URL}/recommendations/personalization-consent/me`, {
+            headers: getAuthHeaders(),
+            cache: 'no-store',
+        });
+        if (response.status === 401) {
+            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+            window.location.href = '/login.html';
+            personalizationConsentCache = 'pending';
+            return personalizationConsentCache;
+        }
+        if (!response.ok) {
+            personalizationConsentCache = 'pending';
+            return personalizationConsentCache;
+        }
+        const data = await response.json();
+        personalizationConsentCache = normalizeConsentStatus(data === null || data === void 0 ? void 0 : data.status);
+        return personalizationConsentCache;
+    }
+    catch (error) {
+        console.warn('개인화 동의 상태 조회 실패:', error);
+        personalizationConsentCache = 'pending';
+        return personalizationConsentCache;
+    }
+}
+async function updatePersonalizationConsent(status) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/recommendations/personalization-consent`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ status }),
+        });
+        if (response.status === 401) {
+            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+            window.location.href = '/login.html';
+            return false;
+        }
+        if (!response.ok)
+            return false;
+        const data = await response.json();
+        personalizationConsentCache = normalizeConsentStatus(data === null || data === void 0 ? void 0 : data.status);
+        return true;
+    }
+    catch (error) {
+        console.warn('개인화 동의 상태 업데이트 실패:', error);
+        return false;
+    }
+}
+async function applyDynamicTasteAnalysis(analysisFallback, consentStatus, forceRefresh = false) {
+    if (consentStatus !== 'agreed') {
+        renderAnalysisMeters([]);
+        const analysisNote = document.getElementById('analysisNote');
+        if (analysisNote) {
+            analysisNote.textContent = consentStatus === 'declined'
+                ? '현재 미동의 상태입니다. 상단 버튼에서 동의 후 독서 성향 기능을 사용할 수 있습니다.'
+                : '독서 성향 및 프로파일 활용 동의 후 맞춤 분석을 사용할 수 있습니다.';
+        }
+        return;
+    }
     const profileResult = await fetchTasteProfile(forceRefresh);
     if (profileResult.status === 'ok' && profileResult.data) {
         renderTasteProfileAnalysis(profileResult.data);
@@ -494,7 +567,8 @@ async function loadTabData(tabName) {
         case 'analysis': {
             const data = await fetchMyPageOverview();
             renderProfile(data);
-            await applyDynamicTasteAnalysis(data.analysis, true);
+            personalizationConsentCache = normalizeConsentStatus(data.personalization_consent === null || data.personalization_consent === void 0 ? void 0 : data.personalization_consent.status);
+            await applyDynamicTasteAnalysis(data.analysis, personalizationConsentCache, true);
             await initTasteProfileAction();
             return;
         }
@@ -558,12 +632,22 @@ async function initTasteProfileAction() {
     const editTasteProfileBtn = document.getElementById('editTasteProfileBtn');
     if (!editTasteProfileBtn)
         return;
-    if (editTasteProfileBtn.dataset.bound !== 'true') {
-        editTasteProfileBtn.addEventListener('click', () => {
+    const consentStatus = await fetchPersonalizationConsent();
+    if (consentStatus !== 'agreed') {
+        editTasteProfileBtn.textContent = '동의하고 사용';
+        editTasteProfileBtn.onclick = async () => {
+            const ok = await updatePersonalizationConsent('agreed');
+            if (!ok) {
+                alert('동의 처리에 실패했습니다. 다시 시도해주세요.');
+                return;
+            }
             window.location.href = TASTE_PROFILE_SETUP_PATH;
-        });
-        editTasteProfileBtn.dataset.bound = 'true';
+        };
+        return;
     }
+    editTasteProfileBtn.onclick = () => {
+        window.location.href = TASTE_PROFILE_SETUP_PATH;
+    };
     const profileResult = await fetchTasteProfile();
     if (profileResult.status === 'not_found') {
         editTasteProfileBtn.textContent = '독서 성향 등록';
