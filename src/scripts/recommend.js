@@ -2,7 +2,14 @@ console.log('📖 ChaekMate Recommend 로드 완료!');
 // ==================== API 설정 ====================
 const API_BASE_URL = 'http://localhost:8000/api/v1';
 const CURATOR_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const PERSONALIZED_CACHE_TTL_MS = 20 * 60 * 1000;
+const PERSONALIZED_CACHE_STALE_TTL_MS = 6 * 60 * 60 * 1000;
+const CURATOR_CACHE_STALE_TTL_MS = 8 * 60 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 4500;
+const PERSONALIZED_POOL_SIZE = 8;
+const PERSONALIZED_DISPLAY_SIZE = 4;
 let curatorRefreshTimer = null;
+let personalizedRotationLocked = false;
 function escapeHtml(value) {
     return String(value !== null && value !== void 0 ? value : '')
         .replace(/&/g, '&amp;')
@@ -20,6 +27,77 @@ function getAccessToken() {
 }
 function getFallbackCover() {
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E";
+}
+function buildScopedCacheKey(base) {
+    const token = getAccessToken();
+    if (!token)
+        return `${base}:guest`;
+    const scope = token.slice(-24);
+    return `${base}:${scope}`;
+}
+function readLocalCache(key, allowStale = true) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw)
+            return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object')
+            return null;
+        const now = Date.now();
+        if (!allowStale && now > Number((parsed === null || parsed === void 0 ? void 0 : parsed.freshUntil) || 0))
+            return null;
+        if (now > Number((parsed === null || parsed === void 0 ? void 0 : parsed.staleUntil) || 0))
+            return null;
+        return parsed.value;
+    }
+    catch (_a) {
+        return null;
+    }
+}
+function writeLocalCache(key, value, freshMs, staleMs) {
+    try {
+        const now = Date.now();
+        const payload = {
+            value,
+            storedAt: now,
+            freshUntil: now + freshMs,
+            staleUntil: now + staleMs,
+        };
+        localStorage.setItem(key, JSON.stringify(payload));
+    }
+    catch (_a) {
+        // ignore
+    }
+}
+async function fetchWithTimeout(input, init = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        return await fetch(input, Object.assign(Object.assign({}, init), { signal: controller.signal }));
+    }
+    finally {
+        window.clearTimeout(timeoutId);
+    }
+}
+function pickPersonalizedDisplayBooks(pool, count = PERSONALIZED_DISPLAY_SIZE) {
+    if (!Array.isArray(pool) || pool.length === 0)
+        return [];
+    if (pool.length <= count)
+        return pool.slice(0, count);
+    const cursorKey = buildScopedCacheKey('recommend:personalized:cursor');
+    let cursor = Number(localStorage.getItem(cursorKey) || '0');
+    if (!Number.isFinite(cursor) || cursor < 0)
+        cursor = 0;
+    cursor = Math.floor(cursor) % pool.length;
+    const picked = [];
+    for (let i = 0; i < pool.length && picked.length < count; i += 1) {
+        picked.push(pool[(cursor + i) % pool.length]);
+    }
+    if (!personalizedRotationLocked) {
+        localStorage.setItem(cursorKey, String((cursor + 1) % pool.length));
+        personalizedRotationLocked = true;
+    }
+    return picked;
 }
 // ==================== 검색 기능 ====================
 function initSearch() {
@@ -109,14 +187,23 @@ function renderPersonalizedAISkeleton(count = 4) {
 }
 async function loadPersonalizedAIBooks() {
     const token = getAccessToken();
+    const cacheKey = buildScopedCacheKey('recommend:personalized');
     try {
         if (!token) {
             const fallbackBooks = await fetchPopularFallbackBooks(4);
             renderPersonalizedAIBooks(fallbackBooks);
             return;
         }
-        renderPersonalizedAISkeleton(4);
-        const response = await fetch(`${API_BASE_URL}/recommendations/home/personalized-books?limit=4`, {
+        const cachedBooks = readLocalCache(cacheKey, true);
+        const hasCachedBooks = Array.isArray(cachedBooks) && cachedBooks.length > 0;
+        if (hasCachedBooks) {
+            renderPersonalizedAIBooks(pickPersonalizedDisplayBooks(cachedBooks, PERSONALIZED_DISPLAY_SIZE));
+            return;
+        }
+        else {
+            renderPersonalizedAISkeleton(4);
+        }
+        const response = await fetchWithTimeout(`${API_BASE_URL}/recommendations/home/personalized-books?limit=${PERSONALIZED_POOL_SIZE}`, {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -134,7 +221,9 @@ async function loadPersonalizedAIBooks() {
         if (!payload.success || !Array.isArray(payload.books)) {
             throw new Error('Invalid personalized recommendation response');
         }
-        renderPersonalizedAIBooks(payload.books.slice(0, 4));
+        const nextPool = payload.books.slice(0, PERSONALIZED_POOL_SIZE);
+        renderPersonalizedAIBooks(pickPersonalizedDisplayBooks(nextPool, PERSONALIZED_DISPLAY_SIZE));
+        writeLocalCache(cacheKey, nextPool, PERSONALIZED_CACHE_TTL_MS, PERSONALIZED_CACHE_STALE_TTL_MS);
         console.log(`✅ 개인화 AI 추천 로드 완료: ${payload.books.length}권 (${payload.ai_provider || '-'} / ${payload.ai_model || '-'})`);
     }
     catch (error) {
@@ -159,12 +248,20 @@ async function loadCuratorPicks() {
     try {
         console.log('🔄 큐레이터 추천 로딩 중...');
         const token = getAccessToken();
+        const cacheKey = buildScopedCacheKey('recommend:curator-picks:3');
         if (!token) {
             renderCuratorPicksFallback();
             scheduleNextCuratorRefresh();
             return;
         }
-        const response = await fetch(`${API_BASE_URL}/books/curator-picks?limit=3`, {
+        const cachedPicks = readLocalCache(cacheKey, true);
+        const hasCachedPicks = Array.isArray(cachedPicks) && cachedPicks.length > 0;
+        if (hasCachedPicks) {
+            renderCuratorPicks(cachedPicks.slice(0, 3));
+            scheduleNextCuratorRefresh();
+            return;
+        }
+        const response = await fetchWithTimeout(`${API_BASE_URL}/books/curator-picks?limit=3`, {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -176,7 +273,11 @@ async function loadCuratorPicks() {
         const result = await response.json();
         console.log('📦 API 응답:', result);
         if (result.success && result.data.length > 0) {
-            renderCuratorPicks(result.data);
+            const nextPicks = result.data.slice(0, 3);
+            renderCuratorPicks(nextPicks);
+            const expiresAtMs = result.cache_expires_at ? Date.parse(result.cache_expires_at) : NaN;
+            const freshMs = Number.isFinite(expiresAtMs) ? Math.max(5000, expiresAtMs - Date.now()) : CURATOR_REFRESH_INTERVAL_MS;
+            writeLocalCache(cacheKey, nextPicks, freshMs, CURATOR_CACHE_STALE_TTL_MS);
         }
         else {
             console.warn('⚠️ 큐레이터 추천 데이터 없음');
