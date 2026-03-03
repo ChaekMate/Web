@@ -480,8 +480,10 @@ function renderCuratorPicksFallback(): void {
     console.log('⚠️ 폴백 데이터 사용');
 
     curatorPicks.innerHTML = `
-        <div style="grid-column: 1/-1; text-align: center; padding: 40px;">
-            <p style="color: #666;">서포터즈 추천을 불러오는 중입니다...</p>
+        <div class="supporters-auth-required">
+            <p class="supporters-auth-title">서포터즈 추천은 로그인 후 이용할 수 있습니다.</p>
+            <p class="supporters-auth-desc">로그인하면 취향 기반 서포터즈 추천 도서를 확인할 수 있어요.</p>
+            <a class="supporters-auth-link" href="/login.html?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}">로그인하러 가기</a>
         </div>
     `;
 }
