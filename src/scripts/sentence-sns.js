@@ -1,3 +1,4 @@
+import { applyLoginBlurGuard } from './auth-guard.js';
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const PAGE_SIZE = 12;
 const MASONRY_ROW_HEIGHT = 1;
@@ -546,6 +547,12 @@ function initSentenceSNS() {
     initSearch();
     initFilterTabs();
     initFAB();
+    applyLoginBlurGuard({
+        targets: ['#feedGrid', '#fabBtn'],
+        overlayContainer: '.main-grid-container',
+        message: '문장 상세 보기와 문장 작성은 로그인 후 이용할 수 있습니다.',
+        title: '문장 SNS 잠금',
+    });
     bindFeedEvents();
     initFeedInfiniteScroll();
     loadSentenceFeed(true);

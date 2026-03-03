@@ -1,3 +1,4 @@
+import { applyLoginBlurGuard } from './auth-guard.js';
 console.log('📖 ChaekMate Book Detail 로드 완료!');
 const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const BOOK_DETAIL_WISHLIST_CACHE_KEY = 'wishlist_book_ids';
@@ -1122,6 +1123,23 @@ function renderRecommendedBooks(books) {
 // 메인 초기화
 function initBookDetail() {
     console.log('🎬 ChaekMate Book Detail 초기화 시작...');
+    if (!checkLoginStatus()) {
+        applyLoginBlurGuard({
+            targets: [
+                '#quickReviewBtn',
+                '#sentenceRegisterBtn',
+                '#aiDropdownBtn',
+                '#compareBtn',
+                '#discussBtn',
+                '#bottomReviewBtn',
+                '#bottomSentenceBtn',
+                '#bottomCompareBtn',
+            ],
+            overlayContainer: '.book-actions',
+            message: '리뷰 작성, 문장 기록, AI 기능은 로그인 후 이용할 수 있습니다.',
+            title: '회원 기능 잠금',
+        });
+    }
     loadBookData();
     initTabs();
     initWishlist();

@@ -1,3 +1,4 @@
+import { applyLoginBlurGuard } from './auth-guard.js';
 console.log('💬 ChaekMate Discuss 로드 완료!');
 const DISCUSS_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
@@ -980,6 +981,14 @@ async function initDiscuss() {
     discussionId = getDiscussionIdFromUrl();
     discussionTopic = getTopicFromUrl();
     initSearch();
+    const guestLocked = applyLoginBlurGuard({
+        targets: ['.discuss-container'],
+        overlayContainer: '.main',
+        message: 'AI 책토론은 로그인 후 이용할 수 있습니다.',
+        title: 'AI 기능 잠금',
+    });
+    if (guestLocked)
+        return;
     await loadBookInfo();
     await hydrateDiscussionFromHistory();
     if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {

@@ -1,4 +1,5 @@
 export {};
+import { applyLoginBlurGuard } from './auth-guard.js';
 
 console.log('📊 ChaekMate Compare 로드 완료!');
 
@@ -982,8 +983,17 @@ function initCompareButton(): void {
 // 초기화
 async function initCompare(): Promise<void> {
     console.log('🎬 ChaekMate Compare 초기화 시작...');
-    
+
     initSearch();
+
+    const guestLocked = applyLoginBlurGuard({
+        targets: ['#bookSelectionArea', '.compare-action', '#compareContainer', '#loadingState', '#errorState'],
+        overlayContainer: '.main',
+        message: '도서 비교 기능은 로그인 후 이용할 수 있습니다.',
+        title: '도서 비교 잠금',
+    });
+    if (guestLocked) return;
+
     initSelectionSlots();
     initCompareButton();
     
