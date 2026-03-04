@@ -1,3 +1,4 @@
+import { applyLoginBlurGuard } from './auth-guard.js';
 console.log('📊 ChaekMate Compare 로드 완료!');
 const COMPARE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
@@ -812,6 +813,14 @@ function initCompareButton() {
 async function initCompare() {
     console.log('🎬 ChaekMate Compare 초기화 시작...');
     initSearch();
+    const guestLocked = applyLoginBlurGuard({
+        targets: ['#bookSelectionArea', '.compare-action', '#compareContainer', '#loadingState', '#errorState'],
+        overlayContainer: '.main',
+        message: '도서 비교 기능은 로그인 후 이용할 수 있습니다.',
+        title: '도서 비교 잠금',
+    });
+    if (guestLocked)
+        return;
     initSelectionSlots();
     initCompareButton();
     const preselectedBook = getBookFromUrl();

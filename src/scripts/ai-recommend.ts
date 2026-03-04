@@ -1,4 +1,5 @@
 export {};
+import { applyLoginBlurGuard } from './auth-guard.js';
 
 console.log('AI Recommend Start');
 
@@ -1210,6 +1211,14 @@ const initProfileButton = (): void => {
 // 초기화
 document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM Ready - AI Recommend Page');
+
+  const guestLocked = applyLoginBlurGuard({
+    targets: ['.ai-recommend-container'],
+    overlayContainer: '.main',
+    message: 'AI 추천 기능은 로그인 후 이용할 수 있습니다.',
+    title: 'AI 기능 잠금',
+  });
+  if (guestLocked) return;
   
   initChatForm();
   void loadDynamicAIContext().finally(() => {

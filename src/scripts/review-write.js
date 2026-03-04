@@ -1,3 +1,4 @@
+import { applyLoginBlurGuard } from './auth-guard.js';
 console.log('✍️ ChaekMate Review Write 로드 완료!');
 const REVIEW_WRITE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 let currentRating = 0;
@@ -420,7 +421,16 @@ function initFormValidation() {
 async function initReviewWrite() {
     console.log('🎬 ChaekMate Review Write 초기화 시작...');
     if (!checkLoginStatus()) {
-        redirectToLoginWithMessage('리뷰 작성은 로그인 후 이용할 수 있습니다.');
+        currentBookId = getBookIdFromUrl();
+        if (currentBookId) {
+            await loadBookInfo();
+        }
+        applyLoginBlurGuard({
+            targets: ['.review-layout', '#footer-actions'],
+            overlayContainer: '.main',
+            message: '리뷰 작성은 로그인 후 이용할 수 있습니다.',
+            title: '리뷰 작성 잠금',
+        });
         return;
     }
     currentBookId = getBookIdFromUrl();

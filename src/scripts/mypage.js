@@ -754,7 +754,7 @@ function initActions() {
         }
     });
     changePasswordBtn === null || changePasswordBtn === void 0 ? void 0 : changePasswordBtn.addEventListener('click', () => {
-        window.location.href = '/find-password.html';
+        alert('ChaekMate는 소셜 로그인 전용 서비스입니다. 비밀번호 변경 대신 가입한 소셜 계정에서 계정 보안을 관리해주세요.');
     });
     deleteAccountBtn === null || deleteAccountBtn === void 0 ? void 0 : deleteAccountBtn.addEventListener('click', () => {
         if (confirm('정말로 회원 탈퇴하시겠습니까?')) {

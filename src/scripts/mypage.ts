@@ -962,7 +962,7 @@ function initActions(): void {
     });
 
     changePasswordBtn?.addEventListener('click', () => {
-        window.location.href = '/find-password.html';
+        alert('ChaekMate는 소셜 로그인 전용 서비스입니다. 비밀번호 변경 대신 가입한 소셜 계정에서 계정 보안을 관리해주세요.');
     });
 
     deleteAccountBtn?.addEventListener('click', () => {

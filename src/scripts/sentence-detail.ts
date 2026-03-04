@@ -1,4 +1,5 @@
 export {};
+import { applyLoginBlurGuard, isAuthenticated } from './auth-guard.js';
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const DEFAULT_IMAGE = '/src/images/default-profile.svg';
@@ -799,9 +800,19 @@ async function fetchSentenceDetail(sentenceId: number): Promise<SentenceDetailRe
 }
 
 async function initSentenceDetail(): Promise<void> {
-    if (!requireLoginRedirect('게시글 보기는 로그인 후 이용할 수 있습니다.')) return;
-
     initSearch();
+
+    if (!isAuthenticated()) {
+        applyLoginBlurGuard({
+            targets: ['.detail-container', '.related-sentences', '.detail-nav-actions'],
+            overlayContainer: 'body',
+            message: '문장 상세 페이지는 로그인 후 이용할 수 있습니다.',
+            title: '접근 제한',
+            fixedOverlay: true,
+        });
+        return;
+    }
+
     bindCommentForm();
 
     const sentenceId = getSentenceIdFromQuery();
