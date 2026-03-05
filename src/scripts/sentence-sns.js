@@ -569,4 +569,3 @@ if (document.readyState === 'loading') {
 else {
     initSentenceSNS();
 }
-export {};

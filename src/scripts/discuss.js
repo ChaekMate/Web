@@ -621,8 +621,8 @@ function renderMessagesFromDiscussionHistory(turns) {
         return;
     }
     turns.forEach((turn) => {
-        const userText = String((turn === null || turn === void 0 ? void 0 : turn.user) || '').trim();
-        const assistantText = String((turn === null || turn === void 0 ? void 0 : turn.assistant) || '').trim();
+        const userText = String(turn.user || '').trim();
+        const assistantText = String(turn.assistant || '').trim();
         if (userText)
             addMessage('user', userText);
         if (assistantText)
@@ -656,7 +656,7 @@ async function fetchDiscussionHistoryDetail(token, targetDiscussionId) {
     return payload;
 }
 async function hydrateDiscussionFromHistory() {
-    var _a, _b;
+    var _a;
     if (!discussionId)
         return;
     const token = getAccessToken();
@@ -665,7 +665,7 @@ async function hydrateDiscussionFromHistory() {
     try {
         const detail = await fetchDiscussionHistoryDetail(token, discussionId);
         const detailData = detail.data;
-        if ((_b = (_a = detailData === null || detailData === void 0 ? void 0 : detailData.book) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : 0) {
+        if ((_a = detailData === null || detailData === void 0 ? void 0 : detailData.book) === null || _a === void 0 ? void 0 : _a.id) {
             const historyBook = mapHistoryBookToBook(detailData.book);
             currentBook = historyBook;
             renderBookInfo(historyBook);
@@ -953,8 +953,8 @@ function initBookActions() {
     console.log('✅ 도서 액션 버튼 초기화 완료');
 }
 function initSessionControls() {
-    const historyBtn = document.getElementById('discussHistoryBtn');
     const resetBtn = document.getElementById('resetDiscussionBtn');
+    const historyBtn = document.getElementById('discussHistoryBtn');
     historyBtn === null || historyBtn === void 0 ? void 0 : historyBtn.addEventListener('click', () => {
         window.location.href = '/discuss-history.html';
     });
@@ -1011,4 +1011,3 @@ if (document.readyState === 'loading') {
 else {
     initDiscuss();
 }
-export {};
