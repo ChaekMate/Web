@@ -770,7 +770,7 @@ function renderTable(books, summary, localRatingMap, personalizedMeta) {
         };
         cardEl.addEventListener('click', (event) => {
             const target = event.target;
-            if (target && target.closest && target.closest('a, button'))
+            if (target && target.closest('a, button'))
                 return;
             moveToDetail();
         });
@@ -848,4 +848,3 @@ if (document.readyState === 'loading') {
 else {
     initCompare();
 }
-export {};

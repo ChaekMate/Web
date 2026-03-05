@@ -44,9 +44,9 @@ function readLocalCache(key, allowStale = true) {
         if (!parsed || typeof parsed !== 'object')
             return null;
         const now = Date.now();
-        if (!allowStale && now > Number((parsed === null || parsed === void 0 ? void 0 : parsed.freshUntil) || 0))
+        if (!allowStale && now > Number(parsed.freshUntil || 0))
             return null;
-        if (now > Number((parsed === null || parsed === void 0 ? void 0 : parsed.staleUntil) || 0))
+        if (now > Number(parsed.staleUntil || 0))
             return null;
         return parsed.value;
     }

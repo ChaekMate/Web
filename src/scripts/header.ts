@@ -12,10 +12,14 @@ const ACTIVE_WINDOW_MS = 2 * 60 * 1000; // 최근 2분 이내 활동 시 활성 
 const CLOSED_AUTO_LOGOUT_MS = 10 * 60 * 1000; // 페이지 종료 후 10분 미복귀 시 로그아웃
 const SESSION_MONITOR_INTERVAL_MS = 60 * 1000;
 const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
+const NOTIFICATION_POLL_INTERVAL_MS = 30 * 1000;
 const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
 let sessionMonitorTimer: number | null = null;
 let lastActivityWriteAt = 0;
 let refreshInFlight: Promise<boolean> | null = null;
+let notificationPollTimer: number | null = null;
+let notificationPanelElement: HTMLElement | null = null;
+let notificationOutsideHandler: ((event: MouseEvent) => void) | null = null;
 
 interface UserInfo {
   username: string;
@@ -30,6 +34,25 @@ interface PersonalizationConsentResponse {
   success: boolean;
   status: PersonalizationConsentStatus;
   can_use_personalization: boolean;
+}
+
+interface NotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  target_url?: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+interface NotificationListResponse {
+  success: boolean;
+  data?: {
+    items: NotificationItem[];
+    total: number;
+    unread_count: number;
+  };
 }
 
 function getCurrentPathWithQuery(): string {
@@ -478,12 +501,337 @@ async function initPersonalizationConsentGate(): Promise<void> {
   removePersonalizationConsentModal();
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getNotificationDotElement(): HTMLElement | null {
+  return document.querySelector('#btn-notifications .notification-dot') as HTMLElement | null;
+}
+
+function setNotificationDotVisible(visible: boolean): void {
+  const dot = getNotificationDotElement();
+  if (!dot) return;
+  dot.classList.toggle('is-hidden', !visible);
+}
+
+function closeNotificationPanel(): void {
+  if (notificationOutsideHandler) {
+    document.removeEventListener('click', notificationOutsideHandler, true);
+    notificationOutsideHandler = null;
+  }
+  if (notificationPanelElement) {
+    notificationPanelElement.remove();
+    notificationPanelElement = null;
+  }
+}
+
+function stopNotificationPolling(): void {
+  if (notificationPollTimer !== null) {
+    window.clearInterval(notificationPollTimer);
+    notificationPollTimer = null;
+  }
+}
+
+async function fetchUnreadNotificationCount(): Promise<number> {
+  const token = getValidAccessToken();
+  if (!token) return 0;
+
+  try {
+    const response = await fetch(`${HEADER_API_BASE_URL}/notifications/unread-count`, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (response.status === 401) {
+      clearAuthStorage();
+      return 0;
+    }
+    if (!response.ok) return 0;
+
+    const result = await response.json();
+    const count = Number(result?.data?.count || 0);
+    return Number.isFinite(count) ? Math.max(0, count) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function refreshNotificationIndicator(): Promise<void> {
+  const unreadCount = await fetchUnreadNotificationCount();
+  setNotificationDotVisible(unreadCount > 0);
+}
+
+async function fetchNotifications(limit = 20): Promise<{ items: NotificationItem[]; unreadCount: number }> {
+  const token = getValidAccessToken();
+  if (!token) return { items: [], unreadCount: 0 };
+
+  try {
+    const response = await fetch(`${HEADER_API_BASE_URL}/notifications?limit=${limit}&offset=0`, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (response.status === 401) {
+      clearAuthStorage();
+      return { items: [], unreadCount: 0 };
+    }
+    if (!response.ok) return { items: [], unreadCount: 0 };
+
+    const result = (await response.json()) as NotificationListResponse;
+    if (!result?.success || !result?.data) return { items: [], unreadCount: 0 };
+
+    return {
+      items: Array.isArray(result.data.items) ? result.data.items : [],
+      unreadCount: Number(result.data.unread_count || 0),
+    };
+  } catch {
+    return { items: [], unreadCount: 0 };
+  }
+}
+
+async function markNotificationAsRead(notificationId: number): Promise<void> {
+  const token = getValidAccessToken();
+  if (!token) return;
+
+  try {
+    await fetch(`${HEADER_API_BASE_URL}/notifications/${notificationId}/read`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // no-op
+  }
+}
+
+async function markAllNotificationsAsRead(): Promise<void> {
+  const token = getValidAccessToken();
+  if (!token) return;
+
+  try {
+    await fetch(`${HEADER_API_BASE_URL}/notifications/read-all`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // no-op
+  }
+}
+
+async function deleteNotification(notificationId: number): Promise<boolean> {
+  const token = getValidAccessToken();
+  if (!token) return false;
+
+  try {
+    const response = await fetch(`${HEADER_API_BASE_URL}/notifications/${notificationId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401) {
+      clearAuthStorage();
+      return false;
+    }
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function deleteAllNotifications(): Promise<number> {
+  const token = getValidAccessToken();
+  if (!token) return 0;
+
+  try {
+    const response = await fetch(`${HEADER_API_BASE_URL}/notifications`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401) {
+      clearAuthStorage();
+      return 0;
+    }
+    if (!response.ok) return 0;
+    const result = await response.json();
+    const deleted = Number(result?.data?.deleted || 0);
+    return Number.isFinite(deleted) ? Math.max(0, deleted) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function formatNotificationDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('ko-KR', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function positionNotificationPanel(triggerButton: HTMLElement, panel: HTMLElement): void {
+  const rect = triggerButton.getBoundingClientRect();
+  const top = rect.bottom + 10;
+  const right = Math.max(12, window.innerWidth - rect.right);
+  panel.style.top = `${top}px`;
+  panel.style.right = `${right}px`;
+}
+
+function createNotificationPanelHtml(items: NotificationItem[], unreadCount: number): string {
+  if (!items.length) {
+    return `
+      <div class="notification-panel-header">
+        <h3 class="notification-panel-title">알림</h3>
+        <div class="notification-panel-actions">
+          <span class="notification-panel-unread">새 알림 0</span>
+        </div>
+      </div>
+      <p class="notification-panel-empty">새로운 알림이 없습니다.</p>
+    `;
+  }
+
+  const rows = items.map((item) => `
+    <li class="notification-item-row">
+      <button
+        type="button"
+        class="notification-item"
+        data-notification-id="${item.id}"
+        data-target-url="${escapeHtml(item.target_url || '')}"
+      >
+        <p class="notification-item-title">${escapeHtml(item.title || '알림')}</p>
+        <p class="notification-item-message">${escapeHtml(item.message || '')}</p>
+        <p class="notification-item-date">${formatNotificationDate(item.created_at)}</p>
+      </button>
+      <button
+        type="button"
+        class="notification-item-delete"
+        data-delete-notification-id="${item.id}"
+        aria-label="알림 삭제"
+      >
+        ×
+      </button>
+    </li>
+  `).join('');
+
+  return `
+    <div class="notification-panel-header">
+      <h3 class="notification-panel-title">알림</h3>
+      <div class="notification-panel-actions">
+        <span class="notification-panel-unread">새 알림 ${Math.max(0, unreadCount)}</span>
+        <button type="button" class="notification-clear-all-btn">전체 삭제</button>
+      </div>
+    </div>
+    <ul class="notification-panel-list">${rows}</ul>
+  `;
+}
+
+async function openNotificationPanel(triggerButton: HTMLElement): Promise<void> {
+  const { items, unreadCount } = await fetchNotifications(20);
+
+  closeNotificationPanel();
+
+  const panel = document.createElement('section');
+  panel.className = 'notification-panel';
+  panel.setAttribute('aria-label', '알림 내역');
+  panel.innerHTML = createNotificationPanelHtml(items, unreadCount);
+  document.body.appendChild(panel);
+
+  positionNotificationPanel(triggerButton, panel);
+  notificationPanelElement = panel;
+
+  panel.querySelectorAll('.notification-item').forEach((button) => {
+    button.addEventListener('click', async (event: Event) => {
+      const target = event.currentTarget as HTMLElement;
+      const notificationId = Number(target.dataset.notificationId || 0);
+      const targetUrl = (target.dataset.targetUrl || '').trim();
+
+      if (notificationId > 0) {
+        await markNotificationAsRead(notificationId);
+      }
+
+      closeNotificationPanel();
+      setNotificationDotVisible(false);
+
+      if (targetUrl) {
+        window.location.href = targetUrl;
+      }
+    });
+  });
+
+  panel.querySelectorAll('.notification-item-delete').forEach((button) => {
+    button.addEventListener('click', async (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const target = event.currentTarget as HTMLElement;
+      const notificationId = Number(target.dataset.deleteNotificationId || 0);
+      if (notificationId <= 0) return;
+
+      const deleted = await deleteNotification(notificationId);
+      if (!deleted) {
+        alert('알림 삭제에 실패했습니다.');
+        return;
+      }
+
+      await openNotificationPanel(triggerButton);
+      await refreshNotificationIndicator();
+    });
+  });
+
+  const clearAllButton = panel.querySelector('.notification-clear-all-btn') as HTMLButtonElement | null;
+  clearAllButton?.addEventListener('click', async (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const deleted = await deleteAllNotifications();
+    if (deleted <= 0) {
+      alert('삭제할 알림이 없습니다.');
+      return;
+    }
+
+    await openNotificationPanel(triggerButton);
+    await refreshNotificationIndicator();
+  });
+
+  if (unreadCount > 0) {
+    await markAllNotificationsAsRead();
+    setNotificationDotVisible(false);
+  }
+
+  notificationOutsideHandler = (event: MouseEvent) => {
+    const target = event.target as Node;
+    if (!panel.contains(target) && !triggerButton.contains(target)) {
+      closeNotificationPanel();
+    }
+  };
+  setTimeout(() => {
+    if (notificationOutsideHandler) {
+      document.addEventListener('click', notificationOutsideHandler, true);
+    }
+  }, 0);
+}
+
+function startNotificationPolling(): void {
+  stopNotificationPolling();
+
+  void refreshNotificationIndicator();
+  notificationPollTimer = window.setInterval(() => {
+    void refreshNotificationIndicator();
+  }, NOTIFICATION_POLL_INTERVAL_MS);
+}
+
 function renderLoggedInHeader(headerRight: Element, userInfo: UserInfo): void {
   const actionAreaHTML = `
     <div id="user-action-area">
       <button id="btn-notifications" class="action-icon-btn">
         <i class="fa-regular fa-bell"></i>
-        <span class="notification-dot"></span>
+        <span class="notification-dot is-hidden" aria-hidden="true"></span>
       </button>
       <button id="btn-wishlist" class="action-icon-btn">
         <i class="fa-solid fa-heart"></i>
@@ -529,6 +877,9 @@ const updateHeader = async (): Promise<void> => {
   const headerRight = document.querySelector('.header-right');
   if (!headerRight) return;
 
+  closeNotificationPanel();
+  stopNotificationPolling();
+
   const existingActionArea = headerRight.querySelector('#user-action-area');
   if (existingActionArea) existingActionArea.remove();
 
@@ -564,10 +915,21 @@ const attachLoggedInEvents = (userInfo: UserInfo): void => {
   const profileImageWrapper = profileArea?.querySelector('.profile-image-wrapper') as HTMLElement | null;
 
   if (notificationsBtn) {
-    notificationsBtn.addEventListener('click', () => {
-      alert('알림 기능은 준비중입니다.');
+    notificationsBtn.addEventListener('click', async (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const button = event.currentTarget as HTMLElement;
+      if (notificationPanelElement) {
+        closeNotificationPanel();
+        return;
+      }
+
+      await openNotificationPanel(button);
     });
   }
+
+  startNotificationPolling();
 
   if (wishlistBtn) {
     wishlistBtn.addEventListener('click', () => {
@@ -659,6 +1021,8 @@ const toggleProfileDropdown = (profileArea: HTMLElement, isAdmin: boolean): void
 const handleLogout = (): void => {
   if (!confirm('로그아웃 하시겠습니까?')) return;
 
+  closeNotificationPanel();
+  stopNotificationPolling();
   clearAuthStorage();
   alert('로그아웃 되었습니다.');
   window.location.replace(getCurrentPathWithQuery());

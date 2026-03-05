@@ -1022,4 +1022,3 @@ document.addEventListener('DOMContentLoaded', () => {
     initProfileButton();
 });
 console.log('AI Recommend End');
-export {};

@@ -185,20 +185,6 @@ function openFollowInfo(item: SentenceItem): void {
     window.location.href = `/follow-info.html?${params.toString()}`;
 }
 
-function isMineByLocalUserInfo(item: SentenceItem): boolean {
-    const userInfoRaw = localStorage.getItem('userInfo');
-    if (!userInfoRaw) return false;
-
-    try {
-        const userInfo = JSON.parse(userInfoRaw) as { username?: string };
-        const username = (userInfo.username || '').trim();
-        if (!username) return false;
-        return normalizeUserHandle(username) === (item.author?.name || '').toLowerCase();
-    } catch {
-        return false;
-    }
-}
-
 function authHeaders(contentType = true): HeadersInit {
     const token = getToken();
     const headers: Record<string, string> = {};
@@ -433,7 +419,7 @@ function bindShareButton(sentenceId: number): void {
 async function bindDeleteButton(isMine: boolean): Promise<void> {
     const deleteBtn = document.getElementById('deletePostBtn');
     if (!deleteBtn) return;
-    const canShow = isMine || Boolean(getToken());
+    const canShow = isMine;
     if (!canShow) {
         deleteBtn.style.display = 'none';
         return;
@@ -826,7 +812,7 @@ async function initSentenceDetail(): Promise<void> {
         const data = await fetchSentenceDetail(sentenceId);
         renderDetail(data.item);
         renderRelated(data.related || []);
-        const resolvedIsMine = Boolean(data.is_mine) || isMineByLocalUserInfo(data.item);
+        const resolvedIsMine = Boolean(data.is_mine);
         await bindEditButton(resolvedIsMine);
         await bindDeleteButton(resolvedIsMine);
         await applyFollowStatus();

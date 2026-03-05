@@ -2,21 +2,16 @@
  * ChaekMate Find Password
  * 비밀번호 찾기 페이지 기능 관리
  */
-
 console.log('🔑 ChaekMate Find Password 로드 완료!');
-
 const FIND_PASSWORD_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const RESET_CODE_EXPIRE_SECONDS = 180;
-
 let currentStep = 1;
 let userPhone = '';
 let resetToken = '';
 let timerInterval = null;
-
 function getErrorMessage(data, fallback) {
     return String((data === null || data === void 0 ? void 0 : data.detail) || (data === null || data === void 0 ? void 0 : data.message) || fallback);
 }
-
 async function requestPasswordResetCode(phone) {
     const response = await fetch(`${FIND_PASSWORD_API_BASE_URL}/auth/password-reset/request`, {
         method: 'POST',
@@ -29,7 +24,6 @@ async function requestPasswordResetCode(phone) {
     }
     return data;
 }
-
 async function verifyPasswordResetCode(phone, code) {
     const response = await fetch(`${FIND_PASSWORD_API_BASE_URL}/auth/password-reset/verify`, {
         method: 'POST',
@@ -42,7 +36,6 @@ async function verifyPasswordResetCode(phone, code) {
     }
     return data;
 }
-
 async function confirmPasswordReset(nextResetToken, newPassword) {
     const response = await fetch(`${FIND_PASSWORD_API_BASE_URL}/auth/password-reset/confirm`, {
         method: 'POST',
@@ -55,14 +48,12 @@ async function confirmPasswordReset(nextResetToken, newPassword) {
     }
     return data;
 }
-
 function setButtonBusy(button, busy, busyText, defaultText) {
     if (!button)
         return;
     button.disabled = busy;
     button.textContent = busy ? busyText : defaultText;
 }
-
 function updateResendButton(timeLeft) {
     const resendBtn = document.getElementById('resendBtn');
     if (!resendBtn)
@@ -77,7 +68,7 @@ function updateResendButton(timeLeft) {
     resendBtn.disabled = false;
     resendBtn.textContent = '재전송';
 }
-
+// ==================== 단계 이동 ====================
 function goToStep(step) {
     document.querySelectorAll('.step-content').forEach((content) => {
         content.classList.remove('active');
@@ -98,7 +89,7 @@ function goToStep(step) {
     console.log('단계 이동:', step);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
+// ==================== Step 1: 휴대폰 번호 입력 ====================
 function initStep1() {
     const emailForm = document.getElementById('emailForm');
     const phoneInput = document.getElementById('phone');
@@ -126,7 +117,7 @@ function initStep1() {
             }
             goToStep(2);
             startTimer(RESET_CODE_EXPIRE_SECONDS);
-            const debugHint = result.debug_code ? `\\n[개발용 인증코드] ${result.debug_code}` : '';
+            const debugHint = result.debug_code ? `\n[개발용 인증코드] ${result.debug_code}` : '';
             alert(`${result.message || '인증번호를 발송했습니다.'}${debugHint}`);
         }
         catch (error) {
@@ -138,7 +129,7 @@ function initStep1() {
     });
     console.log('✅ Step 1 초기화 완료');
 }
-
+// ==================== Step 2: 인증번호 확인 ====================
 function startTimer(seconds) {
     let timeLeft = Math.max(0, Math.floor(seconds));
     const timerEl = document.getElementById('timer');
@@ -163,7 +154,6 @@ function startTimer(seconds) {
         }
     }, 1000);
 }
-
 function initStep2() {
     const verifyForm = document.getElementById('verifyForm');
     const verifyCodeInput = document.getElementById('verifyCode');
@@ -179,13 +169,14 @@ function initStep2() {
             const result = await requestPasswordResetCode(userPhone);
             verifyCodeInput && (verifyCodeInput.value = '');
             startTimer(RESET_CODE_EXPIRE_SECONDS);
-            const debugHint = result.debug_code ? `\\n[개발용 인증코드] ${result.debug_code}` : '';
+            const debugHint = result.debug_code ? `\n[개발용 인증코드] ${result.debug_code}` : '';
             alert(`${result.message || '인증번호가 재전송되었습니다.'}${debugHint}`);
         }
         catch (error) {
             alert((error === null || error === void 0 ? void 0 : error.message) || '문자 인증번호 재요청 중 오류가 발생했습니다.');
         }
         finally {
+            // 타이머가 버튼 상태를 다시 반영하므로 여기서 기본 텍스트로만 복구
             if (resendBtn && !resendBtn.disabled) {
                 resendBtn.textContent = '재전송';
             }
@@ -224,20 +215,20 @@ function initStep2() {
     });
     console.log('✅ Step 2 초기화 완료');
 }
-
+// ==================== Step 3: 비밀번호 재설정 ====================
 function initStep3() {
     const passwordForm = document.getElementById('passwordForm');
     const newPasswordInput = document.getElementById('newPassword');
     const confirmPasswordInput = document.getElementById('confirmPassword');
     const confirmHelp = document.getElementById('confirmHelp');
     newPasswordInput === null || newPasswordInput === void 0 ? void 0 : newPasswordInput.addEventListener('input', () => {
-        const password = String((newPasswordInput === null || newPasswordInput === void 0 ? void 0 : newPasswordInput.value) || '');
+        const password = String(newPasswordInput.value || '');
         checkPasswordStrength(password);
         checkPasswordRules(password);
     });
     confirmPasswordInput === null || confirmPasswordInput === void 0 ? void 0 : confirmPasswordInput.addEventListener('input', () => {
         const password = String((newPasswordInput === null || newPasswordInput === void 0 ? void 0 : newPasswordInput.value) || '');
-        const confirm = String((confirmPasswordInput === null || confirmPasswordInput === void 0 ? void 0 : confirmPasswordInput.value) || '');
+        const confirm = String(confirmPasswordInput.value || '');
         if (!confirmHelp)
             return;
         if (confirm.length === 0) {
@@ -290,7 +281,7 @@ function initStep3() {
     });
     console.log('✅ Step 3 초기화 완료');
 }
-
+// ==================== 비밀번호 강도 체크 ====================
 function checkPasswordStrength(password) {
     const strengthBar = document.querySelector('.strength-bar');
     if (!strengthBar)
@@ -315,7 +306,7 @@ function checkPasswordStrength(password) {
         strengthBar.classList.add('strong');
     }
 }
-
+// ==================== 비밀번호 규칙 체크 ====================
 function checkPasswordRules(password) {
     const rule1 = document.getElementById('rule1');
     const rule2 = document.getElementById('rule2');
@@ -330,14 +321,14 @@ function checkPasswordRules(password) {
     if (rule4)
         rule4.className = /[^a-zA-Z0-9]/.test(password) ? 'valid' : '';
 }
-
+// ==================== 비밀번호 유효성 검사 ====================
 function isPasswordValid(password) {
     return (password.length >= 8
         && /[a-zA-Z]/.test(password)
         && /[0-9]/.test(password)
         && /[^a-zA-Z0-9]/.test(password));
 }
-
+// ==================== 메인 초기화 ====================
 function initFindPassword() {
     console.log('🎬 ChaekMate Find Password 초기화 시작...');
     const phoneInput = document.getElementById('phone');
@@ -363,12 +354,10 @@ function initFindPassword() {
     updateResendButton(0);
     console.log('✨ ChaekMate Find Password 초기화 완료!');
 }
-
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initFindPassword);
 }
 else {
     initFindPassword();
 }
-
 export { initFindPassword };

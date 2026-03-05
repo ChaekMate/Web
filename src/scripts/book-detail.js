@@ -1159,4 +1159,3 @@ if (document.readyState === 'loading') {
 else {
     initBookDetail();
 }
-export {};

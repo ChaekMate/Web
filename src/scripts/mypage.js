@@ -378,7 +378,7 @@ async function fetchPersonalizationConsent(forceRefresh = false) {
             personalizationConsentCache = 'pending';
             return personalizationConsentCache;
         }
-        const data = await response.json();
+        const data = (await response.json());
         personalizationConsentCache = normalizeConsentStatus(data === null || data === void 0 ? void 0 : data.status);
         return personalizationConsentCache;
     }
@@ -402,7 +402,7 @@ async function updatePersonalizationConsent(status) {
         }
         if (!response.ok)
             return false;
-        const data = await response.json();
+        const data = (await response.json());
         personalizationConsentCache = normalizeConsentStatus(data === null || data === void 0 ? void 0 : data.status);
         return true;
     }
@@ -552,6 +552,7 @@ function isAuthRedirectError(error) {
     return error instanceof Error && error.message === 'AUTH_REDIRECT';
 }
 async function loadTabData(tabName) {
+    var _a;
     switch (tabName) {
         case 'reviews': {
             const page = reviewPagination.page > 0 ? reviewPagination.page : 1;
@@ -567,7 +568,7 @@ async function loadTabData(tabName) {
         case 'analysis': {
             const data = await fetchMyPageOverview();
             renderProfile(data);
-            personalizationConsentCache = normalizeConsentStatus(data.personalization_consent === null || data.personalization_consent === void 0 ? void 0 : data.personalization_consent.status);
+            personalizationConsentCache = normalizeConsentStatus((_a = data.personalization_consent) === null || _a === void 0 ? void 0 : _a.status);
             await applyDynamicTasteAnalysis(data.analysis, personalizationConsentCache, true);
             await initTasteProfileAction();
             return;

@@ -96,22 +96,6 @@ function openFollowInfo(item) {
     });
     window.location.href = `/follow-info.html?${params.toString()}`;
 }
-function isMineByLocalUserInfo(item) {
-    var _a;
-    const userInfoRaw = localStorage.getItem('userInfo');
-    if (!userInfoRaw)
-        return false;
-    try {
-        const userInfo = JSON.parse(userInfoRaw);
-        const username = (userInfo.username || '').trim();
-        if (!username)
-            return false;
-        return normalizeUserHandle(username) === (((_a = item.author) === null || _a === void 0 ? void 0 : _a.name) || '').toLowerCase();
-    }
-    catch (_b) {
-        return false;
-    }
-}
 function authHeaders(contentType = true) {
     const token = getToken();
     const headers = {};
@@ -203,7 +187,7 @@ function renderAiInsight(item) {
     const fallbackDescription = [emotion ? `감정 ${emotion}` : '', topic ? `주제 ${topic}` : '', comment]
         .filter(Boolean)
         .join(' · ');
-    const description = (((ai === null || ai === void 0 ? void 0 : ai.description) || fallbackDescription)).trim();
+    const description = ((ai === null || ai === void 0 ? void 0 : ai.description) || fallbackDescription).trim();
     if (!description) {
         aiInsightEl.style.display = 'none';
         renderAiChips(aiChipsEl, '', '');
@@ -341,7 +325,7 @@ async function bindDeleteButton(isMine) {
     const deleteBtn = document.getElementById('deletePostBtn');
     if (!deleteBtn)
         return;
-    const canShow = isMine || Boolean(getToken());
+    const canShow = isMine;
     if (!canShow) {
         deleteBtn.style.display = 'none';
         return;
@@ -710,7 +694,7 @@ async function initSentenceDetail() {
         const data = await fetchSentenceDetail(sentenceId);
         renderDetail(data.item);
         renderRelated(data.related || []);
-        const resolvedIsMine = Boolean(data.is_mine) || isMineByLocalUserInfo(data.item);
+        const resolvedIsMine = Boolean(data.is_mine);
         await bindEditButton(resolvedIsMine);
         await bindDeleteButton(resolvedIsMine);
         await applyFollowStatus();
@@ -731,4 +715,3 @@ if (document.readyState === 'loading') {
 else {
     initSentenceDetail();
 }
-export {};

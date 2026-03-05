@@ -416,7 +416,7 @@ function buildAiCommentFingerprint() {
     ].join('|');
 }
 async function requestDraftAiComment() {
-    var _a;
+    var _a, _b, _c;
     const aiText = getAiCommentElement();
     if (!aiText)
         return;
@@ -436,7 +436,7 @@ async function requestDraftAiComment() {
         sentence,
         thoughts: readDraftThoughtsForAnalysis() || null,
         tags: hashtags,
-        book_id: ((_a = selectedBook) === null || _a === void 0 ? void 0 : _a.id) || null,
+        book_id: (selectedBook === null || selectedBook === void 0 ? void 0 : selectedBook.id) || null,
     };
     const fingerprint = buildAiCommentFingerprint();
     lastAiCommentFingerprint = fingerprint;
@@ -468,7 +468,7 @@ async function requestDraftAiComment() {
         }
         const line = (((_a = result.data) === null || _a === void 0 ? void 0 : _a.description) || '').trim();
         aiText.textContent = line || 'AI 코멘트를 준비 중입니다.';
-        renderAiCommentChips(result.data === null || result.data === void 0 ? void 0 : result.data.emotion_label, result.data === null || result.data === void 0 ? void 0 : result.data.topic_label);
+        renderAiCommentChips((_b = result.data) === null || _b === void 0 ? void 0 : _b.emotion_label, (_c = result.data) === null || _c === void 0 ? void 0 : _c.topic_label);
     }
     catch (error) {
         console.warn('AI 코멘트 로드 실패:', error);
