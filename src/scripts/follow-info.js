@@ -230,6 +230,8 @@ function renderNoTargetState() {
     }
     if (followHint)
         followHint.textContent = '문장 상세 페이지에서 작성자를 팔로우하면 목록에 표시됩니다.';
+    setFollowerCount(0);
+    setFollowingCount(0);
 }
 async function fetchFeedPage(offset) {
     try {
@@ -414,6 +416,49 @@ function setFollowerCount(count) {
     if (followerCountEl)
         followerCountEl.textContent = Math.max(0, count).toLocaleString();
 }
+function setFollowingCount(count) {
+    const followingCountEl = document.getElementById('followingCount');
+    if (followingCountEl)
+        followingCountEl.textContent = Math.max(0, count).toLocaleString();
+}
+function openTargetFollowList(tab) {
+    if (!currentTargetUserId)
+        return;
+    const params = new URLSearchParams({
+        targetUserId: String(currentTargetUserId),
+        targetName: currentTargetName,
+        targetAvatar: currentTargetAvatar || DEFAULT_AVATAR,
+        tab,
+    });
+    window.location.href = `/follow-list.html?${params.toString()}`;
+}
+function bindProfileStatsNavigation() {
+    const followingBtn = document.getElementById('followingStatBtn');
+    const followerBtn = document.getElementById('followerStatBtn');
+    followingBtn === null || followingBtn === void 0 ? void 0 : followingBtn.addEventListener('click', () => {
+        openTargetFollowList('following');
+    });
+    followerBtn === null || followerBtn === void 0 ? void 0 : followerBtn.addEventListener('click', () => {
+        openTargetFollowList('followers');
+    });
+}
+async function loadFollowSummary() {
+    if (!currentTargetUserId)
+        return;
+    try {
+        const response = await fetch(`${API_BASE_URL}/sentences/users/${currentTargetUserId}/follow-summary`);
+        if (!response.ok)
+            return;
+        const result = await response.json();
+        if (!result.success)
+            return;
+        setFollowerCount(Number(result.data.followers_count || 0));
+        setFollowingCount(Number(result.data.following_count || 0));
+    }
+    catch (error) {
+        console.error('팔로우 요약 조회 실패:', error);
+    }
+}
 function syncFollowedUserCache(following, followersCount) {
     if (!currentTargetUserId)
         return;
@@ -473,6 +518,7 @@ async function initFollowButton() {
             return;
         }
         setFollowerCount(statusResult.data.followers_count || 0);
+        setFollowingCount(statusResult.data.following_count || 0);
         if (statusResult.data.self) {
             followBtn.disabled = true;
             followBtn.textContent = '본인 계정';
@@ -495,6 +541,7 @@ async function initFollowButton() {
             const followersCount = Number(result.data.followers_count || 0);
             setButtonState(following);
             setFollowerCount(followersCount);
+            setFollowingCount(Number(result.data.following_count || 0));
             syncFollowedUserCache(following, followersCount);
         };
     }
@@ -523,6 +570,7 @@ function initSearch() {
 async function initFollowInfo() {
     var _a, _b;
     initSearch();
+    bindProfileStatsNavigation();
     currentUserId = await fetchCurrentUserId();
     sanitizeFollowedUsersByCurrentUser();
     const target = resolveInitialTarget();
@@ -536,6 +584,7 @@ async function initFollowInfo() {
     currentTargetName = target.name || `user_${target.userId}`;
     currentTargetAvatar = target.avatar || DEFAULT_AVATAR;
     renderProfileHeader();
+    await loadFollowSummary();
     const activities = await loadTargetActivities(target.userId);
     if (activities.length) {
         const first = activities[0];

@@ -50,7 +50,16 @@ interface FollowStatusResponse {
     data: {
         following: boolean;
         followers_count: number;
+        following_count: number;
         self: boolean;
+    };
+}
+
+interface FollowSummaryResponse {
+    success: boolean;
+    data: {
+        followers_count: number;
+        following_count: number;
     };
 }
 
@@ -63,6 +72,7 @@ interface FollowToggleResponse {
     data: {
         following: boolean;
         followers_count: number;
+        following_count: number;
     };
 }
 
@@ -310,6 +320,8 @@ function renderNoTargetState(): void {
         followBtn.textContent = '계정 선택 필요';
     }
     if (followHint) followHint.textContent = '문장 상세 페이지에서 작성자를 팔로우하면 목록에 표시됩니다.';
+    setFollowerCount(0);
+    setFollowingCount(0);
 }
 
 async function fetchFeedPage(offset: number): Promise<SentenceFeedResponse['data'] | null> {
@@ -504,6 +516,51 @@ function setFollowerCount(count: number): void {
     if (followerCountEl) followerCountEl.textContent = Math.max(0, count).toLocaleString();
 }
 
+function setFollowingCount(count: number): void {
+    const followingCountEl = document.getElementById('followingCount');
+    if (followingCountEl) followingCountEl.textContent = Math.max(0, count).toLocaleString();
+}
+
+function openTargetFollowList(tab: 'following' | 'followers'): void {
+    if (!currentTargetUserId) return;
+
+    const params = new URLSearchParams({
+        targetUserId: String(currentTargetUserId),
+        targetName: currentTargetName,
+        targetAvatar: currentTargetAvatar || DEFAULT_AVATAR,
+        tab,
+    });
+    window.location.href = `/follow-list.html?${params.toString()}`;
+}
+
+function bindProfileStatsNavigation(): void {
+    const followingBtn = document.getElementById('followingStatBtn');
+    const followerBtn = document.getElementById('followerStatBtn');
+
+    followingBtn?.addEventListener('click', () => {
+        openTargetFollowList('following');
+    });
+    followerBtn?.addEventListener('click', () => {
+        openTargetFollowList('followers');
+    });
+}
+
+async function loadFollowSummary(): Promise<void> {
+    if (!currentTargetUserId) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/sentences/users/${currentTargetUserId}/follow-summary`);
+        if (!response.ok) return;
+
+        const result = await response.json() as FollowSummaryResponse;
+        if (!result.success) return;
+        setFollowerCount(Number(result.data.followers_count || 0));
+        setFollowingCount(Number(result.data.following_count || 0));
+    } catch (error) {
+        console.error('팔로우 요약 조회 실패:', error);
+    }
+}
+
 function syncFollowedUserCache(following: boolean, followersCount?: number): void {
     if (!currentTargetUserId) return;
     if (currentUserId && currentTargetUserId === currentUserId) {
@@ -568,6 +625,7 @@ async function initFollowButton(): Promise<void> {
         }
 
         setFollowerCount(statusResult.data.followers_count || 0);
+        setFollowingCount(statusResult.data.following_count || 0);
 
         if (statusResult.data.self) {
             followBtn.disabled = true;
@@ -594,6 +652,7 @@ async function initFollowButton(): Promise<void> {
             const followersCount = Number(result.data.followers_count || 0);
             setButtonState(following);
             setFollowerCount(followersCount);
+            setFollowingCount(Number(result.data.following_count || 0));
             syncFollowedUserCache(following, followersCount);
         };
     } catch (error) {
@@ -622,6 +681,7 @@ function initSearch(): void {
 
 async function initFollowInfo(): Promise<void> {
     initSearch();
+    bindProfileStatsNavigation();
     currentUserId = await fetchCurrentUserId();
     sanitizeFollowedUsersByCurrentUser();
 
@@ -638,6 +698,7 @@ async function initFollowInfo(): Promise<void> {
     currentTargetName = target.name || `user_${target.userId}`;
     currentTargetAvatar = target.avatar || DEFAULT_AVATAR;
     renderProfileHeader();
+    await loadFollowSummary();
 
     const activities = await loadTargetActivities(target.userId);
     if (activities.length) {
