@@ -11,6 +11,13 @@ const SESSION_MONITOR_INTERVAL_MS = 60 * 1000;
 const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
 const NOTIFICATION_POLL_INTERVAL_MS = 30 * 1000;
 const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
+const MARKETING_CONSENT_PATH = '/marketing-consent.html';
+const CONSENT_GATE_EXEMPT_PATHS = new Set([
+    '/login.html',
+    '/auth-callback.html',
+    '/social-complete.html',
+    MARKETING_CONSENT_PATH,
+]);
 let sessionMonitorTimer = null;
 let lastActivityWriteAt = 0;
 let refreshInFlight = null;
@@ -25,7 +32,7 @@ function getLoginRedirectUrl() {
 }
 function cacheCurrentPageForPostLogin() {
     const path = window.location.pathname;
-    if (path === '/login.html' || path === '/auth-callback.html')
+    if (path === '/login.html' || path === '/auth-callback.html' || path === MARKETING_CONSENT_PATH)
         return;
     sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, getCurrentPathWithQuery());
 }
@@ -310,6 +317,44 @@ function removePersonalizationConsentModal() {
 function isAuthenticated() {
     return localStorage.getItem('isLoggedIn') === 'true' || Boolean(getValidAccessToken());
 }
+function isConsentGateExemptPath(path = window.location.pathname) {
+    return CONSENT_GATE_EXEMPT_PATHS.has(path);
+}
+function redirectToMarketingConsentPage() {
+    if (window.location.pathname === MARKETING_CONSENT_PATH)
+        return;
+    const redirect = encodeURIComponent(getCurrentPathWithQuery());
+    window.location.href = `${MARKETING_CONSENT_PATH}?redirect=${redirect}`;
+}
+async function fetchConsentGateStatus() {
+    var _a, _b;
+    const token = getValidAccessToken();
+    if (!token)
+        return null;
+    try {
+        const response = await fetch(`${HEADER_API_BASE_URL}/mypage/overview`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.status === 401) {
+            clearAuthStorage();
+            removePersonalizationConsentModal();
+            return null;
+        }
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data))
+            return null;
+        return {
+            marketingAgreed: ((_a = result.data.settings) === null || _a === void 0 ? void 0 : _a.marketing_notice) === true,
+            personalizationAgreed: ((_b = result.data.personalization_consent) === null || _b === void 0 ? void 0 : _b.status) === 'agreed',
+        };
+    }
+    catch (_a) {
+        return null;
+    }
+}
 async function fetchPersonalizationConsentStatus() {
     const token = getValidAccessToken();
     if (!token)
@@ -425,11 +470,16 @@ async function initPersonalizationConsentGate() {
         removePersonalizationConsentModal();
         return;
     }
-    const consent = await fetchPersonalizationConsentStatus();
-    if (!consent)
+    if (isConsentGateExemptPath()) {
+        removePersonalizationConsentModal();
         return;
-    if (consent.status === 'pending') {
-        renderPersonalizationConsentModal();
+    }
+    const consentState = await fetchConsentGateStatus();
+    if (!consentState)
+        return;
+    if (!consentState.marketingAgreed || !consentState.personalizationAgreed) {
+        removePersonalizationConsentModal();
+        redirectToMarketingConsentPage();
         return;
     }
     removePersonalizationConsentModal();
