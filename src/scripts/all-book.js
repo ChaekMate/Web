@@ -6,18 +6,25 @@ const urlParams = new URLSearchParams(window.location.search);
 const pageSource = (urlParams.get('source') || '').toLowerCase();
 const isDiscussSource = pageSource === 'discuss';
 const MAX_SELECTABLE = isDiscussSource ? 1 : 3;
-const categoryLabelMap = {
-    novel: '소설/시/희곡',
-    humanities: '인문/사회/역사',
-    economics: '경제/경영/자기계발',
-    science: '과학/기술',
-    art: '예술/디자인',
-    essay: '에세이',
-};
-let allBooks = [];
-let filteredBooks = [];
 let selectedBookIds = [];
 let currentPage = 1;
+let totalPages = 0;
+let totalBooks = 0;
+let booksOnPage = [];
+const bookCache = new Map();
+function normalizeText(value) {
+    return String(value !== null && value !== void 0 ? value : '').toLowerCase().trim();
+}
+function getFilterValues() {
+    const keywordInput = document.getElementById('keywordInput');
+    const themeFilter = document.getElementById('themeFilter');
+    const sortFilter = document.getElementById('sortFilter');
+    return {
+        keyword: normalizeText((keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.value) || ''),
+        category: ((themeFilter === null || themeFilter === void 0 ? void 0 : themeFilter.value) || 'all'),
+        sort: ((sortFilter === null || sortFilter === void 0 ? void 0 : sortFilter.value) || 'recent'),
+    };
+}
 function loadStoredSelectedBookIds() {
     if (isDiscussSource)
         return [];
@@ -45,6 +52,36 @@ function persistSelectedBookIds() {
         console.error(error);
     }
 }
+async function fetchBookDetail(bookId) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        if (!result.success || !result.data)
+            return null;
+        return result.data;
+    }
+    catch (error) {
+        console.error(error);
+        return null;
+    }
+}
+async function hydrateSelectedBookCache() {
+    const missingIds = selectedBookIds.filter((id) => !bookCache.has(id));
+    if (!missingIds.length)
+        return;
+    const resolved = await Promise.all(missingIds.map((id) => fetchBookDetail(id)));
+    const validIds = new Set();
+    resolved.forEach((book) => {
+        if (!book || !book.id)
+            return;
+        bookCache.set(book.id, book);
+        validIds.add(book.id);
+    });
+    selectedBookIds = selectedBookIds.filter((id) => bookCache.has(id) || validIds.has(id)).slice(0, MAX_SELECTABLE);
+    persistSelectedBookIds();
+}
 function buildDiscussBookPayload(book) {
     return encodeURIComponent(JSON.stringify({
         id: book.id,
@@ -59,92 +96,33 @@ function buildDiscussBookPayload(book) {
     }));
 }
 function moveToDiscussWithBook(bookId) {
-    const book = allBooks.find((item) => item.id === bookId);
+    const book = bookCache.get(bookId);
     if (!book)
         return;
     const payload = buildDiscussBookPayload(book);
     window.location.href = `/discuss.html?book_id=${book.id}&book=${payload}`;
 }
-function normalizeText(value) {
-    return String(value !== null && value !== void 0 ? value : '').toLowerCase().trim();
-}
-function toNumber(value, fallback = 0) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : fallback;
-}
-function hasAnyToken(raw, tokens) {
-    return tokens.some((token) => raw.includes(token));
-}
-function mapByRawCategory(raw) {
-    if (!raw)
-        return null;
-    if (hasAnyToken(raw, ['novel', 'fiction', 'poetry', '소설', '희곡', '시집', 'children', 'kid', '어린이', '아동']))
-        return 'novel';
-    if (hasAnyToken(raw, ['humanities', 'history', 'social', 'society', '인문', '역사', '사회', '철학']))
-        return 'humanities';
-    if (hasAnyToken(raw, ['economics', 'business', 'management', 'self-help', 'selfhelp', 'self-improvement', '경제', '경영', '자기계발']))
-        return 'economics';
-    if (hasAnyToken(raw, ['science', 'technology', 'tech', '과학', '기술', '공학', 'it', 'ai']))
-        return 'science';
-    if (hasAnyToken(raw, ['art', 'design', '예술', '디자인', '미술', '음악', '사진']))
-        return 'art';
-    if (hasAnyToken(raw, ['essay', '에세이', '수필']))
-        return 'essay';
-    return null;
-}
-function mapByTheme(raw) {
-    if (!raw)
-        return null;
-    if (hasAnyToken(raw, ['growth', 'work', 'goal', 'goals', 'career', 'success']))
-        return 'economics';
-    if (hasAnyToken(raw, ['science', 'technology', 'tech', 'ai']))
-        return 'science';
-    if (hasAnyToken(raw, ['art', 'design']))
-        return 'art';
-    if (hasAnyToken(raw, ['human', 'history', 'society']))
-        return 'humanities';
-    if (hasAnyToken(raw, ['healing', 'life', 'love', 'relation']))
-        return 'essay';
-    return null;
-}
-function resolveCategoryKey(book) {
-    const categoryRaw = normalizeText(book.category);
-    const themeRaw = normalizeText(book.theme);
-    return mapByRawCategory(categoryRaw) || mapByTheme(themeRaw) || 'essay';
-}
-function getCategoryLabel(book) {
-    const key = resolveCategoryKey(book);
-    return categoryLabelMap[key] || '에세이';
-}
-function getSelectedElements() {
-    return {
-        list: document.getElementById('selectedList'),
-        compareBtn: document.getElementById('compareGoBtn'),
-        clearBtn: document.getElementById('clearSelectionBtn'),
-    };
-}
 function renderSelectedList() {
-    const { list, compareBtn } = getSelectedElements();
+    const list = document.getElementById('selectedList');
+    const compareBtn = document.getElementById('compareGoBtn');
     if (!list || !compareBtn)
         return;
-    if (selectedBookIds.length === 0) {
+    if (!selectedBookIds.length) {
         list.innerHTML = `<span class="selected-empty">선택된 도서가 없습니다. (최대 ${MAX_SELECTABLE}권)</span>`;
     }
     else {
-        const html = selectedBookIds
+        list.innerHTML = selectedBookIds
             .map((id) => {
-            const book = allBooks.find((item) => item.id === id);
-            if (!book)
-                return '';
+            const book = bookCache.get(id);
+            const title = (book === null || book === void 0 ? void 0 : book.title) || `도서 #${id}`;
             return `
                     <span class="selected-item">
-                        <span class="selected-title">${book.title}</span>
+                        <span class="selected-title">${title}</span>
                         <button type="button" class="selected-remove-btn" data-book-id="${id}" aria-label="선택 해제">x</button>
                     </span>
                 `;
         })
             .join('');
-        list.innerHTML = html;
         list.querySelectorAll('.selected-remove-btn').forEach((button) => {
             button.addEventListener('click', (event) => {
                 event.stopPropagation();
@@ -158,12 +136,7 @@ function renderSelectedList() {
             });
         });
     }
-    if (isDiscussSource) {
-        compareBtn.disabled = true;
-    }
-    else {
-        compareBtn.disabled = selectedBookIds.length < 2;
-    }
+    compareBtn.disabled = isDiscussSource ? true : selectedBookIds.length < 2;
 }
 function syncSelectionButtons() {
     document.querySelectorAll('.book-card').forEach((card) => {
@@ -206,65 +179,25 @@ function toggleBookSelection(bookId) {
     renderSelectedList();
     syncSelectionButtons();
 }
-function getFilterValues() {
-    const keywordInput = document.getElementById('keywordInput');
-    const themeFilter = document.getElementById('themeFilter');
-    const sortFilter = document.getElementById('sortFilter');
-    return {
-        keyword: normalizeText((keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.value) || ''),
-        theme: (themeFilter === null || themeFilter === void 0 ? void 0 : themeFilter.value) || 'all',
-        sort: (sortFilter === null || sortFilter === void 0 ? void 0 : sortFilter.value) || 'recent',
-    };
-}
-function applyFilters() {
-    const { keyword, theme, sort } = getFilterValues();
-    filteredBooks = allBooks.filter((book) => {
-        const matchesKeyword = !keyword ||
-            normalizeText(book.title).includes(keyword) ||
-            normalizeText(book.author).includes(keyword) ||
-            normalizeText(book.publisher).includes(keyword);
-        const bookCategory = resolveCategoryKey(book);
-        const matchesTheme = theme === 'all' || bookCategory === theme;
-        return matchesKeyword && matchesTheme;
-    });
-    if (sort === 'recent') {
-        filteredBooks.sort((a, b) => b.id - a.id);
-    }
-    else if (sort === 'rating') {
-        filteredBooks.sort((a, b) => toNumber(b.rating) - toNumber(a.rating));
-    }
-    else if (sort === 'price-low') {
-        filteredBooks.sort((a, b) => toNumber(a.price) - toNumber(b.price));
-    }
-    else if (sort === 'price-high') {
-        filteredBooks.sort((a, b) => toNumber(b.price) - toNumber(a.price));
-    }
-    currentPage = 1;
-    renderCurrentPage();
-}
 function renderMeta() {
     const infoEl = document.getElementById('resultInfo');
     if (!infoEl)
         return;
-    if (filteredBooks.length === 0) {
+    if (!totalBooks) {
         infoEl.textContent = '조건에 맞는 도서가 없습니다.';
         return;
     }
-    const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE);
-    infoEl.textContent = `${currentPage} / ${totalPages} 페이지`;
+    infoEl.textContent = `${currentPage} / ${totalPages} 페이지 · 총 ${totalBooks.toLocaleString()}권`;
 }
 function renderBookGrid() {
     const grid = document.getElementById('bookGrid');
     if (!grid)
         return;
-    if (filteredBooks.length === 0) {
+    if (!booksOnPage.length) {
         grid.innerHTML = '<p class="selected-empty">검색/필터 결과가 없습니다.</p>';
         return;
     }
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const end = start + PAGE_SIZE;
-    const pageBooks = filteredBooks.slice(start, end);
-    grid.innerHTML = pageBooks
+    grid.innerHTML = booksOnPage
         .map((book) => {
         const isSelected = selectedBookIds.indexOf(book.id) >= 0;
         return `
@@ -280,7 +213,7 @@ function renderBookGrid() {
                             </button>
                         </div>
                     </div>
-                    <p class="book-theme">${getCategoryLabel(book)}</p>
+                    <p class="book-theme">${book.category || '-'}</p>
                     <h3 class="book-title">${book.title}</h3>
                     <p class="book-author">${book.author}</p>
                     <p class="book-publisher">${book.publisher}</p>
@@ -313,7 +246,6 @@ function renderPagination() {
     const pagination = document.getElementById('pagination');
     if (!pagination)
         return;
-    const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE);
     if (totalPages <= 1) {
         pagination.innerHTML = '';
         return;
@@ -329,14 +261,14 @@ function renderPagination() {
     html += `<button class="page-btn" data-page="${nextGroupPage}" ${nextGroupPage > totalPages ? 'disabled' : ''}>다음</button>`;
     pagination.innerHTML = html;
     pagination.querySelectorAll('.page-btn').forEach((button) => {
-        button.addEventListener('click', () => {
+        button.addEventListener('click', async () => {
             if (button.disabled)
                 return;
             const nextPage = Number(button.getAttribute('data-page') || '1');
-            if (Number.isNaN(nextPage))
+            if (Number.isNaN(nextPage) || nextPage < 1 || nextPage > totalPages)
                 return;
             currentPage = nextPage;
-            renderCurrentPage();
+            await loadBooksPage();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
     });
@@ -346,30 +278,39 @@ function renderCurrentPage() {
     renderBookGrid();
     renderPagination();
 }
-async function loadAllBooks() {
+async function loadBooksPage() {
+    var _a, _b;
     const grid = document.getElementById('bookGrid');
     if (grid) {
         grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오는 중입니다...</p>';
     }
     try {
-        const response = await fetch(`${API_BASE_URL}/books/all`);
+        const { keyword, category, sort } = getFilterValues();
+        const params = new URLSearchParams({
+            page: String(currentPage),
+            limit: String(PAGE_SIZE),
+            sort,
+            category,
+        });
+        if (keyword)
+            params.set('q', keyword);
+        const response = await fetch(`${API_BASE_URL}/books/all?${params.toString()}`);
         const result = await response.json();
         if (!response.ok || !result.success) {
             throw new Error('전체 도서 조회 실패');
         }
-        allBooks = result.data || [];
-        filteredBooks = [...allBooks].sort((a, b) => b.id - a.id);
-        selectedBookIds = loadStoredSelectedBookIds()
-            .filter((id) => allBooks.some((book) => book.id === id))
-            .slice(0, MAX_SELECTABLE);
-        const preselectId = Number(urlParams.get('select') || '0');
-        if (preselectId && selectedBookIds.indexOf(preselectId) < 0 && allBooks.some((book) => book.id === preselectId)) {
-            if (selectedBookIds.length >= MAX_SELECTABLE) {
-                selectedBookIds = selectedBookIds.slice(1);
-            }
-            selectedBookIds.push(preselectId);
+        booksOnPage = Array.isArray(result.data) ? result.data : [];
+        booksOnPage.forEach((book) => {
+            bookCache.set(book.id, book);
+        });
+        totalBooks = Number(((_a = result.pagination) === null || _a === void 0 ? void 0 : _a.total) || 0);
+        totalPages = Number(((_b = result.pagination) === null || _b === void 0 ? void 0 : _b.total_pages) || 0);
+        if (totalPages > 0 && currentPage > totalPages) {
+            currentPage = totalPages;
+            await loadBooksPage();
+            return;
         }
-        persistSelectedBookIds();
+        await hydrateSelectedBookCache();
         renderSelectedList();
         renderCurrentPage();
     }
@@ -379,6 +320,10 @@ async function loadAllBooks() {
             grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오지 못했습니다.</p>';
         }
     }
+}
+async function applyFilters() {
+    currentPage = 1;
+    await loadBooksPage();
 }
 function initHeaderSearchBridge() {
     const searchBtn = document.getElementById('searchBtn');
@@ -411,13 +356,19 @@ function initPageActions() {
             heroCopy.textContent = '토론할 도서를 선택하면 선택 완료 없이 바로 책 토론 페이지로 이동합니다.';
         }
     }
-    keywordSearchBtn === null || keywordSearchBtn === void 0 ? void 0 : keywordSearchBtn.addEventListener('click', applyFilters);
+    keywordSearchBtn === null || keywordSearchBtn === void 0 ? void 0 : keywordSearchBtn.addEventListener('click', () => {
+        applyFilters();
+    });
     keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             applyFilters();
     });
-    themeFilter === null || themeFilter === void 0 ? void 0 : themeFilter.addEventListener('change', applyFilters);
-    sortFilter === null || sortFilter === void 0 ? void 0 : sortFilter.addEventListener('change', applyFilters);
+    themeFilter === null || themeFilter === void 0 ? void 0 : themeFilter.addEventListener('change', () => {
+        applyFilters();
+    });
+    sortFilter === null || sortFilter === void 0 ? void 0 : sortFilter.addEventListener('change', () => {
+        applyFilters();
+    });
     clearSelectionBtn === null || clearSelectionBtn === void 0 ? void 0 : clearSelectionBtn.addEventListener('click', () => {
         selectedBookIds = [];
         persistSelectedBookIds();
@@ -439,13 +390,26 @@ function initPageActions() {
         window.location.href = `/compare.html?ids=${encodeURIComponent(query)}`;
     });
 }
-function initAllBookPage() {
+async function initAllBookPage() {
     initHeaderSearchBridge();
     initPageActions();
-    loadAllBooks();
+    selectedBookIds = loadStoredSelectedBookIds().slice(0, MAX_SELECTABLE);
+    const preselectId = Number(urlParams.get('select') || '0');
+    if (preselectId && selectedBookIds.indexOf(preselectId) < 0) {
+        if (selectedBookIds.length >= MAX_SELECTABLE) {
+            selectedBookIds = selectedBookIds.slice(1);
+        }
+        selectedBookIds.push(preselectId);
+    }
+    persistSelectedBookIds();
+    await hydrateSelectedBookCache();
+    renderSelectedList();
+    await loadBooksPage();
 }
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAllBookPage);
+    document.addEventListener('DOMContentLoaded', () => {
+        initAllBookPage();
+    });
 }
 else {
     initAllBookPage();

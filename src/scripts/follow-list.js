@@ -6,6 +6,8 @@ const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 let currentListType = 'following';
 let followingUsers = [];
 let followerUsers = [];
+let targetUserId = null;
+let targetUserName = '';
 function escapeHtml(value) {
     return value
         .replace(/&/g, '&amp;')
@@ -33,6 +35,37 @@ function getCurrentPathWithQuery() {
 }
 function savePostLoginRedirect() {
     sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, getCurrentPathWithQuery());
+}
+function resolveTargetContext() {
+    const params = new URLSearchParams(window.location.search);
+    const parsedTargetUserId = Number.parseInt(params.get('targetUserId') || '', 10);
+    if (Number.isFinite(parsedTargetUserId) && parsedTargetUserId > 0) {
+        targetUserId = parsedTargetUserId;
+    }
+    else {
+        targetUserId = null;
+    }
+    targetUserName = (params.get('targetName') || '').trim();
+}
+function isTargetMode() {
+    return Number.isFinite(targetUserId) && Number(targetUserId) > 0;
+}
+function renderPageContext() {
+    const eyebrowEl = document.getElementById('followListEyebrow');
+    const titleEl = document.getElementById('followListTitle');
+    const descEl = document.getElementById('followListDesc');
+    if (!eyebrowEl || !titleEl || !descEl)
+        return;
+    if (isTargetMode()) {
+        const displayName = targetUserName || `@user_${targetUserId}`;
+        eyebrowEl.textContent = 'Target Follow List';
+        titleEl.textContent = `${displayName}님의 팔로워 · 팔로잉`;
+        descEl.textContent = '팔로워 또는 팔로잉 계정을 선택하면 상세 프로필로 이동합니다.';
+        return;
+    }
+    eyebrowEl.textContent = 'Follow Management';
+    titleEl.textContent = '팔로워 · 팔로잉 계정 리스트';
+    descEl.textContent = '계정을 선택하면 팔로우 상세 정보 페이지로 이동합니다.';
 }
 function normalizeUserHandle(name) {
     const clean = (name || '').trim();
@@ -148,6 +181,38 @@ function openFollowInfo(user) {
         avatar: user.avatar || DEFAULT_AVATAR
     });
     window.location.href = `/follow-info.html?${params.toString()}`;
+}
+function mapFollowApiItem(item) {
+    const userId = Number(item.user_id || 0);
+    return {
+        userId,
+        name: (item.name || '').trim() || `@user_${userId}`,
+        avatar: (item.avatar || '').trim() || DEFAULT_AVATAR,
+        followedAt: item.followed_at || new Date().toISOString(),
+        followerCount: Number(item.follower_count || 0),
+    };
+}
+async function fetchTargetFollowUsers(type) {
+    if (!targetUserId)
+        return [];
+    try {
+        const params = new URLSearchParams({
+            limit: '200',
+            offset: '0',
+        });
+        const endpointType = type === 'following' ? 'following' : 'followers';
+        const response = await fetch(`${API_BASE_URL}/sentences/users/${targetUserId}/${endpointType}?${params.toString()}`);
+        if (!response.ok)
+            return [];
+        const result = await response.json();
+        if (!result.success || !Array.isArray(result.data.items))
+            return [];
+        return result.data.items.map(mapFollowApiItem);
+    }
+    catch (error) {
+        console.error('대상 팔로우 목록 조회 실패:', error);
+        return [];
+    }
 }
 function renderAccountList() {
     const listEl = document.getElementById('accountList');
@@ -276,6 +341,8 @@ function bindUiEvents() {
         window.location.href = `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
     });
     window.addEventListener('storage', (event) => {
+        if (isTargetMode())
+            return;
         const keys = [FOLLOWING_STORAGE_KEY, ...FOLLOWER_STORAGE_KEYS];
         if (!event.key || keys.includes(event.key)) {
             loadAndRender();
@@ -283,6 +350,14 @@ function bindUiEvents() {
     });
 }
 async function loadAndRender() {
+    if (isTargetMode()) {
+        followingUsers = await fetchTargetFollowUsers('following');
+        followerUsers = await fetchTargetFollowUsers('followers');
+        renderSummary();
+        renderTabs();
+        renderAccountList();
+        return;
+    }
     followingUsers = loadFollowingUsers();
     followerUsers = loadFollowerUsers();
     const currentUserId = await fetchCurrentUserId();
@@ -307,10 +382,16 @@ function resolveInitialTab() {
 }
 async function initFollowList() {
     initHeaderSearch();
+    resolveTargetContext();
+    renderPageContext();
     currentListType = resolveInitialTab();
     const loggedIn = Boolean(getToken());
-    setLoginGate(!loggedIn);
+    setLoginGate(!loggedIn && !isTargetMode());
     bindUiEvents();
+    if (isTargetMode()) {
+        await loadAndRender();
+        return;
+    }
     if (!loggedIn) {
         followingUsers = [];
         followerUsers = [];
