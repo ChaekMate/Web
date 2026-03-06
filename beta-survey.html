@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>베타테스트 설문 - ChaekMate</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+        <link rel="stylesheet" href="/src/styles/beta-program.css">
+        <link rel="stylesheet" href="/src/styles/header.css">
+        <link rel="stylesheet" href="/src/styles/footer.css">
+    </head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="beta-main">
+        <div class="beta-shell">
+            <section class="beta-section beta-card">
+                <h1 class="beta-section-title">베타테스트 설문</h1>
+                <p class="beta-description">베타 기능 사용 중 느꼈던 장단점과 제안 사항을 남겨주세요. 현재 설문은 내부 수집용 양식으로, 제출 즉시 확인 가능합니다.</p>
+            </section>
+
+            <form class="beta-form" id="betaSurveyForm">
+                <div class="beta-field">
+                    <label for="nickname">닉네임</label>
+                    <input id="nickname" type="text" placeholder="표시할 닉네임" readonly aria-readonly="true" required>
+                </div>
+                <div class="beta-field">
+                    <label for="usageLevel">사용 빈도</label>
+                    <select id="usageLevel" required>
+                        <option value="" selected>선택</option>
+                        <option value="daily">매일 사용</option>
+                        <option value="weekly">주간 3회 이상</option>
+                        <option value="first">처음 사용</option>
+                    </select>
+                </div>
+                <div class="beta-field">
+                    <label for="satisfaction">현재 만족도 (1~5)</label>
+                    <select id="satisfaction" required>
+                        <option value="" selected>선택</option>
+                        <option value="5">5 - 매우 만족</option>
+                        <option value="4">4 - 만족</option>
+                        <option value="3">3 - 보통</option>
+                        <option value="2">2 - 불만족</option>
+                        <option value="1">1 - 매우 불만족</option>
+                    </select>
+                </div>
+                <div class="beta-field">
+                    <label for="opinion">자유 의견</label>
+                    <textarea id="opinion" rows="6" placeholder="어떤 점이 가장 좋았고, 바라는 점이 있었는지 알려주세요." required></textarea>
+                </div>
+                <button type="submit" class="beta-submit">설문 제출</button>
+                <p class="beta-form-note" id="betaSurveyStatus">※ 로그인한 사용자 기준으로 설문 응답이 저장됩니다.</p>
+            </form>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/beta-survey.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+</body>
+</html>

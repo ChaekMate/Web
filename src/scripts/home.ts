@@ -45,14 +45,14 @@ const HOME_PERSONALIZATION_CONSENT_API_PATH = '/recommendations/personalization-
 
 const heroSlides: HeroSlide[] = [
   {
-    titleHtml: '당신의 취향은<br>이미 데이터에 있다',
-    descriptionHtml: 'ChaekMate의 고도화된 AI 엔진이 수만 권의 텍스트를 분석하여<br>당신이 미처 발견하지 못한 단 하나의 문장을 찾아드립니다.',
-    imageUrl: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800',
-    imageAlt: 'Books',
-    monthlyLabel: "This Month's Pick",
-    monthlyTitleHtml: '불안의 시대에서<br>평온을 찾는 법',
-    ctaText: 'AI 추천 시작하기',
-    ctaHref: '/ai-recommend.html',
+    titleHtml: '베타테스트, 함께 만들어 가요',
+    descriptionHtml: '정식 출시 전, 베타 테스터 분들의 의견으로<br>ChaekMate를 더 빠르게 개선하고 있습니다.',
+    imageUrl: 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200',
+    imageAlt: 'Beta testers',
+    monthlyLabel: 'Beta Hub',
+    monthlyTitleHtml: '피드백으로 완성되는<br>다음 버전',
+    ctaText: '베타테스트 설문 바로가기',
+    ctaHref: '/beta-hub.html',
   },
   {
     titleHtml: '지금의 감정에 맞는<br>한 권을 추천받아보세요',
