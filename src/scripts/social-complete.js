@@ -136,9 +136,14 @@ function initSocialComplete() {
             sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
             const userInfo = await fetchHeaderUserInfo(data.access_token);
             localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            const redirectPath = resolvePostLoginRedirectPath();
             if (noticeText)
-                noticeText.textContent = '로그인 완료! 이동 중입니다.';
-            window.location.href = resolvePostLoginRedirectPath();
+                noticeText.textContent = data.is_new_user
+                    ? '로그인 완료! 동의 페이지로 이동합니다.'
+                    : '로그인 완료! 이동 중입니다.';
+            window.location.href = data.is_new_user
+                ? `/marketing-consent.html?redirect=${encodeURIComponent(redirectPath)}`
+                : redirectPath;
         }
         catch (error) {
             console.error('소셜 로그인 추가 단계 실패:', error);

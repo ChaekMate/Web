@@ -120,11 +120,13 @@
         const urlParams = new URLSearchParams(window.location.search);
         const accessToken = urlParams.get('access_token');
         const refreshToken = urlParams.get('refresh_token');
+        const isNewUser = urlParams.get('is_new_user') === '1';
         const error = urlParams.get('error');
 
         console.log('URL 파라미터:', { 
             hasAccessToken: !!accessToken, 
             hasRefreshToken: !!refreshToken,
+            isNewUser: isNewUser,
             error: error 
         });
 
@@ -178,10 +180,15 @@
             .finally(() => {
                 const redirectPath = resolveRedirectPath();
                 console.log('✅ 토큰 및 사용자 정보 저장 완료');
-                statusMessage.textContent = '로그인 성공! 이전 페이지로 이동합니다...';
+                statusMessage.textContent = isNewUser
+                    ? '로그인 성공! 동의 페이지로 이동합니다...'
+                    : '로그인 성공! 이전 페이지로 이동합니다...';
                 setTimeout(() => {
-                    console.log('↩️ 리다이렉트:', redirectPath);
-                    window.location.href = redirectPath;
+                    const nextPath = isNewUser
+                        ? `/marketing-consent.html?redirect=${encodeURIComponent(redirectPath)}`
+                        : redirectPath;
+                    console.log('↩️ 리다이렉트:', nextPath);
+                    window.location.href = nextPath;
                 }, 800);
             });
         }

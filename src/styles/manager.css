@@ -74,6 +74,11 @@ body {
     font-size: 14px;
 }
 
+.manager-controls select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .manager-controls select {
     width: 180px;
 }

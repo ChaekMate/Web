@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>베타 허브 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/beta-program.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="beta-main">
+        <div class="beta-shell">
+            <section class="beta-hero beta-card">
+                <div class="beta-hero-copy">
+                    <p class="beta-kicker">Beta Hub</p>
+                    <h1 class="beta-title">베타테스트 설문 허브</h1>
+                    <p class="beta-description">
+                        현재 베타테스트는 설문 수집만 운영합니다.
+                        아래 버튼에서 설문을 작성해주시면 됩니다.
+                    </p>
+                    <div class="beta-actions">
+                        <a class="beta-btn beta-btn--primary" href="/beta-survey.html"><i class="fa-regular fa-circle-check"></i> 베타테스트 설문 참여</a>
+                    </div>
+                </div>
+                <div class="beta-hero-image">
+                    <img src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1200" alt="Beta Hub">
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+</body>
+</html>

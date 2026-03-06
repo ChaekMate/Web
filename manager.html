@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>문의 관리자 - ChaekMate</title>
+    <title>운영 관리자 - ChaekMate</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="/src/styles/manager.css">
@@ -35,18 +35,22 @@
     <main class="manager-main">
         <div class="manager-container">
             <section class="manager-header">
-                <h1>문의 관리자 페이지</h1>
-                <p>제휴/고객 문의를 확인하고 상태를 관리합니다.</p>
+                <h1 id="managerPageTitle">운영 관리자 페이지</h1>
+                <p id="managerPageDescription">문의와 베타 설문 응답을 확인하고 운영 상태를 점검합니다.</p>
             </section>
 
             <section class="manager-stats">
-                <article><span>전체 문의</span><strong id="statTotal">0</strong></article>
-                <article><span>답변 대기</span><strong id="statPending">0</strong></article>
-                <article><span>답변 완료</span><strong id="statCompleted">0</strong></article>
-                <article><span>로컬 알림 큐</span><strong id="statQueue">0</strong></article>
+                <article><span id="statLabelTotal">전체 문의</span><strong id="statTotal">0</strong></article>
+                <article><span id="statLabelSecondary">답변 대기</span><strong id="statPending">0</strong></article>
+                <article><span id="statLabelTertiary">답변 완료</span><strong id="statCompleted">0</strong></article>
+                <article><span id="statLabelQuaternary">로컬 알림 큐</span><strong id="statQueue">0</strong></article>
             </section>
 
             <section class="manager-controls">
+                <select id="managerModeSelect">
+                    <option value="inquiries">문의</option>
+                    <option value="beta-surveys">베타 설문</option>
+                </select>
                 <select id="statusFilter">
                     <option value="all">전체 상태</option>
                     <option value="pending">답변 대기</option>
@@ -61,15 +65,15 @@
 
             <section class="manager-content" id="managerContent">
                 <div class="manager-list-panel">
-                    <h2>문의 목록</h2>
+                    <h2 id="managerListTitle">문의 목록</h2>
                     <div id="managerInquiryList" class="manager-inquiry-list"></div>
                     <div id="managerPagination" class="manager-pagination"></div>
                 </div>
 
                 <div class="manager-detail-panel">
-                    <h2>문의 상세</h2>
+                    <h2 id="managerDetailTitle">문의 상세</h2>
                     <div id="managerDetail" class="manager-detail-empty">
-                        왼쪽 목록에서 문의를 선택하세요.
+                        왼쪽 목록에서 항목을 선택하세요.
                     </div>
                 </div>
             </section>
