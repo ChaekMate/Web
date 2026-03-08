@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChaekMate ERP</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/erp.css">
+</head>
+<body class="erp-locked">
+    <div class="erp-shell">
+        <aside class="erp-sidebar">
+            <div class="erp-sidebar-head">
+                <p class="erp-sidebar-label">Internal operations suite</p>
+                <h1 class="erp-logo">ChaekMate ERP</h1>
+                <p class="erp-sidebar-copy">운영팀이 사용자, 문의, 베타 설문, 내부 메모를 한 흐름으로 관리하는 전용 콘솔</p>
+            </div>
+
+            <div class="erp-sidebar-block">
+                <p class="erp-sidebar-label">Workstreams</p>
+                <nav class="erp-nav">
+                    <button type="button" class="erp-nav-btn" data-scroll-target="erpOverviewSection">
+                        <span><i class="fa-solid fa-chart-line"></i>운영 요약</span>
+                        <small>핵심 지표와 최근 대응 내역</small>
+                    </button>
+                    <button type="button" class="erp-nav-btn" data-scroll-target="erpUsersSection">
+                        <span><i class="fa-solid fa-users-viewfinder"></i>사용자 모니터링</span>
+                        <small>활동, 동의, 성향, AI 사용량</small>
+                    </button>
+                    <button type="button" class="erp-nav-btn" data-scroll-target="erpInquiriesSection">
+                        <span><i class="fa-solid fa-headset"></i>문의 관리</span>
+                        <small>일반 문의 접수와 답변 관리</small>
+                    </button>
+                    <button type="button" class="erp-nav-btn" data-scroll-target="erpPartnershipsSection">
+                        <span><i class="fa-solid fa-handshake"></i>제휴 관리</span>
+                        <small>비로그인 제휴 문의까지 분리 관리</small>
+                    </button>
+                    <button type="button" class="erp-nav-btn" data-scroll-target="erpBetaSection">
+                        <span><i class="fa-solid fa-flask"></i>베타 설문</span>
+                        <small>응답 패턴과 사용자 정보 모니터링</small>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="erp-sidebar-foot">
+                <span class="erp-admin-badge">Admin only</span>
+                <div class="erp-sidebar-note">
+                    <strong>운영 기준</strong>
+                    <p id="erpTokenNote">AI 토큰 및 비용 집계는 내부 추정치 기준입니다.</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="erp-main">
+            <section class="erp-topbar">
+                <div class="erp-topbar-copy">
+                    <p class="erp-topbar-label">Operations command desk</p>
+                    <h2 class="erp-topbar-title">사용자 흐름, 운영 대응, 내부 메모를 한 화면에서 처리</h2>
+                    <p class="erp-topbar-description">각 영역은 목록과 상세 패널 기준으로 통일되어 있으며, 운영자가 필요한 정보만 빠르게 읽도록 구성됩니다.</p>
+                </div>
+                <div class="erp-topbar-actions">
+                    <a href="/home.html" class="erp-refresh-btn">
+                        <i class="fa-solid fa-house"></i>
+                        홈페이지 이동
+                    </a>
+                    <button type="button" id="erpRefreshBtn" class="erp-refresh-btn">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        새로고침
+                    </button>
+                </div>
+            </section>
+
+            <p id="erpStatusMessage" class="erp-status" aria-live="polite"></p>
+
+            <section class="erp-section" id="erpOverviewSection">
+                <div class="erp-section-head">
+                    <div>
+                        <p class="erp-section-kicker">Overview</p>
+                        <h3>운영 요약</h3>
+                    </div>
+                </div>
+
+                <div class="erp-summary-grid" id="erpSummaryGrid"></div>
+
+                <div class="erp-mini-grid">
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Live inbox</p>
+                                <h4>최근 문의</h4>
+                            </div>
+                        </div>
+                        <div id="erpRecentInquiries" class="erp-compact-list"></div>
+                    </article>
+
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Team notes</p>
+                                <h4>운영 메모</h4>
+                            </div>
+                        </div>
+                        <div class="erp-note-box">
+                            <div class="erp-note-compose">
+                                <textarea id="erpNoteTextarea" placeholder="운영 이슈, 확인 필요 사항, 인수인계 내용을 기록하세요."></textarea>
+                                <button type="button" id="erpNoteSubmitBtn" class="erp-primary-btn">메모 등록</button>
+                            </div>
+                            <div id="erpNotesList" class="erp-note-thread-list"></div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="erp-section" id="erpUsersSection">
+                <div class="erp-section-head">
+                    <div>
+                        <p class="erp-section-kicker">Users</p>
+                        <h3>사용자 모니터링</h3>
+                    </div>
+                    <div class="erp-controls">
+                        <input id="erpUserSearchInput" type="text" placeholder="이름, 닉네임, 이메일, 전화번호, ID 검색">
+                        <button type="button" id="erpUserSearchBtn" class="erp-primary-btn">조회</button>
+                    </div>
+                </div>
+
+                <div class="erp-dual-grid">
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">User roster</p>
+                                <h4>사용자 목록</h4>
+                            </div>
+                            <div class="erp-pagination" id="erpUserPagination"></div>
+                        </div>
+                        <div id="erpUsersList" class="erp-user-list"></div>
+                    </article>
+
+                    <article class="erp-panel erp-detail-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Profile intelligence</p>
+                                <h4>사용자 상세</h4>
+                            </div>
+                        </div>
+                        <div id="erpUserDetail" class="erp-empty-state">왼쪽 목록에서 사용자를 선택하세요.</div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="erp-section" id="erpInquiriesSection">
+                <div class="erp-section-head">
+                    <div>
+                        <p class="erp-section-kicker">Customer support</p>
+                        <h3>문의 관리</h3>
+                    </div>
+                    <div class="erp-controls">
+                        <select id="erpInquiryStatusFilter">
+                            <option value="all">전체 상태</option>
+                            <option value="pending">답변 대기</option>
+                            <option value="completed">답변 완료</option>
+                        </select>
+                        <input id="erpInquirySearchInput" type="text" placeholder="제목, 내용, 사용자명, 이메일 검색">
+                        <button type="button" id="erpInquirySearchBtn" class="erp-primary-btn">조회</button>
+                    </div>
+                </div>
+
+                <div class="erp-dual-grid">
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Queue</p>
+                                <h4>문의 목록</h4>
+                            </div>
+                            <div class="erp-pagination" id="erpInquiryPagination"></div>
+                        </div>
+                        <div id="erpInquiriesList" class="erp-inquiry-list"></div>
+                    </article>
+
+                    <article class="erp-panel erp-detail-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Response desk</p>
+                                <h4>문의 상세 및 답변</h4>
+                            </div>
+                        </div>
+                        <div id="erpInquiryDetail" class="erp-empty-state">왼쪽 목록에서 문의를 선택하세요.</div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="erp-section" id="erpPartnershipsSection">
+                <div class="erp-section-head">
+                    <div>
+                        <p class="erp-section-kicker">Partnership</p>
+                        <h3>제휴 관리</h3>
+                    </div>
+                    <div class="erp-controls">
+                        <select id="erpPartnershipStatusFilter">
+                            <option value="all">전체 상태</option>
+                            <option value="pending">답변 대기</option>
+                            <option value="completed">답변 완료</option>
+                        </select>
+                        <input id="erpPartnershipSearchInput" type="text" placeholder="제목, 내용, 사용자명, 이메일 검색">
+                        <button type="button" id="erpPartnershipSearchBtn" class="erp-primary-btn">조회</button>
+                    </div>
+                </div>
+
+                <div class="erp-dual-grid">
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Pipeline</p>
+                                <h4>제휴 목록</h4>
+                            </div>
+                            <div class="erp-pagination" id="erpPartnershipPagination"></div>
+                        </div>
+                        <div id="erpPartnershipList" class="erp-inquiry-list"></div>
+                    </article>
+
+                    <article class="erp-panel erp-detail-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Partner response</p>
+                                <h4>제휴 상세 및 답변</h4>
+                            </div>
+                        </div>
+                        <div id="erpPartnershipDetail" class="erp-empty-state">왼쪽 목록에서 제휴 문의를 선택하세요.</div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="erp-section" id="erpBetaSection">
+                <div class="erp-section-head">
+                    <div>
+                        <p class="erp-section-kicker">Beta monitoring</p>
+                        <h3>베타 설문 모니터링</h3>
+                    </div>
+                    <div class="erp-controls">
+                        <input id="erpBetaSearchInput" type="text" placeholder="이름, 닉네임, 이메일, 의견 검색">
+                        <button type="button" id="erpBetaSearchBtn" class="erp-primary-btn">조회</button>
+                    </div>
+                </div>
+
+                <div class="erp-summary-grid" id="erpBetaSummaryGrid"></div>
+
+                <div class="erp-dual-grid">
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Responses</p>
+                                <h4>설문 목록</h4>
+                            </div>
+                            <div class="erp-pagination" id="erpBetaPagination"></div>
+                        </div>
+                        <div id="erpBetaList" class="erp-inquiry-list"></div>
+                    </article>
+
+                    <article class="erp-panel erp-detail-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Respondent view</p>
+                                <h4>설문 상세</h4>
+                            </div>
+                        </div>
+                        <div id="erpBetaDetail" class="erp-empty-state">왼쪽 목록에서 설문을 선택하세요.</div>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="/src/scripts/erp.js"></script>
+</body>
+</html>
