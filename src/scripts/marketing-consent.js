@@ -48,10 +48,32 @@ const updateMarketingConsent = async (token) => {
         throw new Error('사용자 분석 동의 저장에 실패했습니다.');
     }
 };
+const ensureRequiredProfileCompleted = async (token) => {
+    const response = await fetch(`${MARKETING_API_BASE_URL}/mypage/overview`, {
+        cache: 'no-store',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+    if (!response.ok)
+        return true;
+    const payload = await response.json().catch(() => null);
+    return payload?.data?.profile?.profile_completed === true;
+};
 const initMarketingConsentPage = () => {
     const agreeButton = document.getElementById('marketingAgreeBtn');
     if (!agreeButton)
         return;
+    const token = getToken();
+    if (!token) {
+        window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
+        return;
+    }
+    void ensureRequiredProfileCompleted(token).then((isCompleted) => {
+        if (!isCompleted) {
+            window.location.href = `/profile-required.html?redirect=${encodeURIComponent(getRedirectPath())}`;
+        }
+    });
     agreeButton.addEventListener('click', async () => {
         const token = getToken();
         if (!token) {

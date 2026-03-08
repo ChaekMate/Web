@@ -56,9 +56,34 @@ const updateMarketingConsent = async (token: string): Promise<void> => {
   }
 };
 
+const ensureRequiredProfileCompleted = async (token: string): Promise<boolean> => {
+  const response = await fetch(`${MARKETING_API_BASE_URL}/mypage/overview`, {
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) return true;
+  const payload = await response.json().catch(() => null) as { data?: { profile?: { profile_completed?: boolean } } } | null;
+  return payload?.data?.profile?.profile_completed === true;
+};
+
 const initMarketingConsentPage = (): void => {
   const agreeButton = document.getElementById('marketingAgreeBtn') as HTMLButtonElement | null;
   if (!agreeButton) return;
+
+  const token = getToken();
+  if (!token) {
+    window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
+    return;
+  }
+
+  void ensureRequiredProfileCompleted(token).then((isCompleted) => {
+    if (!isCompleted) {
+      window.location.href = `/profile-required.html?redirect=${encodeURIComponent(getRedirectPath())}`;
+    }
+  });
 
   agreeButton.addEventListener('click', async () => {
     const token = getToken();

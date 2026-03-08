@@ -13,6 +13,13 @@ interface SocialCompleteResponse {
     is_new_user?: boolean;
 }
 
+interface HeaderUserInfo {
+    username: string;
+    profileImage: string;
+    isPremium: boolean;
+    profileCompleted: boolean;
+}
+
 function getCurrentPathWithQuery(): string {
     return `${window.location.pathname}${window.location.search}`;
 }
@@ -64,7 +71,7 @@ function persistAuthTokens(accessToken?: string, refreshToken?: string): void {
     }
 }
 
-async function fetchHeaderUserInfo(token: string): Promise<{ username: string; profileImage: string; isPremium: boolean; }> {
+async function fetchHeaderUserInfo(token: string): Promise<HeaderUserInfo> {
     try {
         const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/mypage/overview`, {
             cache: 'no-store',
@@ -81,6 +88,7 @@ async function fetchHeaderUserInfo(token: string): Promise<{ username: string; p
                 username: data.data.profile.name || '사용자',
                 profileImage: data.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
                 isPremium: false,
+                profileCompleted: data.data.profile.profile_completed === true,
             };
         }
     } catch (error) {
@@ -91,6 +99,7 @@ async function fetchHeaderUserInfo(token: string): Promise<{ username: string; p
         username: '사용자',
         profileImage: DEFAULT_PROFILE_IMAGE,
         isPremium: false,
+        profileCompleted: false,
     };
 }
 
@@ -164,12 +173,12 @@ function initSocialComplete(): void {
 
             const redirectPath = resolvePostLoginRedirectPath();
             if (noticeText) {
-                noticeText.textContent = data.is_new_user
-                    ? '로그인 완료! 동의 페이지로 이동합니다.'
+                noticeText.textContent = data.is_new_user || !userInfo.profileCompleted
+                    ? '로그인 완료! 정보 입력 페이지로 이동합니다.'
                     : '로그인 완료! 이동 중입니다.';
             }
-            window.location.href = data.is_new_user
-                ? `/marketing-consent.html?redirect=${encodeURIComponent(redirectPath)}`
+            window.location.href = data.is_new_user || !userInfo.profileCompleted
+                ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
                 : redirectPath;
         } catch (error) {
             console.error('소셜 로그인 추가 단계 실패:', error);

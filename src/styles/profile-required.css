@@ -1,0 +1,143 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Pretendard', sans-serif;
+  color: #111827;
+  background:
+    radial-gradient(circle at top left, rgba(17, 24, 39, 0.04), transparent 30%),
+    linear-gradient(180deg, #f9fafb 0%, #f3f4f6 100%);
+}
+
+.profile-required-main {
+  min-height: calc(100vh - 88px);
+  padding: 56px 24px 88px;
+}
+
+.profile-required-card {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 36px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  box-shadow: 0 24px 80px rgba(17, 24, 39, 0.08);
+}
+
+.profile-required-kicker {
+  margin: 0 0 10px;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.profile-required-card h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.profile-required-copy {
+  margin: 16px 0 0;
+  color: #4b5563;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.profile-required-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.profile-field,
+.profile-fieldset {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: #f9fafb;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.profile-field span,
+.profile-fieldset legend {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.profile-field strong,
+.profile-fieldset strong {
+  color: #dc2626;
+}
+
+.profile-field input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  font-size: 15px;
+  color: #111827;
+}
+
+.profile-field input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+
+.profile-fieldset {
+  margin: 0;
+}
+
+.profile-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 4px;
+  font-size: 15px;
+  color: #1f2937;
+}
+
+.profile-required-status {
+  min-height: 24px;
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.profile-required-submit {
+  min-height: 56px;
+  border: 0;
+  border-radius: 16px;
+  background: #111827;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.profile-required-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 640px) {
+  .profile-required-main {
+    padding: 28px 16px 56px;
+  }
+
+  .profile-required-card {
+    padding: 24px 18px;
+    border-radius: 22px;
+  }
+}

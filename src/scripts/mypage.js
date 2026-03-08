@@ -723,36 +723,7 @@ function initActions() {
         }
     });
     editProfileBtn === null || editProfileBtn === void 0 ? void 0 : editProfileBtn.addEventListener('click', async () => {
-        var _a;
-        const currentName = (((_a = document.getElementById('profileName')) === null || _a === void 0 ? void 0 : _a.textContent) || '').trim();
-        const nextName = prompt('변경할 이름을 입력하세요.', currentName);
-        if (!nextName)
-            return;
-        try {
-            const response = await fetch(`${API_BASE_URL}/mypage/profile`, {
-                method: 'PATCH',
-                headers: getAuthHeaders(),
-                body: JSON.stringify({ name: nextName }),
-            });
-            const result = await response.json();
-            if (!response.ok || !result.success) {
-                throw new Error(result.detail || '이름 변경에 실패했습니다.');
-            }
-            const profileName = document.getElementById('profileName');
-            if (profileName)
-                profileName.textContent = result.data.name;
-            const userInfoStr = localStorage.getItem('userInfo');
-            if (userInfoStr) {
-                const userInfo = JSON.parse(userInfoStr);
-                userInfo.username = result.data.name;
-                localStorage.setItem('userInfo', JSON.stringify(userInfo));
-            }
-            alert('이름이 수정되었습니다.');
-        }
-        catch (error) {
-            console.error(error);
-            alert('이름 수정 중 오류가 발생했습니다.');
-        }
+        window.location.href = `/profile-required.html?mode=edit&redirect=${encodeURIComponent('/mypage.html')}`;
     });
     changePasswordBtn === null || changePasswordBtn === void 0 ? void 0 : changePasswordBtn.addEventListener('click', () => {
         alert('ChaekMate는 소셜 로그인 전용 서비스입니다. 비밀번호 변경 대신 가입한 소셜 계정에서 계정 보안을 관리해주세요.');

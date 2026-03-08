@@ -12,10 +12,12 @@ const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
 const NOTIFICATION_POLL_INTERVAL_MS = 30 * 1000;
 const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
 const MARKETING_CONSENT_PATH = '/marketing-consent.html';
+const PROFILE_REQUIRED_PATH = '/profile-required.html';
 const CONSENT_GATE_EXEMPT_PATHS = new Set([
     '/login.html',
     '/auth-callback.html',
     '/social-complete.html',
+    PROFILE_REQUIRED_PATH,
     MARKETING_CONSENT_PATH,
 ]);
 let sessionMonitorTimer = null;
@@ -32,7 +34,7 @@ function getLoginRedirectUrl() {
 }
 function cacheCurrentPageForPostLogin() {
     const path = window.location.pathname;
-    if (path === '/login.html' || path === '/auth-callback.html' || path === MARKETING_CONSENT_PATH)
+    if (path === '/login.html' || path === '/auth-callback.html' || path === PROFILE_REQUIRED_PATH || path === MARKETING_CONSENT_PATH)
         return;
     sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, getCurrentPathWithQuery());
 }
@@ -326,6 +328,12 @@ function redirectToMarketingConsentPage() {
     const redirect = encodeURIComponent(getCurrentPathWithQuery());
     window.location.href = `${MARKETING_CONSENT_PATH}?redirect=${redirect}`;
 }
+function redirectToRequiredProfilePage() {
+    if (window.location.pathname === PROFILE_REQUIRED_PATH)
+        return;
+    const redirect = encodeURIComponent(getCurrentPathWithQuery());
+    window.location.href = `${PROFILE_REQUIRED_PATH}?redirect=${redirect}`;
+}
 async function fetchConsentGateStatus() {
     var _a, _b;
     const token = getValidAccessToken();
@@ -347,6 +355,7 @@ async function fetchConsentGateStatus() {
         if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data))
             return null;
         return {
+            profileCompleted: result.data.profile?.profile_completed === true,
             marketingAgreed: ((_a = result.data.settings) === null || _a === void 0 ? void 0 : _a.marketing_notice) === true,
             personalizationAgreed: ((_b = result.data.personalization_consent) === null || _b === void 0 ? void 0 : _b.status) === 'agreed',
         };
@@ -477,6 +486,10 @@ async function initPersonalizationConsentGate() {
     const consentState = await fetchConsentGateStatus();
     if (!consentState)
         return;
+    if (!consentState.profileCompleted) {
+        redirectToRequiredProfilePage();
+        return;
+    }
     if (!consentState.marketingAgreed || !consentState.personalizationAgreed) {
         removePersonalizationConsentModal();
         redirectToMarketingConsentPage();
@@ -925,7 +938,7 @@ const toggleProfileDropdown = (profileArea, isAdmin) => {
       <i class="fa-solid fa-user-group"></i> 팔로우 관리
     </a>
     ${isAdmin ? `
-    <a href="/manager.html" class="dropdown-link">
+    <a href="/erp.html" class="dropdown-link">
       <i class="fa-solid fa-user-shield"></i> 관리자 페이지
     </a>` : ''}
     <div class="dropdown-divider"></div>
