@@ -1,0 +1,1208 @@
+const ERP_API_BASE_URL = 'http://localhost:8000';
+const ERP_USER_PAGE_SIZE = 12;
+const ERP_INQUIRY_PAGE_SIZE = 12;
+const ERP_ACTIVITY_PAGE_SIZE = 24;
+const erpState = {
+    userSearch: '',
+    userPage: 1,
+    userTotal: 0,
+    users: [],
+    selectedUserId: null,
+    selectedUserDetail: null,
+    selectedUserActivities: [],
+    selectedUserActivityTotal: 0,
+    selectedUserRecentInquiries: [],
+    inquirySearch: '',
+    inquiryStatus: 'all',
+    inquiryPage: 1,
+    inquiryTotal: 0,
+    inquiries: [],
+    selectedInquiryId: null,
+    partnershipSearch: '',
+    partnershipStatus: 'all',
+    partnershipPage: 1,
+    partnershipTotal: 0,
+    partnerships: [],
+    selectedPartnershipId: null,
+    notes: [],
+    currentAdminUserId: null,
+    betaSearch: '',
+    betaPage: 1,
+    betaTotal: 0,
+    betaSurveys: [],
+    selectedBetaSurveyId: null,
+};
+function getAccessToken() {
+    const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
+    if (!raw)
+        return null;
+    return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+}
+function getAuthHeaders() {
+    const token = getAccessToken();
+    return token
+        ? {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+        }
+        : { 'Content-Type': 'application/json' };
+}
+function escapeHtml(value) {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+function formatDate(value) {
+    if (!value)
+        return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()))
+        return value;
+    return date.toLocaleString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+function formatDateOnly(value) {
+    if (!value)
+        return '-';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value))
+        return value;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()))
+        return value;
+    return date.toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    });
+}
+function formatKrw(value) {
+    return `${Math.round(value || 0).toLocaleString('ko-KR')}원`;
+}
+function renderFact(label, value) {
+    return `
+    <span class="erp-fact">
+      <span class="erp-fact-label">${escapeHtml(label)}</span>
+      <span class="erp-fact-value">${escapeHtml(value || '-')}</span>
+    </span>
+  `;
+}
+function setStatus(message, isError = false) {
+    const el = document.getElementById('erpStatusMessage');
+    if (!el)
+        return;
+    el.textContent = message;
+    el.style.color = isError ? '#fb7185' : '#9aa8c7';
+}
+function getCategoryLabel(category) {
+    const map = {
+        ai: 'AI 기능',
+        purchase: '도서 구매',
+        sns: '문장 SNS',
+        account: '계정',
+        bug: '오류 신고',
+        suggestion: '제휴/제안',
+        etc: '기타',
+    };
+    return map[category] || category;
+}
+function getLoginProviderLabel(provider) {
+    const map = {
+        google: '구글',
+        kakao: '카카오',
+        naver: '네이버',
+        local: '자체계정',
+    };
+    return map[provider] || provider || '-';
+}
+function getGenderLabel(gender) {
+    const map = {
+        male: '남성',
+        female: '여성',
+        other: '기타',
+    };
+    return map[gender || ''] || gender || '-';
+}
+function getUsageLevelLabel(level) {
+    const map = {
+        daily: '매일 사용',
+        weekly: '주간 3회 이상',
+        first: '처음 사용',
+    };
+    return map[level] || level;
+}
+function getActivityGroupMeta(kind) {
+    const normalized = String(kind || '').toLowerCase();
+    if (normalized === 'sentence_post') {
+        return { key: 'sentence_post', title: '문장 SNS 작성', icon: 'fa-pen-nib' };
+    }
+    if (normalized === 'sentence_comment') {
+        return { key: 'sentence_comment', title: '문장 SNS 댓글', icon: 'fa-comment-dots' };
+    }
+    if (normalized === 'like' || normalized === 'bookmark') {
+        return { key: 'sentence_action', title: '문장 SNS 반응', icon: 'fa-heart' };
+    }
+    if (normalized === 'discussion') {
+        return { key: 'discussion', title: 'AI 책 토론', icon: 'fa-comments' };
+    }
+    if (normalized === 'recommendation') {
+        return { key: 'recommendation', title: 'AI 추천', icon: 'fa-robot' };
+    }
+    if (normalized === 'inquiry') {
+        return { key: 'inquiry', title: '문의 활동', icon: 'fa-headset' };
+    }
+    return { key: 'other', title: '기타 활동', icon: 'fa-layer-group' };
+}
+function renderActivityTimelineGroups(items, counts) {
+    if (!items.length)
+        return '<div class="erp-empty-state">최근 활동 기록이 없습니다.</div>';
+    const order = ['sentence_post', 'sentence_comment', 'sentence_action', 'discussion', 'recommendation', 'inquiry', 'other'];
+    const grouped = new Map();
+    const totalCountByGroup = {
+        sentence_post: counts.sentence_posts,
+        sentence_comment: counts.sentence_comments,
+        sentence_action: counts.sentence_actions,
+        discussion: counts.discussions,
+        recommendation: counts.recommendations,
+        inquiry: counts.inquiries,
+        other: 0,
+    };
+    items.forEach((item) => {
+        const meta = getActivityGroupMeta(item.kind);
+        const current = grouped.get(meta.key);
+        if (current) {
+            current.items.push(item);
+            return;
+        }
+        grouped.set(meta.key, { title: meta.title, icon: meta.icon, items: [item] });
+    });
+    return order
+        .filter((key) => grouped.has(key))
+        .map((key, index) => {
+        const group = grouped.get(key);
+        if (!group)
+            return '';
+        const totalCount = totalCountByGroup[key] ?? group.items.length;
+        const countLabel = totalCount !== group.items.length ? `총 ${totalCount}건 / 최근 ${group.items.length}건` : `총 ${totalCount}건`;
+        return `
+        <section class="erp-timeline-group ${index === 0 ? 'is-open' : ''}">
+          <button type="button" class="erp-timeline-toggle">
+            <strong><i class="fa-solid ${group.icon}"></i>${group.title}</strong>
+            <span>${countLabel} <i class="fa-solid fa-chevron-down"></i></span>
+          </button>
+          <div class="erp-timeline-items">
+            ${group.items.map((item) => `
+              <article class="erp-timeline-item">
+                <div class="erp-item-top">
+                  <span class="erp-chip">${escapeHtml(item.label)}</span>
+                  <span class="erp-item-copy">${formatDate(item.created_at)}</span>
+                </div>
+                <p class="erp-detail-copy">${escapeHtml(item.message)}</p>
+                <p class="erp-item-copy">${escapeHtml(item.meta || '')}</p>
+              </article>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    })
+        .join('');
+}
+function getConsentChipClass(value) {
+    if (typeof value === 'boolean')
+        return value ? 'ok' : 'warn';
+    if (value === 'agreed')
+        return 'ok';
+    if (value === 'declined')
+        return 'danger';
+    return 'warn';
+}
+async function fetchCurrentUser() {
+    const token = getAccessToken();
+    if (!token)
+        return null;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/auth/me`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        return null;
+    return response.json();
+}
+function renderAuthRequired(message) {
+    document.body.innerHTML = `
+    <main class="erp-auth-box">
+      <p class="erp-topbar-label">Access restricted</p>
+      <h1>ERP 접근 제한</h1>
+      <p>${escapeHtml(message)}</p>
+      <a href="/login.html?redirect=${encodeURIComponent(window.location.pathname)}">로그인 페이지로 이동</a>
+    </main>
+  `;
+}
+async function loadSummary() {
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/summary`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        throw new Error('ERP 요약 정보를 불러오지 못했습니다.');
+    const data = (await response.json());
+    const summaryGrid = document.getElementById('erpSummaryGrid');
+    const recentEl = document.getElementById('erpRecentInquiries');
+    const noteEl = document.getElementById('erpTokenNote');
+    if (noteEl)
+        noteEl.textContent = data.token_note;
+    if (!summaryGrid || !recentEl)
+        return;
+    const cards = [
+        { type: 'users', label: '전체 사용자', value: data.summary.total_users, sub: `활성 ${data.summary.active_users} / 관리자 ${data.summary.admin_users}` },
+        { type: 'inquiries', label: '전체 문의', value: data.summary.total_inquiries, sub: `대기 ${data.summary.pending_inquiries} / 완료 ${data.summary.completed_inquiries}` },
+        { type: 'ai_tokens', label: '추정 AI 토큰', value: data.summary.estimated_ai_tokens_total.toLocaleString('ko-KR'), sub: `최근 7일 ${data.summary.estimated_ai_tokens_7d.toLocaleString('ko-KR')} / ${formatKrw(data.summary.estimated_ai_cost_7d_krw)}` },
+        { type: 'taste_profiles', label: '독서 성향 프로필', value: data.summary.taste_profile_users, sub: `마케팅 동의 ${data.summary.marketing_consented_users}` },
+        { type: 'ai_runs', label: 'AI 추천 실행', value: data.summary.recommendation_runs, sub: `토론 세션 ${data.summary.discussion_sessions}` },
+        { type: 'sentence_posts', label: '문장 SNS 게시글', value: data.summary.sentence_posts, sub: `제휴 문의 ${data.summary.partnership_inquiries}` },
+    ];
+    summaryGrid.innerHTML = cards.map((card) => `
+    <a class="erp-card erp-card-link" href="/erp-explorer.html?type=${encodeURIComponent(card.type)}">
+      <p class="erp-card-label">${card.label}</p>
+      <p class="erp-card-value">${card.value}</p>
+      <p class="erp-card-sub">${card.sub}</p>
+    </a>
+  `).join('');
+    recentEl.innerHTML = data.recent_inquiries.length
+        ? data.recent_inquiries.map((item) => `
+        <article class="erp-compact-item" data-recent-inquiry-id="${item.id}" data-recent-inquiry-type="${item.is_partnership ? 'partnership' : 'general'}">
+          <div class="erp-item-top">
+            <h5 class="erp-item-title">${escapeHtml(item.title)}</h5>
+            <span class="erp-badge ${item.status === 'completed' ? 'completed' : 'pending'}">${item.status === 'completed' ? '답변완료' : '답변대기'}</span>
+          </div>
+          <div class="erp-fact-row">
+            ${renderFact('사용자', item.user_name || '-')}
+            ${renderFact('이메일', item.user_email || '-')}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('닉네임', item.user_nickname || '-')}
+            ${renderFact('전화번호', item.user_phone_number || '-')}
+            ${renderFact('생년월일', formatDateOnly(item.user_birth_date))}
+            ${renderFact('성별', getGenderLabel(item.user_gender_label || item.user_gender))}
+          </div>
+          <p class="erp-item-copy">${formatDate(item.created_at)}</p>
+        </article>
+      `).join('')
+        : '<div class="erp-empty-state">최근 문의가 없습니다.</div>';
+    recentEl.querySelectorAll('[data-recent-inquiry-id]').forEach((card) => {
+        card.addEventListener('click', async () => {
+            const id = Number(card.dataset.recentInquiryId);
+            const panel = card.dataset.recentInquiryType || 'general';
+            if (!id)
+                return;
+            if (panel === 'partnership') {
+                erpState.partnershipPage = 1;
+                erpState.selectedPartnershipId = id;
+            }
+            else {
+                erpState.inquiryPage = 1;
+                erpState.selectedInquiryId = id;
+            }
+            await loadInquiries(panel);
+            var _a;
+            (_a = document.getElementById(panel === 'partnership' ? 'erpPartnershipsSection' : 'erpInquiriesSection')) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+}
+function renderAdminNotes() {
+    const listEl = document.getElementById('erpNotesList');
+    if (!listEl)
+        return;
+    listEl.innerHTML = erpState.notes.length
+        ? erpState.notes.map((note) => `
+        <article class="erp-note-thread">
+          <div class="erp-note-main">
+            <div class="erp-item-top">
+              <strong>${escapeHtml(note.author.name || '운영자')}</strong>
+              <span class="erp-item-copy">${formatDate(note.created_at)}</span>
+            </div>
+            <p class="erp-detail-copy">${escapeHtml(note.content)}</p>
+            <p class="erp-item-copy">${escapeHtml(note.author.email || '-')}</p>
+            ${note.author.id === erpState.currentAdminUserId ? `
+              <div class="erp-chip-row">
+                <button type="button" class="erp-primary-btn" data-note-edit="${note.id}">메모 수정</button>
+                <button type="button" class="erp-primary-btn" data-note-delete="${note.id}">메모 삭제</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="erp-note-comments">
+            ${note.comments.length
+            ? note.comments.map((comment) => `
+                  <article class="erp-note-comment">
+                    <div class="erp-item-top">
+                      <strong>${escapeHtml(comment.author.name || '운영자')}</strong>
+                      <span class="erp-item-copy">${formatDate(comment.created_at)}</span>
+                    </div>
+                    <p class="erp-detail-copy">${escapeHtml(comment.content)}</p>
+                    ${comment.author.id === erpState.currentAdminUserId ? `
+                      <div class="erp-chip-row">
+                        <button type="button" class="erp-primary-btn" data-note-comment-edit="${comment.id}">댓글 수정</button>
+                        <button type="button" class="erp-primary-btn" data-note-comment-delete="${comment.id}">댓글 삭제</button>
+                      </div>
+                    ` : ''}
+                  </article>
+                `).join('')
+            : '<div class="erp-empty-state">아직 댓글이 없습니다.</div>'}
+          </div>
+          <div class="erp-note-comment-compose">
+            <textarea data-note-comment-id="${note.id}" placeholder="이 메모에 댓글 남기기"></textarea>
+            <button type="button" class="erp-primary-btn" data-note-comment-submit="${note.id}">댓글 등록</button>
+          </div>
+        </article>
+      `).join('')
+        : '<div class="erp-empty-state">등록된 운영 메모가 없습니다.</div>';
+    listEl.querySelectorAll('[data-note-comment-submit]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const noteId = Number(button.dataset.noteCommentSubmit);
+            if (!noteId)
+                return;
+            void submitAdminNoteComment(noteId);
+        });
+    });
+    listEl.querySelectorAll('[data-note-edit]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const noteId = Number(button.dataset.noteEdit);
+            if (!noteId)
+                return;
+            void updateAdminNote(noteId);
+        });
+    });
+    listEl.querySelectorAll('[data-note-delete]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const noteId = Number(button.dataset.noteDelete);
+            if (!noteId)
+                return;
+            void deleteAdminNote(noteId);
+        });
+    });
+    listEl.querySelectorAll('[data-note-comment-edit]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const commentId = Number(button.dataset.noteCommentEdit);
+            if (!commentId)
+                return;
+            void updateAdminNoteComment(commentId);
+        });
+    });
+    listEl.querySelectorAll('[data-note-comment-delete]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const commentId = Number(button.dataset.noteCommentDelete);
+            if (!commentId)
+                return;
+            void deleteAdminNoteComment(commentId);
+        });
+    });
+}
+async function loadAdminNotes() {
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        throw new Error('운영 메모를 불러오지 못했습니다.');
+    const data = await response.json();
+    erpState.notes = data.notes || [];
+    renderAdminNotes();
+}
+async function loadUsers() {
+    const params = new URLSearchParams({
+        skip: String((erpState.userPage - 1) * ERP_USER_PAGE_SIZE),
+        limit: String(ERP_USER_PAGE_SIZE),
+    });
+    if (erpState.userSearch)
+        params.set('search', erpState.userSearch);
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/users?${params.toString()}`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        throw new Error('사용자 목록을 불러오지 못했습니다.');
+    const data = (await response.json());
+    erpState.users = data.users;
+    erpState.userTotal = data.total;
+    if (!erpState.selectedUserId || !data.users.some((user) => user.id === erpState.selectedUserId)) {
+        erpState.selectedUserId = ((_a = data.users[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+    }
+    renderUserList();
+    renderUserPagination();
+    if (erpState.selectedUserId) {
+        await loadUserDetail(erpState.selectedUserId);
+    }
+    else {
+        const detailEl = document.getElementById('erpUserDetail');
+        if (detailEl)
+            detailEl.innerHTML = '<div class="erp-empty-state">조회된 사용자가 없습니다.</div>';
+    }
+    var _a;
+}
+function renderUserList() {
+    const listEl = document.getElementById('erpUsersList');
+    if (!listEl)
+        return;
+    listEl.innerHTML = erpState.users.length
+        ? erpState.users.map((user) => `
+        <article class="erp-user-item ${user.id === erpState.selectedUserId ? 'active' : ''}" data-user-id="${user.id}">
+          <div class="erp-item-top">
+            <h5 class="erp-item-title">${escapeHtml(user.nickname || user.name)}</h5>
+            <span class="erp-chip ${user.is_active ? 'ok' : 'danger'}">${user.is_active ? '활성' : '비활성'}</span>
+          </div>
+          <div class="erp-fact-row">
+            ${renderFact('이름', user.name || '-')}
+            ${renderFact('이메일', user.email)}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('전화번호', user.phone_number || '-')}
+            ${renderFact('생년월일', formatDateOnly(user.birth_date))}
+            ${renderFact('성별', getGenderLabel(user.gender_label || user.gender))}
+          </div>
+          <p class="erp-item-copy">최근 활동 ${formatDate(user.last_activity_at)}</p>
+          <div class="erp-chip-row" style="margin-top:10px;">
+            <span class="erp-chip ${getConsentChipClass(user.consents.marketing_notice)}">마케팅 ${user.consents.marketing_notice ? '동의' : '미동의'}</span>
+            <span class="erp-chip ${getConsentChipClass(user.consents.personalization_status)}">개인화 ${escapeHtml(user.consents.personalization_status)}</span>
+            <span class="erp-chip ${user.taste_profile.ready ? 'ok' : 'warn'}">성향 ${user.taste_profile.ready ? '있음' : '없음'}</span>
+          </div>
+          <div class="erp-stat-row" style="margin-top:10px;">
+            <span class="erp-item-copy">AI 토큰 ${user.ai_token_usage.estimated_total.toLocaleString('ko-KR')}</span>
+            <span class="erp-item-copy">문의 ${user.activity_counts.inquiries}</span>
+          </div>
+        </article>
+      `).join('')
+        : '<div class="erp-empty-state">조회된 사용자가 없습니다.</div>';
+    listEl.querySelectorAll('.erp-user-item').forEach((item) => {
+        item.addEventListener('click', () => {
+            const id = Number(item.dataset.userId);
+            if (!id)
+                return;
+            erpState.selectedUserId = id;
+            renderUserList();
+            void loadUserDetail(id);
+        });
+    });
+}
+function renderUserPagination() {
+    const el = document.getElementById('erpUserPagination');
+    if (!el)
+        return;
+    const totalPages = Math.ceil(erpState.userTotal / ERP_USER_PAGE_SIZE);
+    if (totalPages <= 1) {
+        el.innerHTML = '';
+        return;
+    }
+    let html = '';
+    for (let page = 1; page <= totalPages; page += 1) {
+        html += `<button type="button" class="${page === erpState.userPage ? 'active' : ''}" data-user-page="${page}">${page}</button>`;
+    }
+    el.innerHTML = html;
+    el.querySelectorAll('button[data-user-page]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const page = Number(button.dataset.userPage);
+            if (!page || page === erpState.userPage)
+                return;
+            erpState.userPage = page;
+            void loadUsers();
+        });
+    });
+}
+function renderUserDetail() {
+    const detailEl = document.getElementById('erpUserDetail');
+    if (!detailEl)
+        return;
+    const user = erpState.selectedUserDetail;
+    if (!user) {
+        detailEl.innerHTML = '<div class="erp-empty-state">조회된 사용자가 없습니다.</div>';
+        return;
+    }
+    detailEl.innerHTML = `
+    <div class="erp-detail-stack">
+      <div class="erp-detail-grid">
+        <section class="erp-detail-card">
+          <h5>계정 기본 정보</h5>
+          <dl>
+            <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(user.nickname || '-')}</dd></div>
+            <div class="erp-key-value"><dt>이름</dt><dd>${escapeHtml(user.name)}</dd></div>
+            <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(user.email)}</dd></div>
+            <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(user.phone_number || '-')}</dd></div>
+            <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(user.birth_date))}</dd></div>
+            <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(user.gender_label || user.gender))}</dd></div>
+            <div class="erp-key-value"><dt>가입 방식</dt><dd>${escapeHtml(getLoginProviderLabel(user.oauth_provider))}</dd></div>
+            <div class="erp-key-value"><dt>가입일</dt><dd>${formatDate(user.created_at)}</dd></div>
+            <div class="erp-key-value"><dt>최근 활동</dt><dd>${formatDate(user.last_activity_at)}</dd></div>
+          </dl>
+        </section>
+        <section class="erp-detail-card">
+          <h5>동의 및 설정 현황</h5>
+          <div class="erp-chip-row">
+            <span class="erp-chip ${getConsentChipClass(user.consents.email_notice)}">이메일 알림 ${user.consents.email_notice ? 'ON' : 'OFF'}</span>
+            <span class="erp-chip ${getConsentChipClass(user.consents.sms_notice)}">SMS 알림 ${user.consents.sms_notice ? 'ON' : 'OFF'}</span>
+            <span class="erp-chip ${getConsentChipClass(user.consents.marketing_notice)}">마케팅 ${user.consents.marketing_notice ? '동의' : '미동의'}</span>
+            <span class="erp-chip ${getConsentChipClass(user.consents.personalization_status)}">개인화 ${escapeHtml(user.consents.personalization_status)}</span>
+          </div>
+          <div style="margin-top:14px;">
+            <strong>${user.taste_profile.ready ? '독서 성향 프로필 존재' : '독서 성향 프로필 미생성'}</strong>
+            <div class="erp-fact-row" style="margin-top:10px;">
+              ${renderFact('독서 성향', user.taste_profile.summary || '생성된 프로필 요약이 없습니다.')}
+            </div>
+            <p class="erp-item-copy">신뢰도 ${user.taste_profile.confidence_score.toFixed(2)} / 갱신 ${formatDate(user.taste_profile.updated_at)}</p>
+          </div>
+        </section>
+        <section class="erp-detail-card">
+          <h5>활동 카운트</h5>
+          <strong>${(user.activity_counts.recommendations + user.activity_counts.discussions + user.activity_counts.sentence_posts + user.activity_counts.sentence_comments + user.activity_counts.sentence_actions + user.activity_counts.inquiries).toLocaleString('ko-KR')}</strong>
+          <div class="erp-chip-row">
+            <span class="erp-chip">문의 ${user.activity_counts.inquiries}</span>
+            <span class="erp-chip">AI 추천 ${user.activity_counts.recommendations}</span>
+            <span class="erp-chip">AI 토론 ${user.activity_counts.discussions}</span>
+            <span class="erp-chip">문장 작성 ${user.activity_counts.sentence_posts}</span>
+            <span class="erp-chip">댓글 ${user.activity_counts.sentence_comments}</span>
+            <span class="erp-chip">반응 ${user.activity_counts.sentence_actions}</span>
+          </div>
+        </section>
+        <section class="erp-detail-card">
+        <h5>AI 토큰 추정 사용량</h5>
+        <strong>${user.ai_token_usage.estimated_total.toLocaleString('ko-KR')}</strong>
+        <p class="erp-item-copy">최근 30일 ${user.ai_token_usage.estimated_30d.toLocaleString('ko-KR')}</p>
+        <p class="erp-item-copy">누적 추정 비용 ${formatKrw(user.ai_token_usage.estimated_total_cost_krw)} / 최근 30일 ${formatKrw(user.ai_token_usage.estimated_30d_cost_krw)}</p>
+        <p class="erp-item-copy">저장된 추천/토론 텍스트 길이 기준 추정치</p>
+      </section>
+      </div>
+      <section class="erp-detail-card">
+        <h5>사용자 활동 타임라인</h5>
+        <p class="erp-item-copy">전체 ${erpState.selectedUserActivityTotal.toLocaleString('ko-KR')}건 중 ${erpState.selectedUserActivities.length.toLocaleString('ko-KR')}건 표시</p>
+        <div class="erp-timeline-groups">
+          ${renderActivityTimelineGroups(erpState.selectedUserActivities, user.activity_counts)}
+        </div>
+        ${erpState.selectedUserActivities.length < erpState.selectedUserActivityTotal ? `
+          <div class="erp-pagination" style="margin-top:16px; justify-content:center;">
+            <button type="button" id="erpActivityMoreButton">활동 더보기</button>
+          </div>
+        ` : ''}
+      </section>
+      <section class="erp-detail-card">
+        <h5>최근 문의 이력</h5>
+        <div class="erp-mini-inquiries">
+          ${erpState.selectedUserRecentInquiries.length ? erpState.selectedUserRecentInquiries.map((item) => `
+            <article class="erp-mini-inquiry-item">
+              <div class="erp-item-top">
+                <h5 class="erp-item-title">${escapeHtml(item.title)}</h5>
+                <span class="erp-badge ${item.status === 'completed' ? 'completed' : 'pending'}">${item.status === 'completed' ? '답변완료' : '답변대기'}</span>
+              </div>
+              <div class="erp-fact-row">
+                ${renderFact('분류', getCategoryLabel(item.category))}
+                ${renderFact('접수일', formatDate(item.created_at))}
+              </div>
+              <p class="erp-detail-copy">${escapeHtml(item.content)}</p>
+              ${item.admin_reply ? `
+                <div class="erp-fact-row" style="margin-top:10px;">
+                  ${renderFact('답변', item.admin_reply)}
+                </div>
+              ` : ''}
+            </article>
+          `).join('') : '<div class="erp-empty-state">문의 이력이 없습니다.</div>'}
+        </div>
+      </section>
+    </div>
+  `;
+    detailEl.querySelectorAll('.erp-timeline-toggle').forEach((button) => {
+        button.addEventListener('click', () => {
+            const group = button.closest('.erp-timeline-group');
+            if (!group)
+                return;
+            group.classList.toggle('is-open');
+        });
+    });
+    (_a = detailEl.querySelector('#erpActivityMoreButton')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
+        if (!erpState.selectedUserId)
+            return;
+        void loadUserDetail(erpState.selectedUserId, true);
+    });
+    var _a;
+}
+async function loadUserDetail(userId, append = false) {
+    const activitySkip = append ? erpState.selectedUserActivities.length : 0;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/users/${userId}?activity_skip=${activitySkip}&activity_limit=${ERP_ACTIVITY_PAGE_SIZE}`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        throw new Error('사용자 상세 정보를 불러오지 못했습니다.');
+    const data = (await response.json());
+    erpState.selectedUserDetail = data.user;
+    erpState.selectedUserActivityTotal = data.activity_total;
+    erpState.selectedUserRecentInquiries = data.recent_inquiries;
+    erpState.selectedUserActivities = append ? [...erpState.selectedUserActivities, ...data.activities] : data.activities;
+    renderUserDetail();
+}
+async function loadInquiries(panel = 'general') {
+    const isPartnership = panel === 'partnership';
+    const params = new URLSearchParams({
+        skip: String(((isPartnership ? erpState.partnershipPage : erpState.inquiryPage) - 1) * ERP_INQUIRY_PAGE_SIZE),
+        limit: String(ERP_INQUIRY_PAGE_SIZE),
+        status_filter: isPartnership ? erpState.partnershipStatus : erpState.inquiryStatus,
+        inquiry_type: isPartnership ? 'partnership' : 'general',
+    });
+    const search = isPartnership ? erpState.partnershipSearch : erpState.inquirySearch;
+    if (search)
+        params.set('search', search);
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/inquiries?${params.toString()}`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        throw new Error(isPartnership ? '제휴 목록을 불러오지 못했습니다.' : '문의 목록을 불러오지 못했습니다.');
+    const data = (await response.json());
+    if (isPartnership) {
+        erpState.partnerships = data.inquiries;
+        erpState.partnershipTotal = data.total;
+        if (!erpState.selectedPartnershipId || !data.inquiries.some((item) => item.id === erpState.selectedPartnershipId)) {
+            erpState.selectedPartnershipId = ((_a = data.inquiries[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+        }
+    }
+    else {
+        erpState.inquiries = data.inquiries;
+        erpState.inquiryTotal = data.total;
+        if (!erpState.selectedInquiryId || !data.inquiries.some((item) => item.id === erpState.selectedInquiryId)) {
+            erpState.selectedInquiryId = ((_b = data.inquiries[0]) === null || _b === void 0 ? void 0 : _b.id) || null;
+        }
+    }
+    renderInquiryList(panel);
+    renderInquiryPagination(panel);
+    renderInquiryDetail(panel);
+    var _a, _b;
+}
+async function loadBetaSurveys() {
+    let data;
+    if (erpState.betaSearch) {
+        const response = await fetch(`${ERP_API_BASE_URL}/api/v1/beta-surveys/admin?skip=0&limit=100`, {
+            headers: getAuthHeaders(),
+        });
+        if (!response.ok)
+            throw new Error('베타 설문 목록을 불러오지 못했습니다.');
+        const raw = (await response.json());
+        const keyword = erpState.betaSearch.toLowerCase();
+        const filtered = (raw.surveys || []).filter((item) => { var _a, _b, _c, _d, _e, _f; return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) || ((_b = item.user_name) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) || ((_c = item.user_nickname) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword)) || ((_d = item.opinion) === null || _d === void 0 ? void 0 : _d.toLowerCase().includes(keyword)) || ((_e = item.user_email) === null || _e === void 0 ? void 0 : _e.toLowerCase().includes(keyword)) || ((_f = item.user_phone_number) === null || _f === void 0 ? void 0 : _f.toLowerCase().includes(keyword)) || ((item.user_birth_date || '').toLowerCase().includes(keyword)) || getGenderLabel(item.user_gender_label || item.user_gender).toLowerCase().includes(keyword); });
+        const start = (erpState.betaPage - 1) * ERP_INQUIRY_PAGE_SIZE;
+        data = {
+            total: filtered.length,
+            surveys: filtered.slice(start, start + ERP_INQUIRY_PAGE_SIZE),
+        };
+    }
+    else {
+        const params = new URLSearchParams({
+            skip: String((erpState.betaPage - 1) * ERP_INQUIRY_PAGE_SIZE),
+            limit: String(ERP_INQUIRY_PAGE_SIZE),
+        });
+        const response = await fetch(`${ERP_API_BASE_URL}/api/v1/beta-surveys/admin?${params.toString()}`, {
+            headers: getAuthHeaders(),
+        });
+        if (!response.ok)
+            throw new Error('베타 설문 목록을 불러오지 못했습니다.');
+        data = (await response.json());
+    }
+    const statsResponse = await fetch(`${ERP_API_BASE_URL}/api/v1/beta-surveys/admin/stats/summary`, {
+        headers: getAuthHeaders(),
+    });
+    if (!statsResponse.ok)
+        throw new Error('베타 설문 통계를 불러오지 못했습니다.');
+    const stats = (await statsResponse.json());
+    erpState.betaSurveys = data.surveys;
+    erpState.betaTotal = data.total;
+    if (!erpState.selectedBetaSurveyId || !data.surveys.some((item) => item.id === erpState.selectedBetaSurveyId)) {
+        erpState.selectedBetaSurveyId = ((_a = data.surveys[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+    }
+    renderBetaSurveySummary(stats);
+    renderBetaSurveyList();
+    renderBetaSurveyPagination();
+    renderBetaSurveyDetail();
+    var _a;
+}
+function renderInquiryList(panel = 'general') {
+    const isPartnership = panel === 'partnership';
+    const listEl = document.getElementById(isPartnership ? 'erpPartnershipList' : 'erpInquiriesList');
+    if (!listEl)
+        return;
+    const items = isPartnership ? erpState.partnerships : erpState.inquiries;
+    const selectedId = isPartnership ? erpState.selectedPartnershipId : erpState.selectedInquiryId;
+    listEl.innerHTML = items.length
+        ? items.map((item) => `
+        <article class="erp-inquiry-item ${item.id === selectedId ? 'active' : ''}" ${isPartnership ? `data-partnership-id="${item.id}"` : `data-inquiry-id="${item.id}"`}>
+          <div class="erp-item-top">
+            <h5 class="erp-item-title">${escapeHtml(item.title)}</h5>
+            <span class="erp-badge ${item.status === 'completed' ? 'completed' : 'pending'}">${item.status === 'completed' ? '답변완료' : '답변대기'}</span>
+          </div>
+          <div class="erp-fact-row">
+            ${renderFact('사용자', item.user_name || '-')}
+            ${renderFact('이메일', item.user_email || '-')}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('닉네임', item.user_nickname || '-')}
+            ${renderFact('전화번호', item.user_phone_number || '-')}
+            ${renderFact('생년월일', formatDateOnly(item.user_birth_date))}
+            ${renderFact('성별', getGenderLabel(item.user_gender_label || item.user_gender))}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('분류', getCategoryLabel(item.category))}
+            ${renderFact('접수일', formatDate(item.created_at))}
+          </div>
+          <div class="erp-chip-row" style="margin-top:10px;">
+            ${item.is_partnership ? '<span class="erp-badge partnership">제휴 문의</span>' : '<span class="erp-badge">일반 문의</span>'}
+          </div>
+        </article>
+      `).join('')
+        : `<div class="erp-empty-state">조회된 ${isPartnership ? '제휴 문의' : '문의'}가 없습니다.</div>`;
+    listEl.querySelectorAll('.erp-inquiry-item').forEach((item) => {
+        item.addEventListener('click', () => {
+            const id = Number(isPartnership ? item.dataset.partnershipId : item.dataset.inquiryId);
+            if (!id)
+                return;
+            if (isPartnership) {
+                erpState.selectedPartnershipId = id;
+            }
+            else {
+                erpState.selectedInquiryId = id;
+            }
+            renderInquiryList(panel);
+            renderInquiryDetail(panel);
+        });
+    });
+}
+function renderInquiryPagination(panel = 'general') {
+    const isPartnership = panel === 'partnership';
+    const el = document.getElementById(isPartnership ? 'erpPartnershipPagination' : 'erpInquiryPagination');
+    if (!el)
+        return;
+    const totalPages = Math.ceil((isPartnership ? erpState.partnershipTotal : erpState.inquiryTotal) / ERP_INQUIRY_PAGE_SIZE);
+    if (totalPages <= 1) {
+        el.innerHTML = '';
+        return;
+    }
+    let html = '';
+    for (let page = 1; page <= totalPages; page += 1) {
+        html += `<button type="button" class="${page === (isPartnership ? erpState.partnershipPage : erpState.inquiryPage) ? 'active' : ''}" ${isPartnership ? `data-partnership-page="${page}"` : `data-inquiry-page="${page}"`}>${page}</button>`;
+    }
+    el.innerHTML = html;
+    el.querySelectorAll('button').forEach((button) => {
+        button.addEventListener('click', () => {
+            const page = Number(isPartnership ? button.dataset.partnershipPage : button.dataset.inquiryPage);
+            if (!page || page === (isPartnership ? erpState.partnershipPage : erpState.inquiryPage))
+                return;
+            if (isPartnership) {
+                erpState.partnershipPage = page;
+            }
+            else {
+                erpState.inquiryPage = page;
+            }
+            void loadInquiries(panel);
+        });
+    });
+}
+function renderInquiryDetail(panel = 'general') {
+    const isPartnership = panel === 'partnership';
+    const detailEl = document.getElementById(isPartnership ? 'erpPartnershipDetail' : 'erpInquiryDetail');
+    if (!detailEl)
+        return;
+    const items = isPartnership ? erpState.partnerships : erpState.inquiries;
+    const selectedId = isPartnership ? erpState.selectedPartnershipId : erpState.selectedInquiryId;
+    const item = items.find((entry) => entry.id === selectedId);
+    if (!item) {
+        detailEl.innerHTML = `<div class="erp-empty-state">왼쪽 목록에서 ${isPartnership ? '제휴 문의' : '문의'}를 선택하세요.</div>`;
+        return;
+    }
+    detailEl.innerHTML = `
+    <div class="erp-detail-stack">
+      <section class="erp-detail-card">
+        <h5>${isPartnership ? '제휴 기본 정보' : '문의 기본 정보'}</h5>
+        <dl>
+          <div class="erp-key-value"><dt>${isPartnership ? '제휴 번호' : '문의 번호'}</dt><dd>#${item.id}</dd></div>
+          <div class="erp-key-value"><dt>유형</dt><dd>${escapeHtml(getCategoryLabel(item.category))}${item.is_partnership ? ' / 제휴 문의' : ' / 일반 문의'}</dd></div>
+          <div class="erp-key-value"><dt>상태</dt><dd>${item.status === 'completed' ? '답변완료' : '답변대기'}</dd></div>
+          <div class="erp-key-value"><dt>등록일</dt><dd>${formatDate(item.created_at)}</dd></div>
+        </dl>
+      </section>
+      <section class="erp-detail-card">
+        <h5>문의자 정보</h5>
+        <dl>
+          <div class="erp-key-value"><dt>이름</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
+          <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.user_nickname || '-')}</dd></div>
+          <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
+          <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(item.user_phone_number || '-')}</dd></div>
+          <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(item.user_birth_date))}</dd></div>
+          <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(item.user_gender_label || item.user_gender))}</dd></div>
+        </dl>
+      </section>
+      <section class="erp-detail-card">
+        <h5>${isPartnership ? '제휴 내용' : '문의 내용'}</h5>
+        <p class="erp-detail-copy">${escapeHtml(item.content)}</p>
+      </section>
+      <section class="erp-detail-card">
+        <h5>답변</h5>
+        <p class="erp-detail-copy">${escapeHtml(item.admin_reply || '아직 등록된 답변이 없습니다.')}</p>
+      </section>
+      ${item.status === 'completed' ? `
+        <section class="erp-detail-card">
+          <h5>답변 상태</h5>
+          <div class="erp-inquiry-actions">
+            <button type="button" class="erp-primary-btn" disabled>답변 완료</button>
+          </div>
+        </section>
+      ` : `
+        <section class="erp-detail-card">
+          <h5>답변 작성</h5>
+          <div class="erp-detail-reply">
+            <textarea id="${isPartnership ? 'erpPartnershipReplyTextarea' : 'erpReplyTextarea'}" placeholder="운영자가 사용자에게 전달할 답변을 작성하세요."></textarea>
+            <div class="erp-inquiry-actions">
+              <button type="button" class="erp-primary-btn" id="${isPartnership ? 'erpPartnershipReplySubmitBtn' : 'erpReplySubmitBtn'}" data-inquiry-id="${item.id}">답변 저장</button>
+            </div>
+          </div>
+        </section>
+      `}
+    </div>
+  `;
+    if (item.status !== 'completed') {
+        const submitBtn = document.getElementById(isPartnership ? 'erpPartnershipReplySubmitBtn' : 'erpReplySubmitBtn');
+        submitBtn === null || submitBtn === void 0 ? void 0 : submitBtn.addEventListener('click', () => {
+            void submitInquiryReply(item.id, panel);
+        });
+    }
+}
+function renderBetaSurveySummary(stats) {
+    const el = document.getElementById('erpBetaSummaryGrid');
+    if (!el)
+        return;
+    const cards = [
+        ['전체 설문', stats.total, '현재까지 제출된 전체 응답'],
+        ['매일 사용', stats.daily, '고빈도 이용자 응답'],
+        ['주간 3회 이상', stats.weekly, '중간 빈도 이용자 응답'],
+        ['처음 사용', stats.first, '신규 체험 사용자 응답'],
+    ];
+    el.innerHTML = cards.map(([label, value, sub]) => `
+    <article class="erp-card">
+      <p class="erp-card-label">${label}</p>
+      <p class="erp-card-value">${value}</p>
+      <p class="erp-card-sub">${sub}</p>
+    </article>
+  `).join('');
+}
+function renderBetaSurveyList() {
+    const listEl = document.getElementById('erpBetaList');
+    if (!listEl)
+        return;
+    listEl.innerHTML = erpState.betaSurveys.length
+        ? erpState.betaSurveys.map((item) => `
+        <article class="erp-inquiry-item ${item.id === erpState.selectedBetaSurveyId ? 'active' : ''}" data-beta-id="${item.id}">
+          <div class="erp-item-top">
+            <h5 class="erp-item-title">${escapeHtml(item.nickname)}</h5>
+            <span class="erp-badge completed">만족도 ${item.satisfaction}/5</span>
+          </div>
+          <div class="erp-fact-row">
+            ${renderFact('실명', item.user_name || '-')}
+            ${renderFact('닉네임', item.user_nickname || '-')}
+            ${renderFact('이메일', item.user_email || '-')}
+            ${renderFact('사용 빈도', getUsageLevelLabel(item.usage_level))}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('전화번호', item.user_phone_number || '-')}
+            ${renderFact('생년월일', formatDateOnly(item.user_birth_date))}
+            ${renderFact('성별', getGenderLabel(item.user_gender_label || item.user_gender))}
+          </div>
+          <p class="erp-item-copy">${formatDate(item.created_at)}</p>
+        </article>
+      `).join('')
+        : '<div class="erp-empty-state">조회된 베타 설문이 없습니다.</div>';
+    listEl.querySelectorAll('.erp-inquiry-item').forEach((item) => {
+        item.addEventListener('click', () => {
+            const id = Number(item.dataset.betaId);
+            if (!id)
+                return;
+            erpState.selectedBetaSurveyId = id;
+            renderBetaSurveyList();
+            renderBetaSurveyDetail();
+        });
+    });
+}
+function renderBetaSurveyPagination() {
+    const el = document.getElementById('erpBetaPagination');
+    if (!el)
+        return;
+    const totalPages = Math.ceil(erpState.betaTotal / ERP_INQUIRY_PAGE_SIZE);
+    if (totalPages <= 1) {
+        el.innerHTML = '';
+        return;
+    }
+    let html = '';
+    for (let page = 1; page <= totalPages; page += 1) {
+        html += `<button type="button" class="${page === erpState.betaPage ? 'active' : ''}" data-beta-page="${page}">${page}</button>`;
+    }
+    el.innerHTML = html;
+    el.querySelectorAll('button[data-beta-page]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const page = Number(button.dataset.betaPage);
+            if (!page || page === erpState.betaPage)
+                return;
+            erpState.betaPage = page;
+            void loadBetaSurveys();
+        });
+    });
+}
+function renderBetaSurveyDetail() {
+    const detailEl = document.getElementById('erpBetaDetail');
+    if (!detailEl)
+        return;
+    const item = erpState.betaSurveys.find((entry) => entry.id === erpState.selectedBetaSurveyId);
+    if (!item) {
+        detailEl.innerHTML = '<div class="erp-empty-state">왼쪽 목록에서 설문을 선택하세요.</div>';
+        return;
+    }
+    detailEl.innerHTML = `
+    <div class="erp-detail-stack">
+      <section class="erp-detail-card">
+        <h5>응답 기본 정보</h5>
+        <dl>
+          <div class="erp-key-value"><dt>설문 번호</dt><dd>#${item.id}</dd></div>
+          <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.nickname)}</dd></div>
+          <div class="erp-key-value"><dt>실명</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
+          <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
+          <div class="erp-key-value"><dt>사용 빈도</dt><dd>${escapeHtml(getUsageLevelLabel(item.usage_level))}</dd></div>
+          <div class="erp-key-value"><dt>만족도</dt><dd>${item.satisfaction}/5</dd></div>
+          <div class="erp-key-value"><dt>제출일</dt><dd>${formatDate(item.created_at)}</dd></div>
+        </dl>
+      </section>
+      <section class="erp-detail-card">
+        <h5>작성자 정보</h5>
+        <dl>
+          <div class="erp-key-value"><dt>이름</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
+          <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.user_nickname || item.nickname || '-')}</dd></div>
+          <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
+          <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(item.user_phone_number || '-')}</dd></div>
+          <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(item.user_birth_date))}</dd></div>
+          <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(item.user_gender_label || item.user_gender))}</dd></div>
+        </dl>
+      </section>
+      <section class="erp-detail-card">
+        <h5>자유 의견</h5>
+        <div class="erp-fact-row">
+          ${renderFact('의견', item.opinion)}
+        </div>
+      </section>
+    </div>
+  `;
+}
+async function submitInquiryReply(inquiryId, panel = 'general') {
+    const textarea = document.getElementById(panel === 'partnership' ? 'erpPartnershipReplyTextarea' : 'erpReplyTextarea');
+    const reply = (textarea === null || textarea === void 0 ? void 0 : textarea.value.trim()) || '';
+    if (!reply) {
+        setStatus('답변 내용을 입력해주세요.', true);
+        return;
+    }
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/inquiries/admin/${inquiryId}/reply`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ admin_reply: reply }),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '답변 저장에 실패했습니다.');
+    }
+    setStatus(`문의 #${inquiryId} 답변을 저장했습니다.`);
+    await Promise.all([loadSummary(), loadInquiries('general'), loadInquiries('partnership')]);
+}
+async function submitAdminNote() {
+    const textarea = document.getElementById('erpNoteTextarea');
+    const content = (textarea === null || textarea === void 0 ? void 0 : textarea.value.trim()) || '';
+    if (!content) {
+        setStatus('메모 내용을 입력해주세요.', true);
+        return;
+    }
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ content }),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 등록에 실패했습니다.');
+    }
+    if (textarea)
+        textarea.value = '';
+    setStatus('운영 메모를 등록했습니다.');
+    await loadAdminNotes();
+}
+async function submitAdminNoteComment(noteId) {
+    const textarea = document.querySelector(`[data-note-comment-id="${noteId}"]`);
+    const content = (textarea === null || textarea === void 0 ? void 0 : textarea.value.trim()) || '';
+    if (!content) {
+        setStatus('댓글 내용을 입력해주세요.', true);
+        return;
+    }
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/${noteId}/comments`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ content }),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 댓글 등록에 실패했습니다.');
+    }
+    setStatus(`운영 메모 #${noteId} 댓글을 등록했습니다.`);
+    await loadAdminNotes();
+}
+async function updateAdminNote(noteId) {
+    const note = erpState.notes.find((entry) => entry.id === noteId);
+    if (!note)
+        return;
+    const content = (window.prompt('메모 내용을 수정하세요.', note.content) || '').trim();
+    if (!content)
+        return;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/${noteId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ content }),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 수정에 실패했습니다.');
+    }
+    setStatus(`운영 메모 #${noteId} 수정이 완료되었습니다.`);
+    await loadAdminNotes();
+}
+async function deleteAdminNote(noteId) {
+    if (!window.confirm('이 메모를 삭제하시겠습니까?'))
+        return;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/${noteId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 삭제에 실패했습니다.');
+    }
+    setStatus(`운영 메모 #${noteId} 삭제가 완료되었습니다.`);
+    await loadAdminNotes();
+}
+async function updateAdminNoteComment(commentId) {
+    const comment = erpState.notes.flatMap((note) => note.comments).find((entry) => entry.id === commentId);
+    if (!comment)
+        return;
+    const content = (window.prompt('댓글 내용을 수정하세요.', comment.content) || '').trim();
+    if (!content)
+        return;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/comments/${commentId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ content }),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 댓글 수정에 실패했습니다.');
+    }
+    setStatus(`운영 메모 댓글 #${commentId} 수정이 완료되었습니다.`);
+    await loadAdminNotes();
+}
+async function deleteAdminNoteComment(commentId) {
+    if (!window.confirm('이 댓글을 삭제하시겠습니까?'))
+        return;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 댓글 삭제에 실패했습니다.');
+    }
+    setStatus(`운영 메모 댓글 #${commentId} 삭제가 완료되었습니다.`);
+    await loadAdminNotes();
+}
+function bindEvents() {
+    document.querySelectorAll('[data-scroll-target]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const targetId = button.dataset.scrollTarget;
+            if (!targetId)
+                return;
+            var _a;
+            (_a = document.getElementById(targetId)) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    (_a = document.getElementById('erpRefreshBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
+        void initializeData();
+    });
+    (_b = document.getElementById('erpNoteSubmitBtn')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', () => {
+        void submitAdminNote();
+    });
+    (_c = document.getElementById('erpUserSearchBtn')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', () => {
+        const input = document.getElementById('erpUserSearchInput');
+        erpState.userSearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.userPage = 1;
+        void loadUsers();
+    });
+    (_d = document.getElementById('erpInquirySearchBtn')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', () => {
+        const input = document.getElementById('erpInquirySearchInput');
+        erpState.inquirySearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.inquiryPage = 1;
+        void loadInquiries('general');
+    });
+    (_e = document.getElementById('erpPartnershipSearchBtn')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', () => {
+        const input = document.getElementById('erpPartnershipSearchInput');
+        erpState.partnershipSearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.partnershipPage = 1;
+        void loadInquiries('partnership');
+    });
+    (_f = document.getElementById('erpBetaSearchBtn')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', () => {
+        const input = document.getElementById('erpBetaSearchInput');
+        erpState.betaSearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.betaPage = 1;
+        void loadBetaSurveys();
+    });
+    (_g = document.getElementById('erpInquiryStatusFilter')) === null || _g === void 0 ? void 0 : _g.addEventListener('change', (event) => {
+        erpState.inquiryStatus = event.target.value;
+        erpState.inquiryPage = 1;
+        void loadInquiries('general');
+    });
+    (_h = document.getElementById('erpPartnershipStatusFilter')) === null || _h === void 0 ? void 0 : _h.addEventListener('change', (event) => {
+        erpState.partnershipStatus = event.target.value;
+        erpState.partnershipPage = 1;
+        void loadInquiries('partnership');
+    });
+}
+async function initializeData() {
+    setStatus('ERP 데이터를 불러오는 중입니다...');
+    await Promise.all([loadSummary(), loadUsers(), loadInquiries('general'), loadInquiries('partnership'), loadBetaSurveys(), loadAdminNotes()]);
+    setStatus('ERP 데이터가 최신 상태로 갱신되었습니다.');
+}
+async function initErpPage() {
+    const currentUser = await fetchCurrentUser();
+    if (!currentUser) {
+        renderAuthRequired('로그인이 필요합니다.');
+        return;
+    }
+    if (!currentUser.is_admin) {
+        renderAuthRequired('관리자 권한이 필요한 페이지입니다.');
+        return;
+    }
+    document.body.classList.remove('erp-locked');
+    erpState.currentAdminUserId = currentUser.id;
+    bindEvents();
+    try {
+        await initializeData();
+    }
+    catch (error) {
+        console.error(error);
+        setStatus(error instanceof Error ? error.message : 'ERP 초기화에 실패했습니다.', true);
+    }
+}
+document.addEventListener('DOMContentLoaded', () => {
+    void initErpPage();
+});
+export {};

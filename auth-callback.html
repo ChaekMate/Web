@@ -169,6 +169,7 @@
                     profileImage: profile?.profile_image || DEFAULT_PROFILE_IMAGE,
                     isPremium: false
                 }));
+                return profile?.profile_completed === true;
             })
             .catch(() => {
                 localStorage.setItem('userInfo', JSON.stringify({
@@ -176,16 +177,17 @@
                     profileImage: DEFAULT_PROFILE_IMAGE,
                     isPremium: false
                 }));
+                return false;
             })
-            .finally(() => {
+            .then((profileCompleted) => {
                 const redirectPath = resolveRedirectPath();
                 console.log('✅ 토큰 및 사용자 정보 저장 완료');
-                statusMessage.textContent = isNewUser
-                    ? '로그인 성공! 동의 페이지로 이동합니다...'
+                statusMessage.textContent = isNewUser || !profileCompleted
+                    ? '로그인 성공! 정보 입력 페이지로 이동합니다...'
                     : '로그인 성공! 이전 페이지로 이동합니다...';
                 setTimeout(() => {
-                    const nextPath = isNewUser
-                        ? `/marketing-consent.html?redirect=${encodeURIComponent(redirectPath)}`
+                    const nextPath = isNewUser || !profileCompleted
+                        ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
                         : redirectPath;
                     console.log('↩️ 리다이렉트:', nextPath);
                     window.location.href = nextPath;

@@ -91,6 +91,7 @@ function renderBooks(books) {
 }
 // 테마 한글 라벨
 function getThemeLabel(theme) {
+    const normalized = String(theme || '').trim().toLowerCase();
     const labels = {
         'work': '업무/성장',
         'healing': '힐링/위로',
@@ -103,9 +104,13 @@ function getThemeLabel(theme) {
         'humanities': '인문',
         'science': '과학',
         'children': '아동',
-        'comic': '만화'
+        'comic': '만화',
+        'art': '예술/디자인',
+        'history': '역사',
+        'philosophy': '철학',
+        'technology': '기술'
     };
-    return labels[theme] || theme;
+    return labels[normalized] || '도서';
 }
 function toSafeRating(value) {
     const numeric = Number(value);

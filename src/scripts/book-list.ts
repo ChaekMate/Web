@@ -90,7 +90,10 @@ const themeLabelMap: Record<string, string> = {
     science: '과학',
     children: '아동',
     comic: '만화',
-    art: '예술/디자인'
+    art: '예술/디자인',
+    history: '역사',
+    philosophy: '철학',
+    technology: '기술',
 };
 
 const state = {
@@ -139,7 +142,8 @@ function updateCategoryHeader(category: string): void {
 }
 
 function getThemeLabel(theme: string): string {
-    return themeLabelMap[theme] || theme || '도서';
+    const normalized = String(theme || '').trim().toLowerCase();
+    return themeLabelMap[normalized] || '도서';
 }
 
 function toSafeRating(value: unknown): number {

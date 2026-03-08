@@ -43,7 +43,12 @@ interface MyPageOverviewResponse {
         profile: {
             id: number;
             name: string;
+            nickname?: string | null;
             email: string;
+            phone_number?: string | null;
+            birth_date?: string | null;
+            gender?: string | null;
+            profile_completed?: boolean;
             profile_image?: string;
             joined_at: string | null;
         };
@@ -928,37 +933,7 @@ function initActions(): void {
     });
 
     editProfileBtn?.addEventListener('click', async () => {
-        const currentName = (document.getElementById('profileName')?.textContent || '').trim();
-        const nextName = prompt('변경할 이름을 입력하세요.', currentName);
-        if (!nextName) return;
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/mypage/profile`, {
-                method: 'PATCH',
-                headers: getAuthHeaders(),
-                body: JSON.stringify({ name: nextName }),
-            });
-            const result = await response.json();
-
-            if (!response.ok || !result.success) {
-                throw new Error(result.detail || '이름 변경에 실패했습니다.');
-            }
-
-            const profileName = document.getElementById('profileName');
-            if (profileName) profileName.textContent = result.data.name;
-
-            const userInfoStr = localStorage.getItem('userInfo');
-            if (userInfoStr) {
-                const userInfo = JSON.parse(userInfoStr);
-                userInfo.username = result.data.name;
-                localStorage.setItem('userInfo', JSON.stringify(userInfo));
-            }
-
-            alert('이름이 수정되었습니다.');
-        } catch (error) {
-            console.error(error);
-            alert('이름 수정 중 오류가 발생했습니다.');
-        }
+        window.location.href = `/profile-required.html?mode=edit&redirect=${encodeURIComponent('/mypage.html')}`;
     });
 
     changePasswordBtn?.addEventListener('click', () => {

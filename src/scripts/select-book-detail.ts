@@ -15,6 +15,7 @@ interface BookDetail {
     price: number;
     rating: number;
     theme?: string;
+    category?: string;
     published_date?: string | null;
     page_count?: number | null;
     match_score?: number | null;
@@ -47,11 +48,27 @@ function formatDate(input?: string | null): string {
     return input.replace(/-/g, '.');
 }
 
-function resolveCategoryLabel(theme?: string): string {
-    if (!theme) return '에세이';
-    if (theme === 'work' || theme === 'growth' || theme === 'goals') return '경제/경영/자기계발';
-    if (theme === 'healing') return '인문/사회/역사';
-    return theme;
+function resolveCategoryLabel(themeOrCategory?: string): string {
+    const normalized = String(themeOrCategory || '').trim().toLowerCase();
+    const labelMap: Record<string, string> = {
+        work: '경제/경영/자기계발',
+        growth: '경제/경영/자기계발',
+        goals: '경제/경영/자기계발',
+        healing: '인문/사회/역사',
+        humanities: '인문/사회/역사',
+        science: '과학/기술',
+        economics: '경제/경영',
+        'self-improvement': '자기계발',
+        novel: '소설/시/희곡',
+        essay: '에세이',
+        art: '예술/디자인',
+        children: '아동',
+        comic: '만화',
+        history: '역사',
+        philosophy: '철학',
+        technology: '기술',
+    };
+    return labelMap[normalized] || '도서';
 }
 
 function toSafeRating(value: unknown): number {
@@ -192,13 +209,13 @@ function renderBookDetail(book: BookDetail): void {
     if (breadcrumbTitleEl) breadcrumbTitleEl.textContent = book.title || '도서 상세';
     if (authorEl) authorEl.textContent = book.author || '저자 정보 없음';
     if (publisherEl) publisherEl.textContent = book.publisher || '출판사 정보 없음';
-    if (categoryEl) categoryEl.textContent = resolveCategoryLabel(book.theme);
+    if (categoryEl) categoryEl.textContent = resolveCategoryLabel(book.theme || book.category);
     if (descEl) descEl.textContent = book.description || '도서 설명이 없습니다.';
     if (priceEl) priceEl.textContent = `${(book.price || 0).toLocaleString()}원`;
     if (ratingEl) ratingEl.textContent = `★ ${displayRating.toFixed(1)}`;
     if (isbnEl) isbnEl.textContent = book.isbn || '-';
     if (dateEl) dateEl.textContent = formatDate(book.published_date);
-    if (pageCountEl) pageCountEl.textContent = book.page_count ? `${book.page_count} pages` : '-';
+    if (pageCountEl) pageCountEl.textContent = book.page_count ? `${book.page_count}페이지` : '-';
 
     if (imageEl) {
         imageEl.src = book.cover_image || DEFAULT_IMAGE;

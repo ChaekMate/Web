@@ -66,6 +66,7 @@ async function fetchHeaderUserInfo(token) {
                 username: data.data.profile.name || '사용자',
                 profileImage: data.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,
                 isPremium: false,
+                profileCompleted: data.data.profile.profile_completed === true,
             };
         }
     }
@@ -76,6 +77,7 @@ async function fetchHeaderUserInfo(token) {
         username: '사용자',
         profileImage: DEFAULT_PROFILE_IMAGE,
         isPremium: false,
+        profileCompleted: false,
     };
 }
 async function submitSocialComplete(email, pendingToken) {
@@ -138,11 +140,11 @@ function initSocialComplete() {
             localStorage.setItem('userInfo', JSON.stringify(userInfo));
             const redirectPath = resolvePostLoginRedirectPath();
             if (noticeText)
-                noticeText.textContent = data.is_new_user
-                    ? '로그인 완료! 동의 페이지로 이동합니다.'
+                noticeText.textContent = data.is_new_user || !userInfo.profileCompleted
+                    ? '로그인 완료! 정보 입력 페이지로 이동합니다.'
                     : '로그인 완료! 이동 중입니다.';
-            window.location.href = data.is_new_user
-                ? `/marketing-consent.html?redirect=${encodeURIComponent(redirectPath)}`
+            window.location.href = data.is_new_user || !userInfo.profileCompleted
+                ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
                 : redirectPath;
         }
         catch (error) {

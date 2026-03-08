@@ -105,7 +105,7 @@ const handleSubmit = async (event: Event): Promise<void> => {
     usageLevel.value = '';
     satisfaction.value = '';
     opinion.value = '';
-    setStatusMessage('설문 응답이 저장되었습니다. 관리자 페이지에서 바로 확인할 수 있습니다.');
+    setStatusMessage('설문 응답이 저장되었습니다. ERP 페이지에서 바로 확인할 수 있습니다.');
     alert('설문 응답이 저장되었습니다. 감사합니다!');
   } catch {
     setStatusMessage('설문 제출 중 오류가 발생했습니다.', true);
