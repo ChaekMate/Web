@@ -1,6 +1,6 @@
 console.log('ChaekMate MyPage loaded');
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const REVIEWS_PAGE_SIZE = 6;
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const TASTE_PROFILE_SETUP_PATH = '/taste-profile-setup.html';

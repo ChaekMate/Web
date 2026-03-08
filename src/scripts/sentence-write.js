@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 let selectedBook = null;
 const hashtags = [];
 let selectedPostImageFile = null;
@@ -45,7 +45,7 @@ function decodeJwtPayload(token) {
             .join(''));
         return JSON.parse(payloadJson);
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }

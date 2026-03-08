@@ -4,12 +4,46 @@ interface StoredUserInfo {
   username?: string;
 }
 
-const BETA_SURVEY_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BETA_SURVEY_API_BASE_URL = 'http://localhost:8000/api/v1';
+const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+const CSRF_HEADER_NAME = 'X-CSRF-Token';
 
 const getToken = (): string | null => {
   const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
   if (!raw) return null;
   return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+};
+
+const getCookieValue = (name: string): string | null => {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+};
+
+const ensureAccessToken = async (): Promise<string | null> => {
+  const existing = getToken();
+  if (existing) return existing;
+
+  const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+  if (!csrfToken) return null;
+
+  const response = await fetch(`${BETA_SURVEY_API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      [CSRF_HEADER_NAME]: csrfToken,
+    },
+    body: '{}',
+  });
+  if (!response.ok) return null;
+  const payload = await response.json().catch(() => null) as { access_token?: string } | null;
+  const accessToken = payload?.access_token?.trim() || '';
+  if (!accessToken) return null;
+  localStorage.setItem('access_token', accessToken);
+  localStorage.setItem('token', accessToken);
+  localStorage.setItem('isLoggedIn', 'true');
+  return accessToken;
 };
 
 const getStatusElement = (): HTMLElement | null => document.getElementById('betaSurveyStatus');
@@ -65,7 +99,7 @@ const applyStoredNickname = async (): Promise<void> => {
 const handleSubmit = async (event: Event): Promise<void> => {
   event.preventDefault();
 
-  const token = getToken();
+  const token = await ensureAccessToken();
   if (!token) {
     alert('로그인 후 설문 제출이 가능합니다.');
     window.location.href = `/login.html?redirect=${encodeURIComponent(window.location.pathname)}`;
@@ -86,6 +120,7 @@ const handleSubmit = async (event: Event): Promise<void> => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        [CSRF_HEADER_NAME]: getCookieValue(CSRF_COOKIE_NAME) || '',
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
@@ -113,6 +148,7 @@ const handleSubmit = async (event: Event): Promise<void> => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  void ensureAccessToken();
   void applyStoredNickname();
   const form = document.getElementById('betaSurveyForm') as HTMLFormElement | null;
   form?.addEventListener('submit', (event) => {

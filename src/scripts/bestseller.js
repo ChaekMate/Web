@@ -1,5 +1,5 @@
 console.log('📚 ChaekMate Bestseller 로드 완료!');
-const BESTSELLER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BESTSELLER_API_BASE_URL = 'http://localhost:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 // 현재 필터 상태
 let currentFilters = {

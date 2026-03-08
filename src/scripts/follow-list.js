@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const DEFAULT_AVATAR = '/src/images/default-profile.svg';
 const FOLLOWING_STORAGE_KEY = 'chaekmate_followed_users';
 const FOLLOWER_STORAGE_KEYS = ['chaekmate_follower_users', 'chaekmate_followers_users'];
@@ -105,7 +105,7 @@ function parseUserStorage(key) {
             .map(normalizeFollowedUser)
             .filter((item) => item !== null);
     }
-    catch (_a) {
+    catch {
         return [];
     }
 }
@@ -125,7 +125,11 @@ function loadFollowerUsers() {
                 merged.set(user.userId, user);
                 return;
             }
-            merged.set(user.userId, Object.assign(Object.assign(Object.assign({}, existing), user), { followerCount: typeof user.followerCount === 'number' ? user.followerCount : existing.followerCount }));
+            merged.set(user.userId, {
+                ...existing,
+                ...user,
+                followerCount: typeof user.followerCount === 'number' ? user.followerCount : existing.followerCount
+            });
         });
     });
     return Array.from(merged.values())
@@ -273,9 +277,12 @@ async function hydrateFollowerCounts(users) {
                 return user;
             if (result.data.self)
                 return null;
-            return Object.assign(Object.assign({}, user), { followerCount: Number(result.data.followers_count || 0) });
+            return {
+                ...user,
+                followerCount: Number(result.data.followers_count || 0)
+            };
         }
-        catch (_a) {
+        catch {
             return user;
         }
     }));
@@ -299,7 +306,7 @@ async function fetchCurrentUserId() {
             return null;
         return id;
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }

@@ -1,11 +1,46 @@
 export {};
 
-const MARKETING_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const MARKETING_API_BASE_URL = 'http://localhost:8000/api/v1';
+const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+const CSRF_HEADER_NAME = 'X-CSRF-Token';
 
 const getToken = (): string | null => {
   const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
   if (!raw) return null;
   return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+};
+
+const getCookieValue = (name: string): string | null => {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+};
+
+const ensureAccessToken = async (): Promise<string | null> => {
+  const existing = getToken();
+  if (existing) return existing;
+
+  const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+  if (!csrfToken) return null;
+
+  const response = await fetch(`${MARKETING_API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      [CSRF_HEADER_NAME]: csrfToken,
+    },
+    body: '{}',
+  });
+
+  if (!response.ok) return null;
+  const payload = await response.json().catch(() => null) as { access_token?: string } | null;
+  const accessToken = payload?.access_token?.trim() || '';
+  if (!accessToken) return null;
+  localStorage.setItem('access_token', accessToken);
+  localStorage.setItem('token', accessToken);
+  localStorage.setItem('isLoggedIn', 'true');
+  return accessToken;
 };
 
 const getRedirectPath = (): string => {
@@ -29,6 +64,7 @@ const updateMarketingConsent = async (token: string): Promise<void> => {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
+      [CSRF_HEADER_NAME]: getCookieValue(CSRF_COOKIE_NAME) || '',
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
@@ -46,6 +82,7 @@ const updateMarketingConsent = async (token: string): Promise<void> => {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
+      [CSRF_HEADER_NAME]: getCookieValue(CSRF_COOKIE_NAME) || '',
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ status: 'agreed' }),
@@ -73,20 +110,21 @@ const initMarketingConsentPage = (): void => {
   const agreeButton = document.getElementById('marketingAgreeBtn') as HTMLButtonElement | null;
   if (!agreeButton) return;
 
-  const token = getToken();
-  if (!token) {
-    window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
-    return;
-  }
-
-  void ensureRequiredProfileCompleted(token).then((isCompleted) => {
-    if (!isCompleted) {
-      window.location.href = `/profile-required.html?redirect=${encodeURIComponent(getRedirectPath())}`;
+  void ensureAccessToken().then((token) => {
+    if (!token) {
+      window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
+      return null;
     }
+    return ensureRequiredProfileCompleted(token).then((isCompleted) => {
+      if (!isCompleted) {
+        window.location.href = `/profile-required.html?redirect=${encodeURIComponent(getRedirectPath())}`;
+      }
+      return token;
+    });
   });
 
   agreeButton.addEventListener('click', async () => {
-    const token = getToken();
+    const token = await ensureAccessToken();
     if (!token) {
       window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
       return;

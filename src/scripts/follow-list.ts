@@ -1,6 +1,6 @@
 export {};
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const DEFAULT_AVATAR = '/src/images/default-profile.svg';
 const FOLLOWING_STORAGE_KEY = 'chaekmate_followed_users';
 const FOLLOWER_STORAGE_KEYS = ['chaekmate_follower_users', 'chaekmate_followers_users'];

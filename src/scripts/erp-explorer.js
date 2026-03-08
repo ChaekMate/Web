@@ -106,6 +106,7 @@ function renderPagination() {
     });
 }
 async function loadExplorer() {
+    var _a, _b;
     const params = new URLSearchParams({
         type: explorerState.type,
         skip: String((explorerState.page - 1) * ERP_EXPLORER_PAGE_SIZE),
@@ -118,12 +119,11 @@ async function loadExplorer() {
     });
     if (!response.ok)
         throw new Error('상세 리스트를 불러오지 못했습니다.');
-    const data = await response.json();
+    const data = (await response.json());
     explorerState.total = data.total;
     explorerState.items = data.items || [];
     if (!explorerState.selectedItemId || !explorerState.items.some((item) => item.id === explorerState.selectedItemId)) {
-        var _a;
-        explorerState.selectedItemId = ((_a = explorerState.items[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+        explorerState.selectedItemId = (_b = (_a = explorerState.items[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
     }
     const titleEl = document.getElementById('erpExplorerTitle');
     const descEl = document.getElementById('erpExplorerDescription');

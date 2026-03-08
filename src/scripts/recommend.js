@@ -50,7 +50,7 @@ function readLocalCache(key, allowStale = true) {
             return null;
         return parsed.value;
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }
@@ -65,7 +65,7 @@ function writeLocalCache(key, value, freshMs, staleMs) {
         };
         localStorage.setItem(key, JSON.stringify(payload));
     }
-    catch (_a) {
+    catch {
         // ignore
     }
 }
@@ -73,7 +73,7 @@ async function fetchWithTimeout(input, init = {}, timeoutMs = REQUEST_TIMEOUT_MS
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
-        return await fetch(input, Object.assign(Object.assign({}, init), { signal: controller.signal }));
+        return await fetch(input, { ...init, signal: controller.signal });
     }
     finally {
         window.clearTimeout(timeoutId);

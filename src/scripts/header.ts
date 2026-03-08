@@ -2,7 +2,7 @@ export {};
 
 console.log('HEADER TS START');
 
-const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HEADER_API_BASE_URL = 'http://localhost:8000/api/v1';
 const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 const SESSION_LAST_ACTIVITY_KEY = 'session_last_activity_at';
@@ -16,6 +16,8 @@ const NOTIFICATION_POLL_INTERVAL_MS = 30 * 1000;
 const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
 const MARKETING_CONSENT_PATH = '/marketing-consent.html';
 const PROFILE_REQUIRED_PATH = '/profile-required.html';
+const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+const CSRF_HEADER_NAME = 'X-CSRF-Token';
 const CONSENT_GATE_EXEMPT_PATHS = new Set([
   '/login.html',
   '/auth-callback.html',
@@ -91,6 +93,16 @@ function clearAccessTokenOnly(): void {
   localStorage.removeItem('token');
 }
 
+function getCookieValue(name: string): string | null {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function getCsrfToken(): string | null {
+  return getCookieValue(CSRF_COOKIE_NAME);
+}
+
 function normalizeToken(rawToken: string | null): string | null {
   if (!rawToken) return null;
   const normalized = rawToken.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
@@ -163,6 +175,8 @@ function persistAuthTokens(accessToken: string, refreshToken?: string | null): v
   localStorage.setItem('token', accessToken);
   if (refreshToken) {
     localStorage.setItem('refresh_token', refreshToken);
+  } else {
+    localStorage.removeItem('refresh_token');
   }
   localStorage.setItem('isLoggedIn', 'true');
 }
@@ -171,18 +185,24 @@ async function refreshSessionTokens(reason: string): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight;
 
   const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
-  if (isTokenExpired(refreshToken)) {
+  const csrfToken = getCsrfToken();
+  if (!refreshToken && !csrfToken) return false;
+  if (refreshToken && isTokenExpired(refreshToken)) {
     clearAuthStorage();
     return false;
   }
 
   refreshInFlight = (async () => {
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrfToken) {
+        headers[CSRF_HEADER_NAME] = csrfToken;
+      }
       const response = await fetch(`${HEADER_API_BASE_URL}/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
       });
 
       if (!response.ok) {
@@ -195,7 +215,7 @@ async function refreshSessionTokens(reason: string): Promise<boolean> {
       const result = await response.json();
       if (!result?.success || !result?.access_token) return false;
 
-      persistAuthTokens(result.access_token, result.refresh_token || refreshToken);
+      persistAuthTokens(result.access_token, result.refresh_token || refreshToken || null);
       touchActivity(true);
       console.log(`[session] token refreshed (${reason})`);
       return true;
@@ -212,9 +232,10 @@ async function refreshSessionTokens(reason: string): Promise<boolean> {
 async function maybeRefreshSession(reason: string, force = false): Promise<void> {
   const accessToken = normalizeToken(localStorage.getItem('access_token') || localStorage.getItem('token'));
   const refreshToken = getRefreshToken();
-  if (!refreshToken) return;
+  const csrfToken = getCsrfToken();
+  if (!refreshToken && !csrfToken) return;
 
-  if (isTokenExpired(refreshToken)) {
+  if (refreshToken && isTokenExpired(refreshToken)) {
     clearAuthStorage();
     return;
   }
@@ -321,7 +342,11 @@ function getStoredUserInfo(): UserInfo | null {
 }
 
 async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
-  const token = getValidAccessToken();
+  let token = getValidAccessToken();
+  if (!token) {
+    await maybeRefreshSession('hydrate', true);
+    token = getValidAccessToken();
+  }
   if (!token) return null;
 
   try {
@@ -1055,6 +1080,9 @@ const toggleProfileDropdown = (profileArea: HTMLElement, isAdmin: boolean): void
     <a href="/follow-list.html" class="dropdown-link">
       <i class="fa-solid fa-user-group"></i> 팔로우 관리
     </a>
+    <a href="/beta-hub.html" class="dropdown-link">
+      <i class="fa-solid fa-flask"></i> 베타 허브
+    </a>
     ${isAdmin ? `
     <a href="/erp.html" class="dropdown-link">
       <i class="fa-solid fa-user-shield"></i> 관리자 페이지
@@ -1089,9 +1117,21 @@ const handleLogout = (): void => {
 
   closeNotificationPanel();
   stopNotificationPolling();
-  clearAuthStorage();
-  alert('로그아웃 되었습니다.');
-  window.location.replace(getCurrentPathWithQuery());
+  const csrfToken = getCsrfToken();
+  const headers: Record<string, string> = {};
+  if (csrfToken) {
+    headers[CSRF_HEADER_NAME] = csrfToken;
+  }
+
+  void fetch(`${HEADER_API_BASE_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+  }).finally(() => {
+    clearAuthStorage();
+    alert('로그아웃 되었습니다.');
+    window.location.replace(getCurrentPathWithQuery());
+  });
 };
 
 const handleHeaderSearch = (): void => {

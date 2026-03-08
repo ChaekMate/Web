@@ -1,5 +1,5 @@
 console.log('📚 ChaekMate New Books 로드 완료!');
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 // 현재 필터 상태
 let currentFilters = {
@@ -91,7 +91,6 @@ function renderBooks(books) {
 }
 // 테마 한글 라벨
 function getThemeLabel(theme) {
-    const normalized = String(theme || '').trim().toLowerCase();
     const labels = {
         'work': '업무/성장',
         'healing': '힐링/위로',
@@ -104,13 +103,9 @@ function getThemeLabel(theme) {
         'humanities': '인문',
         'science': '과학',
         'children': '아동',
-        'comic': '만화',
-        'art': '예술/디자인',
-        'history': '역사',
-        'philosophy': '철학',
-        'technology': '기술'
+        'comic': '만화'
     };
-    return labels[normalized] || '도서';
+    return labels[theme] || theme;
 }
 function toSafeRating(value) {
     const numeric = Number(value);

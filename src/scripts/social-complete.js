@@ -1,4 +1,4 @@
-const SOCIAL_COMPLETE_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const SOCIAL_COMPLETE_API_BASE_URL = 'http://localhost:8000/api/v1';
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
@@ -49,9 +49,20 @@ function persistAuthTokens(accessToken, refreshToken) {
     if (refreshToken) {
         localStorage.setItem('refresh_token', refreshToken);
     }
+    else {
+        localStorage.removeItem('refresh_token');
+    }
 }
 async function fetchHeaderUserInfo(token) {
     var _a;
+    if (!token) {
+        return {
+            username: '사용자',
+            profileImage: DEFAULT_PROFILE_IMAGE,
+            isPremium: false,
+            profileCompleted: false,
+        };
+    }
     try {
         const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/mypage/overview`, {
             cache: 'no-store',
@@ -83,6 +94,7 @@ async function fetchHeaderUserInfo(token) {
 async function submitSocialComplete(email, pendingToken) {
     const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/auth/social/complete`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             pending_token: pendingToken,
@@ -133,16 +145,19 @@ function initSocialComplete() {
             noticeText.textContent = '입력한 이메일로 계정을 생성하고 있습니다.';
         try {
             const data = await submitSocialComplete(email, pendingToken);
-            persistAuthTokens(data.access_token, data.refresh_token);
+            if (data.access_token) {
+                persistAuthTokens(data.access_token, data.refresh_token);
+            }
             localStorage.setItem('isLoggedIn', 'true');
             sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
-            const userInfo = await fetchHeaderUserInfo(data.access_token);
+            const userInfo = await fetchHeaderUserInfo(data.access_token || '');
             localStorage.setItem('userInfo', JSON.stringify(userInfo));
             const redirectPath = resolvePostLoginRedirectPath();
-            if (noticeText)
+            if (noticeText) {
                 noticeText.textContent = data.is_new_user || !userInfo.profileCompleted
                     ? '로그인 완료! 정보 입력 페이지로 이동합니다.'
                     : '로그인 완료! 이동 중입니다.';
+            }
             window.location.href = data.is_new_user || !userInfo.profileCompleted
                 ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
                 : redirectPath;

@@ -1,9 +1,44 @@
-const MARKETING_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const MARKETING_API_BASE_URL = 'http://localhost:8000/api/v1';
+const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+const CSRF_HEADER_NAME = 'X-CSRF-Token';
 const getToken = () => {
     const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
     if (!raw)
         return null;
     return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+};
+const getCookieValue = (name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : null;
+};
+const ensureAccessToken = async () => {
+    var _a;
+    const existing = getToken();
+    if (existing)
+        return existing;
+    const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+    if (!csrfToken)
+        return null;
+    const response = await fetch(`${MARKETING_API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json',
+            [CSRF_HEADER_NAME]: csrfToken,
+        },
+        body: '{}',
+    });
+    if (!response.ok)
+        return null;
+    const payload = await response.json().catch(() => null);
+    const accessToken = ((_a = payload === null || payload === void 0 ? void 0 : payload.access_token) === null || _a === void 0 ? void 0 : _a.trim()) || '';
+    if (!accessToken)
+        return null;
+    localStorage.setItem('access_token', accessToken);
+    localStorage.setItem('token', accessToken);
+    localStorage.setItem('isLoggedIn', 'true');
+    return accessToken;
 };
 const getRedirectPath = () => {
     const params = new URLSearchParams(window.location.search);
@@ -25,6 +60,7 @@ const updateMarketingConsent = async (token) => {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
+            [CSRF_HEADER_NAME]: getCookieValue(CSRF_COOKIE_NAME) || '',
             Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
@@ -40,6 +76,7 @@ const updateMarketingConsent = async (token) => {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
+            [CSRF_HEADER_NAME]: getCookieValue(CSRF_COOKIE_NAME) || '',
             Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ status: 'agreed' }),
@@ -49,6 +86,7 @@ const updateMarketingConsent = async (token) => {
     }
 };
 const ensureRequiredProfileCompleted = async (token) => {
+    var _a, _b;
     const response = await fetch(`${MARKETING_API_BASE_URL}/mypage/overview`, {
         cache: 'no-store',
         headers: {
@@ -58,24 +96,26 @@ const ensureRequiredProfileCompleted = async (token) => {
     if (!response.ok)
         return true;
     const payload = await response.json().catch(() => null);
-    return payload?.data?.profile?.profile_completed === true;
+    return ((_b = (_a = payload === null || payload === void 0 ? void 0 : payload.data) === null || _a === void 0 ? void 0 : _a.profile) === null || _b === void 0 ? void 0 : _b.profile_completed) === true;
 };
 const initMarketingConsentPage = () => {
     const agreeButton = document.getElementById('marketingAgreeBtn');
     if (!agreeButton)
         return;
-    const token = getToken();
-    if (!token) {
-        window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
-        return;
-    }
-    void ensureRequiredProfileCompleted(token).then((isCompleted) => {
-        if (!isCompleted) {
-            window.location.href = `/profile-required.html?redirect=${encodeURIComponent(getRedirectPath())}`;
+    void ensureAccessToken().then((token) => {
+        if (!token) {
+            window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
+            return null;
         }
+        return ensureRequiredProfileCompleted(token).then((isCompleted) => {
+            if (!isCompleted) {
+                window.location.href = `/profile-required.html?redirect=${encodeURIComponent(getRedirectPath())}`;
+            }
+            return token;
+        });
     });
     agreeButton.addEventListener('click', async () => {
-        const token = getToken();
+        const token = await ensureAccessToken();
         if (!token) {
             window.location.href = `/login.html?redirect=${encodeURIComponent('/marketing-consent.html')}`;
             return;
@@ -94,3 +134,4 @@ const initMarketingConsentPage = () => {
     });
 };
 document.addEventListener('DOMContentLoaded', initMarketingConsentPage);
+export {};
