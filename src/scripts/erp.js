@@ -31,6 +31,7 @@ const erpState = {
     betaTotal: 0,
     betaSurveys: [],
     selectedBetaSurveyId: null,
+    betaAccessCodes: [],
 };
 function getAccessToken() {
     const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
@@ -186,10 +187,11 @@ function renderActivityTimelineGroups(items, counts) {
     return order
         .filter((key) => grouped.has(key))
         .map((key, index) => {
+        var _a;
         const group = grouped.get(key);
         if (!group)
             return '';
-        const totalCount = totalCountByGroup[key] ?? group.items.length;
+        const totalCount = (_a = totalCountByGroup[key]) !== null && _a !== void 0 ? _a : group.items.length;
         const countLabel = totalCount !== group.items.length ? `총 ${totalCount}건 / 최근 ${group.items.length}건` : `총 ${totalCount}건`;
         return `
         <section class="erp-timeline-group ${index === 0 ? 'is-open' : ''}">
@@ -296,6 +298,7 @@ async function loadSummary() {
         : '<div class="erp-empty-state">최근 문의가 없습니다.</div>';
     recentEl.querySelectorAll('[data-recent-inquiry-id]').forEach((card) => {
         card.addEventListener('click', async () => {
+            var _a;
             const id = Number(card.dataset.recentInquiryId);
             const panel = card.dataset.recentInquiryType || 'general';
             if (!id)
@@ -309,7 +312,6 @@ async function loadSummary() {
                 erpState.selectedInquiryId = id;
             }
             await loadInquiries(panel);
-            var _a;
             (_a = document.getElementById(panel === 'partnership' ? 'erpPartnershipsSection' : 'erpInquiriesSection')) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
@@ -416,11 +418,12 @@ async function loadAdminNotes() {
     });
     if (!response.ok)
         throw new Error('운영 메모를 불러오지 못했습니다.');
-    const data = await response.json();
+    const data = (await response.json());
     erpState.notes = data.notes || [];
     renderAdminNotes();
 }
 async function loadUsers() {
+    var _a, _b;
     const params = new URLSearchParams({
         skip: String((erpState.userPage - 1) * ERP_USER_PAGE_SIZE),
         limit: String(ERP_USER_PAGE_SIZE),
@@ -436,7 +439,7 @@ async function loadUsers() {
     erpState.users = data.users;
     erpState.userTotal = data.total;
     if (!erpState.selectedUserId || !data.users.some((user) => user.id === erpState.selectedUserId)) {
-        erpState.selectedUserId = ((_a = data.users[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+        erpState.selectedUserId = (_b = (_a = data.users[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
     }
     renderUserList();
     renderUserPagination();
@@ -448,7 +451,6 @@ async function loadUsers() {
         if (detailEl)
             detailEl.innerHTML = '<div class="erp-empty-state">조회된 사용자가 없습니다.</div>';
     }
-    var _a;
 }
 function renderUserList() {
     const listEl = document.getElementById('erpUsersList');
@@ -519,6 +521,7 @@ function renderUserPagination() {
     });
 }
 function renderUserDetail() {
+    var _a;
     const detailEl = document.getElementById('erpUserDetail');
     if (!detailEl)
         return;
@@ -630,7 +633,6 @@ function renderUserDetail() {
             return;
         void loadUserDetail(erpState.selectedUserId, true);
     });
-    var _a;
 }
 async function loadUserDetail(userId, append = false) {
     const activitySkip = append ? erpState.selectedUserActivities.length : 0;
@@ -647,6 +649,7 @@ async function loadUserDetail(userId, append = false) {
     renderUserDetail();
 }
 async function loadInquiries(panel = 'general') {
+    var _a, _b, _c, _d;
     const isPartnership = panel === 'partnership';
     const params = new URLSearchParams({
         skip: String(((isPartnership ? erpState.partnershipPage : erpState.inquiryPage) - 1) * ERP_INQUIRY_PAGE_SIZE),
@@ -667,22 +670,22 @@ async function loadInquiries(panel = 'general') {
         erpState.partnerships = data.inquiries;
         erpState.partnershipTotal = data.total;
         if (!erpState.selectedPartnershipId || !data.inquiries.some((item) => item.id === erpState.selectedPartnershipId)) {
-            erpState.selectedPartnershipId = ((_a = data.inquiries[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+            erpState.selectedPartnershipId = (_b = (_a = data.inquiries[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
         }
     }
     else {
         erpState.inquiries = data.inquiries;
         erpState.inquiryTotal = data.total;
         if (!erpState.selectedInquiryId || !data.inquiries.some((item) => item.id === erpState.selectedInquiryId)) {
-            erpState.selectedInquiryId = ((_b = data.inquiries[0]) === null || _b === void 0 ? void 0 : _b.id) || null;
+            erpState.selectedInquiryId = (_d = (_c = data.inquiries[0]) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : null;
         }
     }
     renderInquiryList(panel);
     renderInquiryPagination(panel);
     renderInquiryDetail(panel);
-    var _a, _b;
 }
 async function loadBetaSurveys() {
+    var _a, _b;
     let data;
     if (erpState.betaSearch) {
         const response = await fetch(`${ERP_API_BASE_URL}/api/v1/beta-surveys/admin?skip=0&limit=100`, {
@@ -692,7 +695,17 @@ async function loadBetaSurveys() {
             throw new Error('베타 설문 목록을 불러오지 못했습니다.');
         const raw = (await response.json());
         const keyword = erpState.betaSearch.toLowerCase();
-        const filtered = (raw.surveys || []).filter((item) => { var _a, _b, _c, _d, _e, _f; return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) || ((_b = item.user_name) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) || ((_c = item.user_nickname) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword)) || ((_d = item.opinion) === null || _d === void 0 ? void 0 : _d.toLowerCase().includes(keyword)) || ((_e = item.user_email) === null || _e === void 0 ? void 0 : _e.toLowerCase().includes(keyword)) || ((_f = item.user_phone_number) === null || _f === void 0 ? void 0 : _f.toLowerCase().includes(keyword)) || ((item.user_birth_date || '').toLowerCase().includes(keyword)) || getGenderLabel(item.user_gender_label || item.user_gender).toLowerCase().includes(keyword); });
+        const filtered = (raw.surveys || []).filter((item) => {
+            var _a, _b, _c, _d, _e, _f, _g;
+            return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
+                ((_b = item.user_name) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
+                ((_c = item.user_nickname) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword)) ||
+                ((_d = item.opinion) === null || _d === void 0 ? void 0 : _d.toLowerCase().includes(keyword)) ||
+                ((_e = item.user_email) === null || _e === void 0 ? void 0 : _e.toLowerCase().includes(keyword)) ||
+                ((_f = item.user_phone_number) === null || _f === void 0 ? void 0 : _f.toLowerCase().includes(keyword)) ||
+                ((_g = item.user_birth_date) === null || _g === void 0 ? void 0 : _g.toLowerCase().includes(keyword)) ||
+                getGenderLabel(item.user_gender_label || item.user_gender).toLowerCase().includes(keyword);
+        });
         const start = (erpState.betaPage - 1) * ERP_INQUIRY_PAGE_SIZE;
         data = {
             total: filtered.length,
@@ -720,13 +733,146 @@ async function loadBetaSurveys() {
     erpState.betaSurveys = data.surveys;
     erpState.betaTotal = data.total;
     if (!erpState.selectedBetaSurveyId || !data.surveys.some((item) => item.id === erpState.selectedBetaSurveyId)) {
-        erpState.selectedBetaSurveyId = ((_a = data.surveys[0]) === null || _a === void 0 ? void 0 : _a.id) || null;
+        erpState.selectedBetaSurveyId = (_b = (_a = data.surveys[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
     }
     renderBetaSurveySummary(stats);
     renderBetaSurveyList();
     renderBetaSurveyPagination();
     renderBetaSurveyDetail();
-    var _a;
+}
+async function loadBetaAccessCodes() {
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/beta-access-codes`, {
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok)
+        throw new Error('베타 코드 목록을 불러오지 못했습니다.');
+    const data = await response.json();
+    erpState.betaAccessCodes = data.codes || [];
+    renderBetaAccessCodes();
+}
+function renderBetaAccessCodes() {
+    const listEl = document.getElementById('erpBetaCodeList');
+    if (!listEl)
+        return;
+    listEl.innerHTML = erpState.betaAccessCodes.length
+        ? erpState.betaAccessCodes.map((item) => {
+            const statusLabel = !item.is_active
+                ? '비활성'
+                : item.expires_at && new Date(item.expires_at).getTime() < Date.now()
+                    ? '만료'
+                    : '사용 가능';
+            const remaining = item.max_uses == null ? '무제한' : `${Math.max(item.max_uses - item.used_count, 0)}회 남음`;
+            return `
+        <article class="erp-beta-code-item">
+          <div class="erp-beta-code-head">
+            <div>
+              <h5>${escapeHtml(item.label || '베타 접근 코드')}</h5>
+              <p class="erp-beta-code-value">${escapeHtml(item.code)}</p>
+            </div>
+            <span class="erp-badge ${statusLabel === '사용 가능' ? 'completed' : 'pending'}">${statusLabel}</span>
+          </div>
+          <div class="erp-fact-row">
+            ${renderFact('남은 횟수', remaining)}
+            ${renderFact('사용 횟수', `${item.used_count}회`)}
+            ${renderFact('만료 일시', formatDate(item.expires_at))}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('생성일', formatDate(item.created_at))}
+            ${renderFact('최근 사용', formatDate(item.last_used_at))}
+            ${renderFact('생성자', item.created_by_name || item.created_by_email || '-')}
+          </div>
+          ${item.description ? `<p class="erp-beta-code-description">${escapeHtml(item.description)}</p>` : ''}
+          <div class="erp-beta-code-actions">
+            <button type="button" class="erp-secondary-btn erp-beta-code-btn is-copy" data-beta-code-copy="${escapeHtml(item.code)}">코드 복사</button>
+            <button type="button" class="erp-secondary-btn erp-beta-code-btn is-delete" data-beta-code-delete="${item.id}">삭제</button>
+          </div>
+        </article>
+      `;
+        }).join('')
+        : '<div class="erp-empty-state">발급된 베타 코드가 없습니다.</div>';
+    listEl.querySelectorAll('[data-beta-code-copy]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const code = button.dataset.betaCodeCopy;
+            if (!code)
+                return;
+            try {
+                await navigator.clipboard.writeText(code);
+                setStatus(`베타 코드 ${code}가 복사되었습니다.`);
+            }
+            catch (error) {
+                console.error(error);
+                setStatus('클립보드 복사에 실패했습니다.', true);
+            }
+        });
+    });
+    listEl.querySelectorAll('[data-beta-code-delete]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const codeId = Number(button.dataset.betaCodeDelete);
+            if (!codeId)
+                return;
+            void deleteBetaAccessCode(codeId).catch((error) => {
+                console.error(error);
+                setStatus(error instanceof Error ? error.message : '베타 코드 삭제에 실패했습니다.', true);
+            });
+        });
+    });
+}
+async function createBetaAccessCode() {
+    const codeInput = document.getElementById('erpBetaCodeValueInput');
+    const maxUsesInput = document.getElementById('erpBetaCodeMaxUsesInput');
+    const expiresAtInput = document.getElementById('erpBetaCodeExpiresAtInput');
+    const descriptionInput = document.getElementById('erpBetaCodeDescriptionInput');
+    const code = codeInput?.value.trim().toUpperCase() || '';
+    if (!code) {
+        setStatus('생성할 베타 코드를 입력하세요.', true);
+        codeInput?.focus();
+        return;
+    }
+    const maxUsesRaw = (maxUsesInput?.value.trim()) || '';
+    const maxUses = maxUsesRaw ? Number(maxUsesRaw) : null;
+    if (maxUsesRaw && (!Number.isFinite(maxUses) || maxUses <= 0)) {
+        setStatus('최대 사용 횟수는 1 이상의 숫자로 입력하세요.', true);
+        maxUsesInput?.focus();
+        return;
+    }
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/beta-access-codes`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+            code,
+            max_uses: maxUses,
+            expires_at: (expiresAtInput?.value.trim()) || null,
+            description: (descriptionInput?.value.trim()) || null,
+        }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+        throw new Error(payload?.detail || '베타 코드 생성에 실패했습니다.');
+    }
+    if (codeInput)
+        codeInput.value = '';
+    if (maxUsesInput)
+        maxUsesInput.value = '';
+    if (expiresAtInput)
+        expiresAtInput.value = '';
+    if (descriptionInput)
+        descriptionInput.value = '';
+    await loadBetaAccessCodes();
+    setStatus('베타 코드가 생성되었습니다.');
+}
+async function deleteBetaAccessCode(codeId) {
+    if (!window.confirm('이 베타 코드를 삭제하시겠습니까?'))
+        return;
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/beta-access-codes/${codeId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+        throw new Error(payload?.detail || '베타 코드 삭제에 실패했습니다.');
+    }
+    await loadBetaAccessCodes();
+    setStatus('베타 코드가 삭제되었습니다.');
 }
 function renderInquiryList(panel = 'general') {
     const isPartnership = panel === 'partnership';
@@ -735,9 +881,10 @@ function renderInquiryList(panel = 'general') {
         return;
     const items = isPartnership ? erpState.partnerships : erpState.inquiries;
     const selectedId = isPartnership ? erpState.selectedPartnershipId : erpState.selectedInquiryId;
+    const dataAttr = isPartnership ? 'data-partnership-id' : 'data-inquiry-id';
     listEl.innerHTML = items.length
         ? items.map((item) => `
-        <article class="erp-inquiry-item ${item.id === selectedId ? 'active' : ''}" ${isPartnership ? `data-partnership-id="${item.id}"` : `data-inquiry-id="${item.id}"`}>
+        <article class="erp-inquiry-item ${item.id === selectedId ? 'active' : ''}" ${dataAttr}="${item.id}">
           <div class="erp-item-top">
             <h5 class="erp-item-title">${escapeHtml(item.title)}</h5>
             <span class="erp-badge ${item.status === 'completed' ? 'completed' : 'pending'}">${item.status === 'completed' ? '답변완료' : '답변대기'}</span>
@@ -764,7 +911,8 @@ function renderInquiryList(panel = 'general') {
         : `<div class="erp-empty-state">조회된 ${isPartnership ? '제휴 문의' : '문의'}가 없습니다.</div>`;
     listEl.querySelectorAll('.erp-inquiry-item').forEach((item) => {
         item.addEventListener('click', () => {
-            const id = Number(isPartnership ? item.dataset.partnershipId : item.dataset.inquiryId);
+            const dataset = item.dataset;
+            const id = Number(isPartnership ? dataset.partnershipId : dataset.inquiryId);
             if (!id)
                 return;
             if (isPartnership) {
@@ -795,7 +943,8 @@ function renderInquiryPagination(panel = 'general') {
     el.innerHTML = html;
     el.querySelectorAll('button').forEach((button) => {
         button.addEventListener('click', () => {
-            const page = Number(isPartnership ? button.dataset.partnershipPage : button.dataset.inquiryPage);
+            const dataset = button.dataset;
+            const page = Number(isPartnership ? dataset.partnershipPage : dataset.inquiryPage);
             if (!page || page === (isPartnership ? erpState.partnershipPage : erpState.inquiryPage))
                 return;
             if (isPartnership) {
@@ -1059,10 +1208,11 @@ async function submitAdminNoteComment(noteId) {
     await loadAdminNotes();
 }
 async function updateAdminNote(noteId) {
+    var _a;
     const note = erpState.notes.find((entry) => entry.id === noteId);
     if (!note)
         return;
-    const content = (window.prompt('메모 내용을 수정하세요.', note.content) || '').trim();
+    const content = ((_a = window.prompt('메모 내용을 수정하세요.', note.content)) === null || _a === void 0 ? void 0 : _a.trim()) || '';
     if (!content)
         return;
     const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/${noteId}`, {
@@ -1092,10 +1242,11 @@ async function deleteAdminNote(noteId) {
     await loadAdminNotes();
 }
 async function updateAdminNoteComment(commentId) {
+    var _a;
     const comment = erpState.notes.flatMap((note) => note.comments).find((entry) => entry.id === commentId);
     if (!comment)
         return;
-    const content = (window.prompt('댓글 내용을 수정하세요.', comment.content) || '').trim();
+    const content = ((_a = window.prompt('댓글 내용을 수정하세요.', comment.content)) === null || _a === void 0 ? void 0 : _a.trim()) || '';
     if (!content)
         return;
     const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/comments/${commentId}`, {
@@ -1125,16 +1276,16 @@ async function deleteAdminNoteComment(commentId) {
     await loadAdminNotes();
 }
 function bindEvents() {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     document.querySelectorAll('[data-scroll-target]').forEach((button) => {
         button.addEventListener('click', () => {
+            var _a;
             const targetId = button.dataset.scrollTarget;
             if (!targetId)
                 return;
-            var _a;
             (_a = document.getElementById(targetId)) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
-    var _a, _b, _c, _d, _e, _f, _g, _h;
     (_a = document.getElementById('erpRefreshBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
         void initializeData();
     });
@@ -1165,6 +1316,12 @@ function bindEvents() {
         erpState.betaPage = 1;
         void loadBetaSurveys();
     });
+    document.getElementById('erpBetaCodeCreateBtn')?.addEventListener('click', () => {
+        void createBetaAccessCode().catch((error) => {
+            console.error(error);
+            setStatus(error instanceof Error ? error.message : '베타 코드 생성에 실패했습니다.', true);
+        });
+    });
     (_g = document.getElementById('erpInquiryStatusFilter')) === null || _g === void 0 ? void 0 : _g.addEventListener('change', (event) => {
         erpState.inquiryStatus = event.target.value;
         erpState.inquiryPage = 1;
@@ -1178,7 +1335,7 @@ function bindEvents() {
 }
 async function initializeData() {
     setStatus('ERP 데이터를 불러오는 중입니다...');
-    await Promise.all([loadSummary(), loadUsers(), loadInquiries('general'), loadInquiries('partnership'), loadBetaSurveys(), loadAdminNotes()]);
+    await Promise.all([loadSummary(), loadUsers(), loadInquiries('general'), loadInquiries('partnership'), loadBetaSurveys(), loadBetaAccessCodes(), loadAdminNotes()]);
     setStatus('ERP 데이터가 최신 상태로 갱신되었습니다.');
 }
 async function initErpPage() {

@@ -29,7 +29,12 @@ type SummaryResponse = {
     title: string;
     status: string;
     user_name?: string | null;
+    user_nickname?: string | null;
     user_email?: string | null;
+    user_phone_number?: string | null;
+    user_birth_date?: string | null;
+    user_gender?: string | null;
+    user_gender_label?: string | null;
     created_at?: string | null;
     is_partnership?: boolean;
   }>;
@@ -193,6 +198,27 @@ type BetaSurveyStatsResponse = {
   first: number;
 };
 
+type BetaAccessCodeItem = {
+  id: number;
+  code: string;
+  label: string;
+  description?: string | null;
+  max_uses?: number | null;
+  used_count: number;
+  remaining_uses?: number | null;
+  is_active: boolean;
+  expires_at?: string | null;
+  last_used_at?: string | null;
+  created_at?: string | null;
+  created_by_name?: string | null;
+  created_by_email?: string | null;
+};
+
+type BetaAccessCodeListResponse = {
+  total: number;
+  codes: BetaAccessCodeItem[];
+};
+
 const erpState = {
   userSearch: '',
   userPage: 1,
@@ -222,6 +248,7 @@ const erpState = {
   betaTotal: 0,
   betaSurveys: [] as BetaSurveyItem[],
   selectedBetaSurveyId: null as number | null,
+  betaAccessCodes: [] as BetaAccessCodeItem[],
 };
 
 function getAccessToken(): string | null {
@@ -940,6 +967,147 @@ async function loadBetaSurveys(): Promise<void> {
   renderBetaSurveyDetail();
 }
 
+async function loadBetaAccessCodes(): Promise<void> {
+  const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/beta-access-codes`, {
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) throw new Error('베타 코드 목록을 불러오지 못했습니다.');
+  const data = (await response.json()) as BetaAccessCodeListResponse;
+  erpState.betaAccessCodes = data.codes || [];
+  renderBetaAccessCodes();
+}
+
+function renderBetaAccessCodes(): void {
+  const listEl = document.getElementById('erpBetaCodeList');
+  if (!listEl) return;
+
+  listEl.innerHTML = erpState.betaAccessCodes.length
+    ? erpState.betaAccessCodes.map((item) => {
+      const statusLabel = !item.is_active
+        ? '비활성'
+        : item.expires_at && new Date(item.expires_at).getTime() < Date.now()
+          ? '만료'
+          : '사용 가능';
+      const remaining = item.max_uses == null ? '무제한' : `${Math.max(item.max_uses - item.used_count, 0)}회 남음`;
+
+      return `
+        <article class="erp-beta-code-item">
+          <div class="erp-beta-code-head">
+            <div>
+              <h5>${escapeHtml(item.label || '베타 접근 코드')}</h5>
+              <p class="erp-beta-code-value">${escapeHtml(item.code)}</p>
+            </div>
+            <span class="erp-badge ${statusLabel === '사용 가능' ? 'completed' : 'pending'}">${statusLabel}</span>
+          </div>
+          <div class="erp-fact-row">
+            ${renderFact('남은 횟수', remaining)}
+            ${renderFact('사용 횟수', `${item.used_count}회`)}
+            ${renderFact('만료 일시', formatDate(item.expires_at))}
+          </div>
+          <div class="erp-fact-row" style="margin-top:10px;">
+            ${renderFact('생성일', formatDate(item.created_at))}
+            ${renderFact('최근 사용', formatDate(item.last_used_at))}
+            ${renderFact('생성자', item.created_by_name || item.created_by_email || '-')}
+          </div>
+          ${item.description ? `<p class="erp-beta-code-description">${escapeHtml(item.description)}</p>` : ''}
+          <div class="erp-beta-code-actions">
+            <button type="button" class="erp-secondary-btn erp-beta-code-btn is-copy" data-beta-code-copy="${escapeHtml(item.code)}">코드 복사</button>
+            <button type="button" class="erp-secondary-btn erp-beta-code-btn is-delete" data-beta-code-delete="${item.id}">삭제</button>
+          </div>
+        </article>
+      `;
+    }).join('')
+    : '<div class="erp-empty-state">발급된 베타 코드가 없습니다.</div>';
+
+  listEl.querySelectorAll<HTMLButtonElement>('[data-beta-code-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const code = button.dataset.betaCodeCopy;
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        setStatus(`베타 코드 ${code}가 복사되었습니다.`);
+      } catch (error) {
+        console.error(error);
+        setStatus('클립보드 복사에 실패했습니다.', true);
+      }
+    });
+  });
+
+  listEl.querySelectorAll<HTMLButtonElement>('[data-beta-code-delete]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const codeId = Number(button.dataset.betaCodeDelete);
+      if (!codeId) return;
+      void deleteBetaAccessCode(codeId).catch((error) => {
+        console.error(error);
+        setStatus(error instanceof Error ? error.message : '베타 코드 삭제에 실패했습니다.', true);
+      });
+    });
+  });
+}
+
+async function createBetaAccessCode(): Promise<void> {
+  const codeInput = document.getElementById('erpBetaCodeValueInput') as HTMLInputElement | null;
+  const maxUsesInput = document.getElementById('erpBetaCodeMaxUsesInput') as HTMLInputElement | null;
+  const expiresAtInput = document.getElementById('erpBetaCodeExpiresAtInput') as HTMLInputElement | null;
+  const descriptionInput = document.getElementById('erpBetaCodeDescriptionInput') as HTMLTextAreaElement | null;
+
+  const code = codeInput?.value.trim().toUpperCase() || '';
+  if (!code) {
+    setStatus('생성할 베타 코드를 입력하세요.', true);
+    codeInput?.focus();
+    return;
+  }
+
+  const maxUsesRaw = maxUsesInput?.value.trim() || '';
+  const maxUses = maxUsesRaw ? Number(maxUsesRaw) : null;
+  if (maxUsesRaw && (!Number.isFinite(maxUses) || maxUses <= 0)) {
+    setStatus('최대 사용 횟수는 1 이상의 숫자로 입력하세요.', true);
+    maxUsesInput?.focus();
+    return;
+  }
+
+  const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/beta-access-codes`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({
+      code,
+      max_uses: maxUses,
+      expires_at: expiresAtInput?.value.trim() || null,
+      description: descriptionInput?.value.trim() || null,
+    }),
+  });
+
+  const payload = await response.json().catch(() => null) as { detail?: string } | null;
+  if (!response.ok) {
+    throw new Error(payload?.detail || '베타 코드 생성에 실패했습니다.');
+  }
+
+  if (codeInput) codeInput.value = '';
+  if (maxUsesInput) maxUsesInput.value = '';
+  if (expiresAtInput) expiresAtInput.value = '';
+  if (descriptionInput) descriptionInput.value = '';
+
+  await loadBetaAccessCodes();
+  setStatus('베타 코드가 생성되었습니다.');
+}
+
+async function deleteBetaAccessCode(codeId: number): Promise<void> {
+  if (!window.confirm('이 베타 코드를 삭제하시겠습니까?')) return;
+
+  const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/beta-access-codes/${codeId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+
+  const payload = await response.json().catch(() => null) as { detail?: string } | null;
+  if (!response.ok) {
+    throw new Error(payload?.detail || '베타 코드 삭제에 실패했습니다.');
+  }
+
+  await loadBetaAccessCodes();
+  setStatus('베타 코드가 삭제되었습니다.');
+}
+
 function renderInquiryList(panel: InquiryPanelKey = 'general'): void {
   const isPartnership = panel === 'partnership';
   const listEl = document.getElementById(isPartnership ? 'erpPartnershipList' : 'erpInquiriesList');
@@ -1405,6 +1573,13 @@ function bindEvents(): void {
     void loadBetaSurveys();
   });
 
+  document.getElementById('erpBetaCodeCreateBtn')?.addEventListener('click', () => {
+    void createBetaAccessCode().catch((error) => {
+      console.error(error);
+      setStatus(error instanceof Error ? error.message : '베타 코드 생성에 실패했습니다.', true);
+    });
+  });
+
   document.getElementById('erpInquiryStatusFilter')?.addEventListener('change', (event) => {
     erpState.inquiryStatus = (event.target as HTMLSelectElement).value;
     erpState.inquiryPage = 1;
@@ -1420,7 +1595,7 @@ function bindEvents(): void {
 
 async function initializeData(): Promise<void> {
   setStatus('ERP 데이터를 불러오는 중입니다...');
-  await Promise.all([loadSummary(), loadUsers(), loadInquiries('general'), loadInquiries('partnership'), loadBetaSurveys(), loadAdminNotes()]);
+  await Promise.all([loadSummary(), loadUsers(), loadInquiries('general'), loadInquiries('partnership'), loadBetaSurveys(), loadBetaAccessCodes(), loadAdminNotes()]);
   setStatus('ERP 데이터가 최신 상태로 갱신되었습니다.');
 }
 
