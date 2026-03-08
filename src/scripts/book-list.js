@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const ITEMS_PER_PAGE = 9;
 const PAGE_GROUP_SIZE = 5;
@@ -56,7 +56,7 @@ const themeLabelMap = {
     art: '예술/디자인',
     history: '역사',
     philosophy: '철학',
-    technology: '기술'
+    technology: '기술',
 };
 const state = {
     category: 'all',

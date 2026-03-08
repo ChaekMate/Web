@@ -1,6 +1,6 @@
 export {};
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const DEFAULT_IMAGE = 'https://via.placeholder.com/420x600/e0e0e0/999999?text=No+Image';
 
@@ -133,7 +133,7 @@ function renderBookMatchScore(book: BookDetail): void {
     const fitBox = document.getElementById('bookFitBox');
     const fitScore = document.getElementById('bookFitScore');
     const fitLevel = document.getElementById('bookFitLevel');
-    const fitGaugeProgress = document.getElementById('bookFitGaugeProgress') as SVGPathElement | null;
+    const fitGaugeProgress = document.getElementById('bookFitGaugeProgress') as unknown as SVGPathElement | null;
     const fitLock = document.getElementById('bookFitLock');
     if (!fitBox || !fitScore || !fitLock || !fitGaugeProgress) return;
     const toneClasses = ['fit-tone-red', 'fit-tone-green', 'fit-tone-blue', 'fit-tone-neutral'];

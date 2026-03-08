@@ -1,5 +1,5 @@
 import { applyLoginBlurGuard } from './auth-guard.js';
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const PAGE_SIZE = 12;
 const MASONRY_ROW_HEIGHT = 1;
 let currentSort = 'latest';
@@ -42,7 +42,7 @@ function getStoredIdSet(key) {
             return new Set();
         return new Set(arr.filter((id) => Number.isFinite(id)));
     }
-    catch (_a) {
+    catch {
         return new Set();
     }
 }

@@ -1,7 +1,7 @@
 export {};
 import { applyLoginBlurGuard, isAuthenticated } from './auth-guard.js';
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const DEFAULT_IMAGE = '/src/images/default-profile.svg';
 const COMMENTS_PAGE_SIZE = 8;
 const FOLLOWED_USERS_STORAGE_KEY = 'chaekmate_followed_users';

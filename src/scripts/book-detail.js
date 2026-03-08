@@ -1,6 +1,6 @@
 import { applyLoginBlurGuard } from './auth-guard.js';
 console.log('📖 ChaekMate Book Detail 로드 완료!');
-const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BOOK_DETAIL_API_BASE_URL = 'http://localhost:8000/api/v1';
 const BOOK_DETAIL_WISHLIST_CACHE_KEY = 'wishlist_book_ids';
 // ✨ 전역 변수로 현재 도서 정보 저장
 let currentBook = null;
@@ -80,7 +80,7 @@ async function readApiErrorMessage(response, fallback) {
         if (typeof (payload === null || payload === void 0 ? void 0 : payload.detail) === 'string' && payload.detail.trim())
             return payload.detail;
     }
-    catch (_a) {
+    catch {
         // ignore
     }
     return fallback;

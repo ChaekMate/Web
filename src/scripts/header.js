@@ -1,5 +1,5 @@
 console.log('HEADER TS START');
-const HEADER_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HEADER_API_BASE_URL = 'http://localhost:8000/api/v1';
 const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 const SESSION_LAST_ACTIVITY_KEY = 'session_last_activity_at';
@@ -13,6 +13,8 @@ const NOTIFICATION_POLL_INTERVAL_MS = 30 * 1000;
 const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
 const MARKETING_CONSENT_PATH = '/marketing-consent.html';
 const PROFILE_REQUIRED_PATH = '/profile-required.html';
+const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+const CSRF_HEADER_NAME = 'X-CSRF-Token';
 const CONSENT_GATE_EXEMPT_PATHS = new Set([
     '/login.html',
     '/auth-callback.html',
@@ -49,6 +51,14 @@ function clearAccessTokenOnly() {
     localStorage.removeItem('access_token');
     localStorage.removeItem('token');
 }
+function getCookieValue(name) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : null;
+}
+function getCsrfToken() {
+    return getCookieValue(CSRF_COOKIE_NAME);
+}
 function normalizeToken(rawToken) {
     if (!rawToken)
         return null;
@@ -70,7 +80,7 @@ function decodeJwtPayload(token) {
             .join(''));
         return JSON.parse(payloadJson);
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }
@@ -120,24 +130,33 @@ function persistAuthTokens(accessToken, refreshToken) {
     if (refreshToken) {
         localStorage.setItem('refresh_token', refreshToken);
     }
+    else {
+        localStorage.removeItem('refresh_token');
+    }
     localStorage.setItem('isLoggedIn', 'true');
 }
 async function refreshSessionTokens(reason) {
     if (refreshInFlight)
         return refreshInFlight;
     const refreshToken = getRefreshToken();
-    if (!refreshToken)
+    const csrfToken = getCsrfToken();
+    if (!refreshToken && !csrfToken)
         return false;
-    if (isTokenExpired(refreshToken)) {
+    if (refreshToken && isTokenExpired(refreshToken)) {
         clearAuthStorage();
         return false;
     }
     refreshInFlight = (async () => {
         try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (csrfToken) {
+                headers[CSRF_HEADER_NAME] = csrfToken;
+            }
             const response = await fetch(`${HEADER_API_BASE_URL}/auth/refresh`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh_token: refreshToken }),
+                credentials: 'include',
+                headers,
+                body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
             });
             if (!response.ok) {
                 if (response.status === 401 || response.status === 403) {
@@ -148,12 +167,12 @@ async function refreshSessionTokens(reason) {
             const result = await response.json();
             if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.access_token))
                 return false;
-            persistAuthTokens(result.access_token, result.refresh_token || refreshToken);
+            persistAuthTokens(result.access_token, result.refresh_token || refreshToken || null);
             touchActivity(true);
             console.log(`[session] token refreshed (${reason})`);
             return true;
         }
-        catch (_a) {
+        catch {
             return false;
         }
         finally {
@@ -165,9 +184,10 @@ async function refreshSessionTokens(reason) {
 async function maybeRefreshSession(reason, force = false) {
     const accessToken = normalizeToken(localStorage.getItem('access_token') || localStorage.getItem('token'));
     const refreshToken = getRefreshToken();
-    if (!refreshToken)
+    const csrfToken = getCsrfToken();
+    if (!refreshToken && !csrfToken)
         return;
-    if (isTokenExpired(refreshToken)) {
+    if (refreshToken && isTokenExpired(refreshToken)) {
         clearAuthStorage();
         return;
     }
@@ -259,13 +279,17 @@ function getStoredUserInfo() {
             isAdmin: Boolean(parsed.isAdmin),
         };
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }
 async function hydrateUserInfoFromServer() {
     var _a;
-    const token = getValidAccessToken();
+    let token = getValidAccessToken();
+    if (!token) {
+        await maybeRefreshSession('hydrate', true);
+        token = getValidAccessToken();
+    }
     if (!token)
         return null;
     try {
@@ -293,7 +317,7 @@ async function hydrateUserInfoFromServer() {
                 isAdmin = Boolean(meData === null || meData === void 0 ? void 0 : meData.is_admin);
             }
         }
-        catch (_b) {
+        catch {
             isAdmin = false;
         }
         const serverUserInfo = {
@@ -306,7 +330,7 @@ async function hydrateUserInfoFromServer() {
         localStorage.setItem('isLoggedIn', 'true');
         return serverUserInfo;
     }
-    catch (_c) {
+    catch {
         return null;
     }
 }
@@ -335,7 +359,7 @@ function redirectToRequiredProfilePage() {
     window.location.href = `${PROFILE_REQUIRED_PATH}?redirect=${redirect}`;
 }
 async function fetchConsentGateStatus() {
-    var _a, _b;
+    var _a, _b, _c;
     const token = getValidAccessToken();
     if (!token)
         return null;
@@ -355,12 +379,12 @@ async function fetchConsentGateStatus() {
         if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data))
             return null;
         return {
-            profileCompleted: result.data.profile?.profile_completed === true,
-            marketingAgreed: ((_a = result.data.settings) === null || _a === void 0 ? void 0 : _a.marketing_notice) === true,
-            personalizationAgreed: ((_b = result.data.personalization_consent) === null || _b === void 0 ? void 0 : _b.status) === 'agreed',
+            profileCompleted: ((_a = result.data.profile) === null || _a === void 0 ? void 0 : _a.profile_completed) === true,
+            marketingAgreed: ((_b = result.data.settings) === null || _b === void 0 ? void 0 : _b.marketing_notice) === true,
+            personalizationAgreed: ((_c = result.data.personalization_consent) === null || _c === void 0 ? void 0 : _c.status) === 'agreed',
         };
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }
@@ -385,7 +409,7 @@ async function fetchPersonalizationConsentStatus() {
             return null;
         return result;
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }
@@ -414,7 +438,7 @@ async function updatePersonalizationConsentStatus(status) {
             return null;
         return result;
     }
-    catch (_a) {
+    catch {
         return null;
     }
 }
@@ -531,6 +555,7 @@ function stopNotificationPolling() {
     }
 }
 async function fetchUnreadNotificationCount() {
+    var _a;
     const token = getValidAccessToken();
     if (!token)
         return 0;
@@ -546,10 +571,10 @@ async function fetchUnreadNotificationCount() {
         if (!response.ok)
             return 0;
         const result = await response.json();
-        const count = Number((result === null || result === void 0 ? void 0 : result.data) && result.data.count ? result.data.count : 0);
+        const count = Number(((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.count) || 0);
         return Number.isFinite(count) ? Math.max(0, count) : 0;
     }
-    catch (_a) {
+    catch {
         return 0;
     }
 }
@@ -572,16 +597,15 @@ async function fetchNotifications(limit = 20) {
         }
         if (!response.ok)
             return { items: [], unreadCount: 0 };
-        const result = await response.json();
-        if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data)) {
+        const result = (await response.json());
+        if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data))
             return { items: [], unreadCount: 0 };
-        }
         return {
             items: Array.isArray(result.data.items) ? result.data.items : [],
             unreadCount: Number(result.data.unread_count || 0),
         };
     }
-    catch (_a) {
+    catch {
         return { items: [], unreadCount: 0 };
     }
 }
@@ -595,7 +619,7 @@ async function markNotificationAsRead(notificationId) {
             headers: { Authorization: `Bearer ${token}` },
         });
     }
-    catch (_a) {
+    catch {
         // no-op
     }
 }
@@ -609,7 +633,7 @@ async function markAllNotificationsAsRead() {
             headers: { Authorization: `Bearer ${token}` },
         });
     }
-    catch (_a) {
+    catch {
         // no-op
     }
 }
@@ -628,12 +652,12 @@ async function deleteNotification(notificationId) {
         }
         return response.ok;
     }
-    catch (_a) {
+    catch {
         return false;
     }
 }
 async function deleteAllNotifications() {
-    var _a, _b;
+    var _a;
     const token = getValidAccessToken();
     if (!token)
         return 0;
@@ -649,10 +673,10 @@ async function deleteAllNotifications() {
         if (!response.ok)
             return 0;
         const result = await response.json();
-        const deleted = Number(((_b = (_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.deleted) !== null && _b !== void 0 ? _b : 0));
+        const deleted = Number(((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.deleted) || 0);
         return Number.isFinite(deleted) ? Math.max(0, deleted) : 0;
     }
-    catch (_c) {
+    catch {
         return 0;
     }
 }
@@ -937,6 +961,9 @@ const toggleProfileDropdown = (profileArea, isAdmin) => {
     <a href="/follow-list.html" class="dropdown-link">
       <i class="fa-solid fa-user-group"></i> 팔로우 관리
     </a>
+    <a href="/beta-hub.html" class="dropdown-link">
+      <i class="fa-solid fa-flask"></i> 베타 허브
+    </a>
     ${isAdmin ? `
     <a href="/erp.html" class="dropdown-link">
       <i class="fa-solid fa-user-shield"></i> 관리자 페이지
@@ -964,9 +991,20 @@ const handleLogout = () => {
         return;
     closeNotificationPanel();
     stopNotificationPolling();
-    clearAuthStorage();
-    alert('로그아웃 되었습니다.');
-    window.location.replace(getCurrentPathWithQuery());
+    const csrfToken = getCsrfToken();
+    const headers = {};
+    if (csrfToken) {
+        headers[CSRF_HEADER_NAME] = csrfToken;
+    }
+    void fetch(`${HEADER_API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+    }).finally(() => {
+        clearAuthStorage();
+        alert('로그아웃 되었습니다.');
+        window.location.replace(getCurrentPathWithQuery());
+    });
 };
 const handleHeaderSearch = () => {
     const searchInput = document.getElementById('searchInput');

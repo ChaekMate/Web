@@ -1,5 +1,5 @@
 console.log('🔐 ChaekMate Login 로드 완료!');
-const LOGIN_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const LOGIN_API_BASE_URL = 'http://localhost:8000/api/v1';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 function setPostLoginRedirect(path) {
     if (!path || !path.startsWith('/') || path.startsWith('//') || path.startsWith('/login.html')) {
@@ -28,7 +28,9 @@ function cachePostLoginRedirectOnEntry() {
     }
 }
 const requestSocialAuthUrl = async (provider) => {
-    const response = await fetch(`${LOGIN_API_BASE_URL}/auth/${provider}`);
+    const response = await fetch(`${LOGIN_API_BASE_URL}/auth/${provider}`, {
+        credentials: 'include',
+    });
     const data = await response.json();
     if (!response.ok || !(data === null || data === void 0 ? void 0 : data.success) || !(data === null || data === void 0 ? void 0 : data.auth_url)) {
         throw new Error(`${provider} 인증 URL을 받지 못했습니다.`);

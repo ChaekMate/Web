@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const PAGE_SIZE = 20;
 const PAGE_GROUP_SIZE = 5;
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';

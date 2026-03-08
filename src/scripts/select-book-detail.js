@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8000/api/v1';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const DEFAULT_IMAGE = 'https://via.placeholder.com/420x600/e0e0e0/999999?text=No+Image';
 function formatDate(input) {
@@ -24,7 +24,7 @@ function resolveCategoryLabel(themeOrCategory) {
         comic: '만화',
         history: '역사',
         philosophy: '철학',
-        technology: '기술'
+        technology: '기술',
     };
     return labelMap[normalized] || '도서';
 }

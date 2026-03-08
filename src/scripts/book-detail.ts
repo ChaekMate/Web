@@ -3,7 +3,7 @@ import { applyLoginBlurGuard } from './auth-guard.js';
 
 console.log('📖 ChaekMate Book Detail 로드 완료!');
 
-const BOOK_DETAIL_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const BOOK_DETAIL_API_BASE_URL = 'http://localhost:8000/api/v1';
 const BOOK_DETAIL_WISHLIST_CACHE_KEY = 'wishlist_book_ids';
 
 interface BookData {
@@ -467,7 +467,7 @@ function renderBookMatchScore(book: BookData): void {
     const fitSection = document.getElementById('bookFitSection');
     const fitValue = document.getElementById('bookFitValue');
     const fitLevel = document.getElementById('bookFitLevel');
-    const fitGaugeProgress = document.getElementById('bookFitGaugeProgress') as SVGPathElement | null;
+    const fitGaugeProgress = document.getElementById('bookFitGaugeProgress') as unknown as SVGPathElement | null;
     const fitOverlay = document.getElementById('bookFitOverlay');
 
     if (!fitSection || !fitValue || !fitOverlay || !fitGaugeProgress) return;

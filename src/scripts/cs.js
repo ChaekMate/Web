@@ -13,7 +13,10 @@ function getToken() {
 // 헤더 설정
 function getAuthHeaders() {
     const token = getToken();
-    return Object.assign({ 'Content-Type': 'application/json' }, (token ? { 'Authorization': `Bearer ${token}` } : {}));
+    return {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
 }
 // 현재 사용자 정보 가져오기
 async function getCurrentUser() {

@@ -1,5 +1,5 @@
 console.log('HOME TS START');
-const HOME_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const HOME_API_BASE_URL = 'http://localhost:8000/api/v1';
 // 베스트셀러 페이지네이션 상태
 let bestsellersData = [];
 let currentFeaturedIndex = 0;

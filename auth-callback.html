@@ -5,12 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>로그인 처리중 - ChaekMate</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
             display: flex;
@@ -19,7 +14,6 @@
             min-height: 100vh;
             background: #f5f5f5;
         }
-
         .callback-container {
             text-align: center;
             background: white;
@@ -28,7 +22,6 @@
             max-width: 500px;
             width: 90%;
         }
-
         .spinner {
             width: 60px;
             height: 60px;
@@ -38,29 +31,13 @@
             animation: spin 1s linear infinite;
             margin: 0 auto 30px;
         }
-
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-
-        h2 {
-            font-size: 28px;
-            font-weight: 900;
-            margin-bottom: 15px;
-        }
-
-        p {
-            font-size: 16px;
-            color: #666;
-            line-height: 1.6;
-        }
-
-        .error {
-            color: #d32f2f;
-            margin-top: 20px;
-        }
-
+        h2 { font-size: 28px; font-weight: 900; margin-bottom: 15px; }
+        p { font-size: 16px; color: #666; line-height: 1.6; }
+        .error { color: #d32f2f; margin-top: 20px; }
         .retry-btn {
             margin-top: 30px;
             padding: 14px 30px;
@@ -72,11 +49,7 @@
             cursor: pointer;
             transition: all 0.3s;
         }
-
-        .retry-btn:hover {
-            background: #fff;
-            color: #000;
-        }
+        .retry-btn:hover { background: #fff; color: #000; }
     </style>
 </head>
 <body>
@@ -88,12 +61,14 @@
     </div>
 
     <script>
-        console.log('🔐 OAuth 콜백 처리 시작...');
-
         const statusMessage = document.getElementById('status-message');
         const retryBtn = document.getElementById('retry-btn');
         const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
         const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
+        const API_BASE_URL = 'http://localhost:8000/api/v1';
+        const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+        const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+        const CSRF_HEADER_NAME = 'X-CSRF-Token';
 
         function isSafeRedirectPath(path) {
             return !!path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/login.html');
@@ -109,100 +84,103 @@
         function resolveRedirectPath() {
             const fromQuery = urlParams.get('redirect');
             if (isSafeRedirectPath(fromQuery)) return fromQuery;
-
             const fromStorage = consumeStoredRedirectPath();
             if (isSafeRedirectPath(fromStorage)) return fromStorage;
-
             return '/home.html';
         }
 
-        // URL에서 토큰 추출
+        function getCookieValue(name) {
+            const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+            return match ? decodeURIComponent(match[1]) : null;
+        }
+
+        function persistAccessToken(accessToken) {
+            if (!accessToken) return;
+            localStorage.setItem('access_token', accessToken);
+            localStorage.setItem('token', accessToken);
+            localStorage.removeItem('refresh_token');
+            localStorage.setItem('isLoggedIn', 'true');
+        }
+
+        async function bootstrapSessionFromCookie() {
+            const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+            const headers = { 'Content-Type': 'application/json' };
+            if (csrfToken) {
+                headers[CSRF_HEADER_NAME] = csrfToken;
+            }
+            const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+                method: 'POST',
+                credentials: 'include',
+                headers,
+                body: '{}',
+            });
+            if (!response.ok) {
+                throw new Error('세션 복원 실패');
+            }
+            const payload = await response.json();
+            if (!payload?.success || !payload?.access_token) {
+                throw new Error('세션 복원 실패');
+            }
+            persistAccessToken(payload.access_token);
+            return payload.access_token;
+        }
+
+        async function fetchProfile(accessToken) {
+            const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+                cache: 'no-store',
+                headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (!response.ok) {
+                throw new Error('프로필 조회 실패');
+            }
+            const data = await response.json();
+            const profile = data?.data?.profile;
+            localStorage.setItem('userInfo', JSON.stringify({
+                username: profile?.name || '사용자',
+                profileImage: profile?.profile_image || DEFAULT_PROFILE_IMAGE,
+                isPremium: false,
+            }));
+            return profile?.profile_completed === true;
+        }
+
+        function showRetry(message) {
+            statusMessage.innerHTML = `<span class="error">${message}</span>`;
+            retryBtn.style.display = 'inline-block';
+            retryBtn.addEventListener('click', () => {
+                const redirectPath = resolveRedirectPath();
+                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
+            }, { once: true });
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
-        const accessToken = urlParams.get('access_token');
-        const refreshToken = urlParams.get('refresh_token');
+        const loginSucceeded = urlParams.get('login') === 'success';
         const isNewUser = urlParams.get('is_new_user') === '1';
         const error = urlParams.get('error');
 
-        console.log('URL 파라미터:', { 
-            hasAccessToken: !!accessToken, 
-            hasRefreshToken: !!refreshToken,
-            isNewUser: isNewUser,
-            error: error 
-        });
-
-        // 에러 처리
         if (error) {
-            console.error('❌ OAuth 에러:', error);
-            statusMessage.innerHTML = '<span class="error">로그인에 실패했습니다.<br>다시 시도해주세요.</span>';
-            retryBtn.style.display = 'inline-block';
-            retryBtn.addEventListener('click', () => {
-                const redirectPath = resolveRedirectPath();
-                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
-            });
-        }
-        // 토큰이 있는 경우
-        else if (accessToken && refreshToken) {
-            console.log('✅ 토큰 받음, 저장 중...');
-            
-            // 토큰 저장
-            localStorage.setItem('access_token', accessToken);
-            localStorage.setItem('token', accessToken);
-            localStorage.setItem('refresh_token', refreshToken);
-            
-            // 헤더 정보는 서버 프로필 기준으로 저장
-            localStorage.setItem('isLoggedIn', 'true');
-            sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
-
-            const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
-            const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
-            fetch(`${API_BASE_URL}/mypage/overview`, {
-                cache: 'no-store',
-                headers: {
-                    Authorization: `Bearer ${accessToken}`
-                }
-            })
-            .then((res) => res.ok ? res.json() : null)
-            .then((data) => {
-                const profile = data?.data?.profile;
-                localStorage.setItem('userInfo', JSON.stringify({
-                    username: profile?.name || '사용자',
-                    profileImage: profile?.profile_image || DEFAULT_PROFILE_IMAGE,
-                    isPremium: false
-                }));
-                return profile?.profile_completed === true;
-            })
-            .catch(() => {
-                localStorage.setItem('userInfo', JSON.stringify({
-                    username: '사용자',
-                    profileImage: DEFAULT_PROFILE_IMAGE,
-                    isPremium: false
-                }));
-                return false;
-            })
-            .then((profileCompleted) => {
-                const redirectPath = resolveRedirectPath();
-                console.log('✅ 토큰 및 사용자 정보 저장 완료');
-                statusMessage.textContent = isNewUser || !profileCompleted
-                    ? '로그인 성공! 정보 입력 페이지로 이동합니다...'
-                    : '로그인 성공! 이전 페이지로 이동합니다...';
-                setTimeout(() => {
-                    const nextPath = isNewUser || !profileCompleted
-                        ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
-                        : redirectPath;
-                    console.log('↩️ 리다이렉트:', nextPath);
-                    window.location.href = nextPath;
-                }, 800);
-            });
-        }
-        // 토큰이 없는 경우
-        else {
-            console.error('❌ 토큰이 없습니다');
-            statusMessage.innerHTML = '<span class="error">로그인 정보를 받지 못했습니다.<br>다시 시도해주세요.</span>';
-            retryBtn.style.display = 'inline-block';
-            retryBtn.addEventListener('click', () => {
-                const redirectPath = resolveRedirectPath();
-                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
-            });
+            showRetry('로그인에 실패했습니다.<br>다시 시도해주세요.');
+        } else if (!loginSucceeded) {
+            showRetry('로그인 정보를 받지 못했습니다.<br>다시 시도해주세요.');
+        } else {
+            bootstrapSessionFromCookie()
+                .then((accessToken) => fetchProfile(accessToken))
+                .then((profileCompleted) => {
+                    sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
+                    const redirectPath = resolveRedirectPath();
+                    statusMessage.textContent = isNewUser || !profileCompleted
+                        ? '로그인 성공! 정보 입력 페이지로 이동합니다...'
+                        : '로그인 성공! 이전 페이지로 이동합니다...';
+                    setTimeout(() => {
+                        const nextPath = isNewUser || !profileCompleted
+                            ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
+                            : redirectPath;
+                        window.location.href = nextPath;
+                    }, 800);
+                })
+                .catch(() => {
+                    showRetry('로그인 세션을 복원하지 못했습니다.<br>다시 시도해주세요.');
+                });
         }
     </script>
 </body>

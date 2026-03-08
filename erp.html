@@ -234,12 +234,56 @@
                 <div class="erp-section-head">
                     <div>
                         <p class="erp-section-kicker">Beta monitoring</p>
-                        <h3>베타 설문 모니터링</h3>
+                        <h3>베타 설문 모니터링 및 코드 관리</h3>
                     </div>
                     <div class="erp-controls">
                         <input id="erpBetaSearchInput" type="text" placeholder="이름, 닉네임, 이메일, 의견 검색">
                         <button type="button" id="erpBetaSearchBtn" class="erp-primary-btn">조회</button>
                     </div>
+                </div>
+
+                <div class="erp-dual-grid erp-beta-code-grid">
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Access code issue</p>
+                                <h4>베타 코드 생성</h4>
+                            </div>
+                        </div>
+                        <div class="erp-beta-code-form">
+                            <div class="erp-form-grid">
+                                <label>
+                                    <span>베타 코드</span>
+                                    <input id="erpBetaCodeValueInput" type="text" placeholder="예: CHAEKMATE-BETA-01">
+                                </label>
+                                <label>
+                                    <span>최대 사용 횟수</span>
+                                    <input id="erpBetaCodeMaxUsesInput" type="number" min="1" step="1" placeholder="비워두면 무제한">
+                                </label>
+                                <label>
+                                    <span>만료 일시</span>
+                                    <input id="erpBetaCodeExpiresAtInput" type="datetime-local">
+                                </label>
+                            </div>
+                            <label>
+                                <span>운영 메모</span>
+                                <textarea id="erpBetaCodeDescriptionInput" rows="4" placeholder="배포 대상, 캠페인 목적, 사용 제한 등을 기록하세요."></textarea>
+                            </label>
+                            <div class="erp-inquiry-actions">
+                                <button type="button" id="erpBetaCodeCreateBtn" class="erp-primary-btn">베타 코드 생성</button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="erp-panel">
+                        <div class="erp-panel-head">
+                            <div>
+                                <p class="erp-panel-kicker">Issued access codes</p>
+                                <h4>발급된 베타 코드</h4>
+                            </div>
+                        </div>
+                        <div id="erpBetaCodeList" class="erp-beta-code-list"></div>
+                    </article>
                 </div>
 
                 <div class="erp-summary-grid" id="erpBetaSummaryGrid"></div>

@@ -1,6 +1,6 @@
 import { applyLoginBlurGuard } from './auth-guard.js';
 console.log('AI Recommend Start');
-const AI_RECOMMEND_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const AI_RECOMMEND_API_BASE_URL = 'http://localhost:8000/api/v1';
 const ACCESS_TOKEN_KEY = 'access_token';
 const TOKEN_FALLBACK_KEY = 'token';
 const AI_RECOMMEND_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
@@ -20,7 +20,7 @@ const getUserProfileImageUrl = () => {
             }
         }
     }
-    catch (_a) {
+    catch {
         // no-op
     }
     const headerProfileImage = document.querySelector('#user-profile-area .profile-image-wrapper img');
@@ -50,7 +50,7 @@ const consumeRestoreHistoryPayload = () => {
             return null;
         return parsed;
     }
-    catch (_a) {
+    catch {
         return null;
     }
 };

@@ -216,7 +216,7 @@ function loadLocalQueueStat() {
         if (queueEl)
             queueEl.textContent = String(list.length);
     }
-    catch (_a) {
+    catch {
         if (queueEl)
             queueEl.textContent = '0';
     }
@@ -250,17 +250,26 @@ async function fetchBetaSurveysFromApi(limit, skip) {
     return response.json();
 }
 function applyClientFilterToInquiries(inquiries) {
-    var _a, _b, _c;
     if (!managerState.search)
         return inquiries;
     const keyword = managerState.search.toLowerCase();
-    return inquiries.filter((item) => { var _a, _b, _c; return ((_a = item.title) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) || ((_b = item.content) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) || ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword)); });
+    return inquiries.filter((item) => {
+        var _a, _b, _c;
+        return ((_a = item.title) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
+            ((_b = item.content) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
+            ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword));
+    });
 }
 function applyClientFilterToSurveys(surveys) {
     if (!managerState.search)
         return surveys;
     const keyword = managerState.search.toLowerCase();
-    return surveys.filter((item) => { var _a, _b, _c; return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) || ((_b = item.opinion) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) || ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword)); });
+    return surveys.filter((item) => {
+        var _a, _b, _c;
+        return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
+            ((_b = item.opinion) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
+            ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword));
+    });
 }
 async function loadEntries() {
     const statusMessage = managerState.mode === 'beta-surveys' ? '베타 설문 목록을 불러오는 중입니다...' : '문의 목록을 불러오는 중입니다...';
@@ -568,3 +577,4 @@ async function initManagerPage() {
 document.addEventListener('DOMContentLoaded', () => {
     void initManagerPage();
 });
+export {};

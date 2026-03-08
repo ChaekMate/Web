@@ -225,6 +225,7 @@ const initSmoothScroll = (): void => {
 // ==================== BETA ACCESS GATE ====================
 
 const BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
+const BETA_ACCESS_API_BASE_URL = 'http://localhost:8000/api/v1';
 
 const createFireworksBurst = (container: HTMLElement): void => {
     const colors = ['#f94144', '#f3722c', '#f9c74f', '#43aa8b', '#4d96ff', '#c77dff', '#ffffff'];
@@ -325,38 +326,72 @@ const initBetaAccessGate = (): void => {
         el.addEventListener('click', closeModal);
     });
 
-    form.addEventListener('submit', (e: Event) => {
+    form.addEventListener('submit', async (e: Event) => {
         e.preventDefault();
 
-        message.textContent = '입장 준비 중...';
-        message.classList.add('is-success');
-        closeModal();
+        const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        const code = input.value.trim().toUpperCase();
+        if (!code) {
+            message.textContent = '베타 코드를 입력해주세요.';
+            message.classList.remove('is-success');
+            input.focus();
+            return;
+        }
 
-        successOverlay.classList.add('is-visible');
-        successOverlay.setAttribute('aria-hidden', 'false');
-        requestAnimationFrame(() => alignFireworksToMessage());
+        submitButton?.setAttribute('disabled', 'disabled');
+        message.textContent = '베타 코드 확인 중...';
+        message.classList.remove('is-success');
 
-        let burstCount = 0;
-        const burstTimer = window.setInterval(() => {
-            createFireworksBurst(leftFireworks);
-            createFireworksBurst(rightFireworks);
-            burstCount += 1;
-            if (burstCount >= 4) {
-                window.clearInterval(burstTimer);
+        try {
+            const response = await fetch(`${BETA_ACCESS_API_BASE_URL}/beta-access/verify`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ code }),
+            });
+            const payload = await response.json().catch(() => null) as { message?: string; detail?: string } | null;
+            if (!response.ok) {
+                throw new Error(payload?.detail || '베타 코드를 확인하지 못했습니다.');
             }
-        }, 280);
 
-        window.setTimeout(() => {
-            try {
-                sessionStorage.setItem(BETA_WELCOME_STORAGE_KEY, JSON.stringify({
-                    source: 'beta-access',
-                    createdAt: Date.now(),
-                }));
-            } catch (error) {
-                console.warn('베타 환영 상태 저장 실패:', error);
-            }
-            window.location.href = '/home.html';
-        }, 2200);
+            message.textContent = payload?.message || '베타 코드가 확인되었습니다.';
+            message.classList.add('is-success');
+            closeModal();
+
+            successOverlay.classList.add('is-visible');
+            successOverlay.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(() => alignFireworksToMessage());
+
+            let burstCount = 0;
+            const burstTimer = window.setInterval(() => {
+                createFireworksBurst(leftFireworks);
+                createFireworksBurst(rightFireworks);
+                burstCount += 1;
+                if (burstCount >= 4) {
+                    window.clearInterval(burstTimer);
+                }
+            }, 280);
+
+            window.setTimeout(() => {
+                try {
+                    sessionStorage.setItem(BETA_WELCOME_STORAGE_KEY, JSON.stringify({
+                        source: 'beta-access',
+                        createdAt: Date.now(),
+                    }));
+                } catch (error) {
+                    console.warn('베타 환영 상태 저장 실패:', error);
+                }
+                window.location.href = '/home.html';
+            }, 2200);
+        } catch (error) {
+            message.textContent = error instanceof Error ? error.message : '베타 코드를 확인하지 못했습니다.';
+            message.classList.remove('is-success');
+            input.focus();
+            input.select();
+        } finally {
+            submitButton?.removeAttribute('disabled');
+        }
     });
 };
 
