@@ -53,7 +53,10 @@ const themeLabelMap = {
     science: '과학',
     children: '아동',
     comic: '만화',
-    art: '예술/디자인'
+    art: '예술/디자인',
+    history: '역사',
+    philosophy: '철학',
+    technology: '기술'
 };
 const state = {
     category: 'all',
@@ -95,7 +98,8 @@ function updateCategoryHeader(category) {
     document.title = `${categoryInfo.name} - ChaekMate`;
 }
 function getThemeLabel(theme) {
-    return themeLabelMap[theme] || theme || '도서';
+    const normalized = String(theme || '').trim().toLowerCase();
+    return themeLabelMap[normalized] || '도서';
 }
 function toSafeRating(value) {
     const numeric = Number(value);
