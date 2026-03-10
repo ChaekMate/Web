@@ -614,60 +614,78 @@ button {
     border-bottom: 2px solid #000;
 }
 
-/* 책 소개 */
-.book-description {
-    line-height: 1.8;
-    font-size: 18px;
+/* 핵심 정보 */
+.book-core-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
 }
 
-.book-description p {
-    margin-bottom: 20px;
-}
-
-/* 목차 */
-.book-toc ol {
-    padding-left: 24px;
-}
-
-.book-toc li {
-    padding: 12px 0;
-    font-size: 18px;
-    border-bottom: 1px solid #ddd;
-}
-
-/* ==================== 저자 소개 ==================== */
-.author-profile {
-    display: flex;
-    gap: 30px;
-}
-
-.author-image {
-    flex-shrink: 0;
-}
-
-.author-image img {
-    width: 120px;
-    height: 120px;
+.book-core-card {
     border: 2px solid #000;
-    border-radius: 50%;
-    object-fit: cover;
+    background: #fff;
+    padding: 20px 22px;
+    min-height: 108px;
 }
 
-.author-details {
-    flex: 1;
-}
-
-.author-name {
-    font-size: 24px;
+.book-core-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border: 1px solid #000;
+    background: #f4f4f4;
+    font-size: 12px;
     font-weight: 900;
-    margin-bottom: 16px;
+    letter-spacing: 0.08em;
+    margin-bottom: 14px;
+}
+
+.book-core-value {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.5;
+    word-break: keep-all;
+}
+
+/* 추천 포인트 */
+.recommendation-panel {
+    border: 3px solid #000;
+    background: linear-gradient(180deg, #fff 0%, #f8f8f8 100%);
+    padding: 28px 30px;
+}
+
+.recommendation-lead {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #555;
+    margin-bottom: 18px;
 }
 
 .author-bio {
-    line-height: 1.8;
-    font-size: 17px;
+    line-height: 1.95;
+    font-size: 18px;
+    color: #222;
+}
+
+.author-bio p {
     margin-bottom: 16px;
-    color: #333;
+}
+
+@media (max-width: 768px) {
+    .book-core-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .book-core-card,
+    .recommendation-panel {
+        padding: 18px 18px;
+    }
+
+    .book-core-value,
+    .author-bio {
+        font-size: 16px;
+    }
 }
 
 /* ==================== 리뷰 ==================== */
@@ -1630,9 +1648,7 @@ body {
 }
 
 .book-tabs {
-    position: sticky;
-    top: 90px;
-    z-index: 40;
+    position: static;
     background: #fff;
     border-top: none;
     border-bottom: 4px solid #000;

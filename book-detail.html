@@ -129,49 +129,34 @@
 
             <!-- 탭 메뉴 -->
             <nav class="book-tabs">
-                <button class="tab-btn active" data-tab="description">책 소개</button>
-                <button class="tab-btn" data-tab="toc">목차</button>
-                <button class="tab-btn" data-tab="author">저자 소개</button>
-                <button class="tab-btn" data-tab="reviews">리뷰 (<span id="reviewCount">0</span>)</button>
+                <button class="tab-btn active" data-tab="description">핵심 정보</button>
+                <button class="tab-btn" data-tab="author">추천 포인트</button>
+                <button class="tab-btn" data-tab="reviews">독자 반응 (<span id="reviewCount">0</span>)</button>
             </nav>
 
             <!-- 탭 컨텐츠 -->
             <div class="tab-content-container">
-                <!-- 책 소개 -->
+                <!-- 한눈에 보기 -->
                 <section class="tab-content active" id="descriptionTab">
-                    <h2 class="section-title">책 소개</h2>
-                    <div class="book-description" id="bookDescription"></div>
+                    <h2 class="section-title">한눈에 보기</h2>
+                    <p class="section-note" id="bookDescriptionNotice"></p>
+                    <div class="book-core-grid" id="bookCoreGrid"></div>
                 </section>
 
-                <!-- 목차 -->
-                <section class="tab-content" id="tocTab">
-                    <h2 class="section-title">목차</h2>
-                    <div class="book-toc">
-                        <ol id="bookToc"></ol>
-                    </div>
-                </section>
-
-                <!-- 저자 소개 -->
+                <!-- 추천 포인트 -->
                 <section class="tab-content" id="authorTab">
-                    <h2 class="section-title">저자 소개</h2>
-                    <div class="author-info">
-                        <div class="author-profile">
-                            <div class="author-image">
-                                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23ddd' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E저자%3C/text%3E%3C/svg%3E"
-                                    alt="저자" id="authorImage">
-                            </div>
-                            <div class="author-details">
-                                <h3 class="author-name" id="authorName"></h3>
-                                <div class="author-bio" id="authorBio"></div>
-                            </div>
-                        </div>
+                    <h2 class="section-title">추천 포인트</h2>
+                    <p class="section-note" id="authorNotice"></p>
+                    <div class="recommendation-panel">
+                        <p class="recommendation-lead">ChaekMate AI가 이 책의 결을 차분하게 정리했습니다.</p>
+                        <div class="author-bio" id="authorBio"></div>
                     </div>
                 </section>
 
-                <!-- 리뷰 -->
+                <!-- 독자 반응 -->
                 <section class="tab-content" id="reviewsTab">
                     <div class="reviews-header">
-                        <h2 class="section-title">리뷰</h2>
+                        <h2 class="section-title">독자 반응</h2>
                     </div>
 
                     <div class="reviews-summary">
