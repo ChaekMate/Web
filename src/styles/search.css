@@ -312,12 +312,6 @@ button {
     gap: 12px;
 }
 
-.category-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
 .category-main-btn {
     width: 100%;
     display: inline-flex;
@@ -351,13 +345,20 @@ button {
 }
 
 .category-main-btn .category-count {
+    min-width: 30px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #111;
     font-size: 11px;
     font-weight: 800;
-    color: #999;
+    color: #fff;
+    text-align: center;
+    flex-shrink: 0;
 }
 
 .category-main-btn.active .category-count {
-    color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
 }
 
 /* ==================== Active Filters ==================== */
@@ -617,12 +618,54 @@ button {
 }
 
 .book-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
     font-size: 13px;
     color: #666;
     margin-bottom: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+}
+
+.book-submeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 6px;
+}
+
+.book-submeta-label {
+    font-weight: 700;
+    color: #333;
+}
+
+.book-submeta-value {
+    color: #666;
+}
+
+.book-submeta-fallback {
+    color: #888;
+}
+
+.book-meta-field {
+    min-width: 0;
+}
+
+.book-meta-separator {
+    color: #bbb;
+    font-weight: 700;
+}
+
+.search-highlight {
+    background: linear-gradient(transparent 18%, #ffeb3b 18%, #ffeb3b 86%, transparent 86%);
+    color: #111;
+    font-weight: 900;
+    padding: 0 2px;
+    border-radius: 3px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
 }
 
 .book-rating {
@@ -656,6 +699,12 @@ button {
 .price-current {
     font-weight: 700;
     font-size: 14px;
+}
+
+.price-fallback {
+    font-size: 12px;
+    color: #777;
+    font-weight: 600;
 }
 
 .price-original {

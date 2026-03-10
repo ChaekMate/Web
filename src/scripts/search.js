@@ -4,6 +4,29 @@ const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const PAGE_SIZE = 10;
 const PAGE_GROUP_SIZE = 5;
 const MAX_CATEGORY_SELECTION = 4;
+function escapeHtml(value) {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function highlightText(value, keyword) {
+    const normalizedKeyword = keyword.trim();
+    if (!normalizedKeyword)
+        return escapeHtml(value);
+    const matcher = new RegExp(`(${escapeRegExp(normalizedKeyword)})`, 'ig');
+    const parts = value.split(matcher);
+    if (parts.length === 1)
+        return escapeHtml(value);
+    return parts.map((part, index) => (index % 2 === 1
+        ? `<mark class="search-highlight">${escapeHtml(part)}</mark>`
+        : escapeHtml(part))).join('');
+}
 function createStars(rating) {
     const safeRating = toSafeRating(rating);
     const filled = Math.floor(safeRating);
@@ -74,6 +97,44 @@ let currentSort = 'relevance';
 let currentPage = 1;
 let totalResults = 0;
 let categoriesData = [];
+let searchRequestSequence = 0;
+let categoryRequestSequence = 0;
+let categoryListenersBound = false;
+let resultClickBound = false;
+let cachedLocalRatingMap = null;
+const categoryCache = new Map();
+function getLocalRatingMap() {
+    if (!cachedLocalRatingMap) {
+        cachedLocalRatingMap = buildLocalRatingMap();
+    }
+    return cachedLocalRatingMap;
+}
+function getCategoryCacheKey() {
+    return `${currentSearchType}::${currentKeyword.trim().toLowerCase()}`;
+}
+function shouldHighlightField(field) {
+    if (currentSearchType === 'all')
+        return true;
+    if (field === 'title')
+        return currentSearchType === 'book';
+    return currentSearchType === field;
+}
+function renderHighlightedField(value, field) {
+    return shouldHighlightField(field) ? highlightText(value, currentKeyword) : escapeHtml(value);
+}
+function renderPublishedDate(value) {
+    const text = String(value || '').trim();
+    if (!text) {
+        return '<span class="book-submeta-fallback">출간일은 제휴 링크에서 확인</span>';
+    }
+    return `<span class="book-submeta-label">출간일</span><span class="book-submeta-value">${escapeHtml(text)}</span>`;
+}
+function renderPrice(value) {
+    if (Number.isFinite(value) && value > 0) {
+        return `<span class="price-current">${value.toLocaleString()}원</span>`;
+    }
+    return '<span class="price-fallback">가격은 제휴 링크에서 확인</span>';
+}
 // ==================== URL 파라미터 파싱 ====================
 function getSearchParams() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -94,6 +155,15 @@ function getSearchParams() {
 // ==================== 카테고리 조회 ====================
 async function fetchCategories() {
     try {
+        const cacheKey = getCategoryCacheKey();
+        const cached = categoryCache.get(cacheKey);
+        if (cached) {
+            categoriesData = cached.categories;
+            updateFilterCounts(cached.counts, cached.total);
+            renderCategories(cached.categories);
+            return;
+        }
+        const requestId = ++categoryRequestSequence;
         const params = new URLSearchParams();
         params.set('search_type', currentSearchType);
         if (currentKeyword)
@@ -101,6 +171,13 @@ async function fetchCategories() {
         const response = await fetch(`${SEARCH_API_BASE_URL}/books/categories?${params.toString()}`);
         const data = await response.json();
         if (!data.success)
+            return;
+        categoryCache.set(cacheKey, {
+            categories: data.data,
+            counts: data.search_type_counts,
+            total: data.total,
+        });
+        if (requestId !== categoryRequestSequence || cacheKey !== getCategoryCacheKey())
             return;
         categoriesData = data.data;
         updateFilterCounts(data.search_type_counts, data.total);
@@ -131,10 +208,10 @@ function renderCategories(categories) {
     const categoryGroups = document.getElementById('categoryButtonGroups');
     if (!categoryGroups)
         return;
+    const availableCategoryIds = new Set(categories.map((category) => category.id));
+    selectedCategoryIds = selectedCategoryIds.filter((categoryId) => availableCategoryIds.has(categoryId));
     categoryGroups.innerHTML = '';
     categories.forEach((category) => {
-        const group = document.createElement('div');
-        group.className = 'category-group';
         const categoryBtn = document.createElement('button');
         categoryBtn.type = 'button';
         categoryBtn.className = 'category-main-btn';
@@ -146,36 +223,41 @@ function renderCategories(categories) {
             <span class="category-name">${category.name}</span>
             <span class="category-count">${category.count}</span>
         `;
-        group.appendChild(categoryBtn);
-        categoryGroups.appendChild(group);
+        categoryGroups.appendChild(categoryBtn);
     });
     initCategoryListeners();
 }
 // ==================== 카테고리 리스너 ====================
 function initCategoryListeners() {
-    const categoryButtons = document.querySelectorAll('.category-main-btn');
-    categoryButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const categoryId = parseInt(btn.getAttribute('data-category-id') || '0', 10);
-            if (!categoryId)
+    if (categoryListenersBound)
+        return;
+    const categoryGroups = document.getElementById('categoryButtonGroups');
+    if (!categoryGroups)
+        return;
+    categoryListenersBound = true;
+    categoryGroups.addEventListener('click', (event) => {
+        const button = event.target.closest('.category-main-btn');
+        if (!button)
+            return;
+        const categoryId = parseInt(button.getAttribute('data-category-id') || '0', 10);
+        if (!categoryId)
+            return;
+        const existingIndex = selectedCategoryIds.indexOf(categoryId);
+        if (existingIndex >= 0) {
+            selectedCategoryIds.splice(existingIndex, 1);
+            button.classList.remove('active');
+        }
+        else {
+            if (selectedCategoryIds.length >= MAX_CATEGORY_SELECTION) {
+                alert(`카테고리는 최대 ${MAX_CATEGORY_SELECTION}개까지 선택할 수 있습니다.`);
                 return;
-            const existingIndex = selectedCategoryIds.indexOf(categoryId);
-            if (existingIndex >= 0) {
-                selectedCategoryIds.splice(existingIndex, 1);
-                btn.classList.remove('active');
             }
-            else {
-                if (selectedCategoryIds.length >= MAX_CATEGORY_SELECTION) {
-                    alert(`카테고리는 최대 ${MAX_CATEGORY_SELECTION}개까지 선택할 수 있습니다.`);
-                    return;
-                }
-                selectedCategoryIds.push(categoryId);
-                btn.classList.add('active');
-            }
-            currentPage = 1;
-            performSearch();
-            updateActiveFilters();
-        });
+            selectedCategoryIds.push(categoryId);
+            button.classList.add('active');
+        }
+        currentPage = 1;
+        performSearch();
+        updateActiveFilters();
     });
 }
 // ==================== 검색 타입 선택 ====================
@@ -267,12 +349,6 @@ function getCategoryNameById(id) {
     for (const category of categoriesData) {
         if (category.id === id)
             return category.name;
-        if (category.subcategories) {
-            for (const sub of category.subcategories) {
-                if (sub.id === id)
-                    return sub.name;
-            }
-        }
     }
     return null;
 }
@@ -299,7 +375,9 @@ async function performSearch() {
         renderPagination(0);
         return;
     }
+    const requestId = ++searchRequestSequence;
     showLoadingAnimation();
+    void fetchCategories();
     try {
         const offset = (currentPage - 1) * PAGE_SIZE;
         const params = new URLSearchParams();
@@ -312,6 +390,8 @@ async function performSearch() {
         });
         const response = await fetch(`${SEARCH_API_BASE_URL}/books/search?${params.toString()}`);
         const data = await response.json();
+        if (requestId !== searchRequestSequence)
+            return;
         hideLoadingAnimation();
         if (data.success) {
             totalResults = data.total;
@@ -322,7 +402,6 @@ async function performSearch() {
                 showNoResults();
             }
             renderPagination(data.total);
-            await fetchCategories();
         }
         else {
             showNoResults();
@@ -330,6 +409,8 @@ async function performSearch() {
         }
     }
     catch (error) {
+        if (requestId !== searchRequestSequence)
+            return;
         console.error('검색 에러:', error);
         hideLoadingAnimation();
         showNoResults();
@@ -350,29 +431,33 @@ function renderSearchResults(books, total) {
     }
     if (!resultsSection)
         return;
-    const localRatingMap = buildLocalRatingMap();
+    const localRatingMap = getLocalRatingMap();
     const html = books.map((book) => {
         const displayRating = resolveDisplayRating(book.id, localRatingMap);
         return `
             <div class="book-card book-item" data-book-id="${book.id}">
                 <div class="book-cover-wrapper">
-                    <img class="book-cover" src="${book.cover_image}" alt="${book.title}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
+                    <img class="book-cover" src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
                 </div>
-                <h3 class="book-title">${book.title}</h3>
-                <p class="book-meta">${book.author} · ${book.publisher}</p>
+                <h3 class="book-title">${renderHighlightedField(book.title, 'title')}</h3>
+                <p class="book-meta">
+                    <span class="book-meta-field">${renderHighlightedField(book.author, 'author')}</span>
+                    <span class="book-meta-separator">·</span>
+                    <span class="book-meta-field">${renderHighlightedField(book.publisher, 'publisher')}</span>
+                </p>
+                <p class="book-submeta">${renderPublishedDate(book.published_date)}</p>
                 <div class="book-rating">
                     <span class="stars">${createStars(displayRating)}</span>
                     <span class="rating-score">${displayRating.toFixed(1)}</span>
                 </div>
                 <div class="book-price">
-                    <span class="price-current">${book.price.toLocaleString()}원</span>
+                    ${renderPrice(book.price)}
                 </div>
             </div>
         `;
     }).join('');
     resultsSection.innerHTML = html;
     initResultItemClick();
-    highlightKeyword();
 }
 function renderPagination(total) {
     const pagination = document.getElementById('pagination');
@@ -478,31 +563,20 @@ function initSearch() {
 }
 // ==================== 결과 아이템 클릭 ====================
 function initResultItemClick() {
-    const bookItems = document.querySelectorAll('.book-item');
-    bookItems.forEach((item) => {
-        item.addEventListener('click', (e) => {
-            if (e.target.tagName === 'BUTTON')
-                return;
-            const bookId = item.getAttribute('data-book-id');
-            if (bookId) {
-                window.location.href = `/book-detail.html?id=${bookId}`;
-            }
-        });
-    });
-}
-// ==================== 검색어 하이라이트 ====================
-function highlightKeyword() {
-    const keyword = currentKeyword.toLowerCase();
-    const titles = document.querySelectorAll('.book-title');
-    titles.forEach((title) => {
-        const text = title.textContent || '';
-        const lowerText = text.toLowerCase();
-        if (keyword && lowerText.indexOf(keyword) >= 0) {
-            const index = lowerText.indexOf(keyword);
-            const before = text.substring(0, index);
-            const match = text.substring(index, index + keyword.length);
-            const after = text.substring(index + keyword.length);
-            title.innerHTML = `${before}<mark style="background-color: #ffeb3b; font-weight: 900;">${match}</mark>${after}`;
+    if (resultClickBound)
+        return;
+    const resultsSection = document.getElementById('searchResults');
+    if (!resultsSection)
+        return;
+    resultClickBound = true;
+    resultsSection.addEventListener('click', (e) => {
+        const target = e.target;
+        if (target.closest('button'))
+            return;
+        const item = target.closest('.book-item');
+        const bookId = item?.getAttribute('data-book-id');
+        if (bookId) {
+            window.location.href = `/book-detail.html?id=${bookId}`;
         }
     });
 }
@@ -513,9 +587,6 @@ function initSearchPage() {
     initSearchTypeButtons();
     initSortSelect();
     initResetFilters();
-    if (currentKeyword) {
-        setTimeout(highlightKeyword, 100);
-    }
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSearchPage);

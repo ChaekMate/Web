@@ -6,10 +6,8 @@ const PERSONALIZED_CACHE_TTL_MS = 20 * 60 * 1000;
 const PERSONALIZED_CACHE_STALE_TTL_MS = 6 * 60 * 60 * 1000;
 const CURATOR_CACHE_STALE_TTL_MS = 8 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 4500;
-const PERSONALIZED_POOL_SIZE = 8;
 const PERSONALIZED_DISPLAY_SIZE = 4;
 let curatorRefreshTimer = null;
-let personalizedRotationLocked = false;
 function escapeHtml(value) {
     return String(value !== null && value !== void 0 ? value : '')
         .replace(/&/g, '&amp;')
@@ -78,26 +76,6 @@ async function fetchWithTimeout(input, init = {}, timeoutMs = REQUEST_TIMEOUT_MS
     finally {
         window.clearTimeout(timeoutId);
     }
-}
-function pickPersonalizedDisplayBooks(pool, count = PERSONALIZED_DISPLAY_SIZE) {
-    if (!Array.isArray(pool) || pool.length === 0)
-        return [];
-    if (pool.length <= count)
-        return pool.slice(0, count);
-    const cursorKey = buildScopedCacheKey('recommend:personalized:cursor');
-    let cursor = Number(localStorage.getItem(cursorKey) || '0');
-    if (!Number.isFinite(cursor) || cursor < 0)
-        cursor = 0;
-    cursor = Math.floor(cursor) % pool.length;
-    const picked = [];
-    for (let i = 0; i < pool.length && picked.length < count; i += 1) {
-        picked.push(pool[(cursor + i) % pool.length]);
-    }
-    if (!personalizedRotationLocked) {
-        localStorage.setItem(cursorKey, String((cursor + 1) % pool.length));
-        personalizedRotationLocked = true;
-    }
-    return picked;
 }
 // ==================== 검색 기능 ====================
 function initSearch() {
@@ -197,13 +175,13 @@ async function loadPersonalizedAIBooks() {
         const cachedBooks = readLocalCache(cacheKey, true);
         const hasCachedBooks = Array.isArray(cachedBooks) && cachedBooks.length > 0;
         if (hasCachedBooks) {
-            renderPersonalizedAIBooks(pickPersonalizedDisplayBooks(cachedBooks, PERSONALIZED_DISPLAY_SIZE));
+            renderPersonalizedAIBooks(cachedBooks.slice(0, PERSONALIZED_DISPLAY_SIZE));
             return;
         }
         else {
             renderPersonalizedAISkeleton(4);
         }
-        const response = await fetchWithTimeout(`${API_BASE_URL}/recommendations/home/personalized-books?limit=${PERSONALIZED_POOL_SIZE}`, {
+        const response = await fetchWithTimeout(`${API_BASE_URL}/recommendations/home/personalized-books?limit=${PERSONALIZED_DISPLAY_SIZE}`, {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -221,9 +199,9 @@ async function loadPersonalizedAIBooks() {
         if (!payload.success || !Array.isArray(payload.books)) {
             throw new Error('Invalid personalized recommendation response');
         }
-        const nextPool = payload.books.slice(0, PERSONALIZED_POOL_SIZE);
-        renderPersonalizedAIBooks(pickPersonalizedDisplayBooks(nextPool, PERSONALIZED_DISPLAY_SIZE));
-        writeLocalCache(cacheKey, nextPool, PERSONALIZED_CACHE_TTL_MS, PERSONALIZED_CACHE_STALE_TTL_MS);
+        const nextBooks = payload.books.slice(0, PERSONALIZED_DISPLAY_SIZE);
+        renderPersonalizedAIBooks(nextBooks);
+        writeLocalCache(cacheKey, nextBooks, PERSONALIZED_CACHE_TTL_MS, PERSONALIZED_CACHE_STALE_TTL_MS);
         console.log(`✅ 개인화 AI 추천 로드 완료: ${payload.books.length}권 (${payload.ai_provider || '-'} / ${payload.ai_model || '-'})`);
     }
     catch (error) {
@@ -248,13 +226,13 @@ async function loadCuratorPicks() {
     try {
         console.log('🔄 큐레이터 추천 로딩 중...');
         const token = getAccessToken();
-        const cacheKey = buildScopedCacheKey('recommend:curator-picks:3');
+        const cacheKey = buildScopedCacheKey('recommend:curator-picks:v2:3');
         if (!token) {
             renderCuratorPicksFallback();
             scheduleNextCuratorRefresh();
             return;
         }
-        const cachedPicks = readLocalCache(cacheKey, true);
+        const cachedPicks = readLocalCache(cacheKey, false);
         const hasCachedPicks = Array.isArray(cachedPicks) && cachedPicks.length > 0;
         if (hasCachedPicks) {
             renderCuratorPicks(cachedPicks.slice(0, 3));
