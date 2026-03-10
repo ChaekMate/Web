@@ -8,6 +8,34 @@ const PAGE_SIZE = 10;
 const PAGE_GROUP_SIZE = 5;
 const MAX_CATEGORY_SELECTION = 4;
 
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlightText(value: string, keyword: string): string {
+    const normalizedKeyword = keyword.trim();
+    if (!normalizedKeyword) return escapeHtml(value);
+
+    const matcher = new RegExp(`(${escapeRegExp(normalizedKeyword)})`, 'ig');
+    const parts = value.split(matcher);
+    if (parts.length === 1) return escapeHtml(value);
+
+    return parts.map((part, index) => (
+        index % 2 === 1
+            ? `<mark class="search-highlight">${escapeHtml(part)}</mark>`
+            : escapeHtml(part)
+    )).join('');
+}
+
 function createStars(rating: number): string {
     const safeRating = toSafeRating(rating);
     const filled = Math.floor(safeRating);
@@ -29,6 +57,7 @@ interface Book {
     cover_image: string;
     price: number;
     rating: number;
+    published_date?: string | null;
 }
 
 interface LocalStoredReview {
@@ -127,6 +156,48 @@ let currentSort = 'relevance';
 let currentPage = 1;
 let totalResults = 0;
 let categoriesData: Category[] = [];
+let searchRequestSequence = 0;
+let categoryRequestSequence = 0;
+let categoryListenersBound = false;
+let resultClickBound = false;
+let cachedLocalRatingMap: Map<number, { average: number; count: number }> | null = null;
+const categoryCache = new Map<string, { categories: Category[]; counts?: SearchTypeCounts; total: number }>();
+
+function getLocalRatingMap(): Map<number, { average: number; count: number }> {
+    if (!cachedLocalRatingMap) {
+        cachedLocalRatingMap = buildLocalRatingMap();
+    }
+    return cachedLocalRatingMap;
+}
+
+function getCategoryCacheKey(): string {
+    return `${currentSearchType}::${currentKeyword.trim().toLowerCase()}`;
+}
+
+function shouldHighlightField(field: 'title' | 'author' | 'publisher'): boolean {
+    if (currentSearchType === 'all') return true;
+    if (field === 'title') return currentSearchType === 'book';
+    return currentSearchType === field;
+}
+
+function renderHighlightedField(value: string, field: 'title' | 'author' | 'publisher'): string {
+    return shouldHighlightField(field) ? highlightText(value, currentKeyword) : escapeHtml(value);
+}
+
+function renderPublishedDate(value?: string | null): string {
+    const text = String(value || '').trim();
+    if (!text) {
+        return '<span class="book-submeta-fallback">출간일은 제휴 링크에서 확인</span>';
+    }
+    return `<span class="book-submeta-label">출간일</span><span class="book-submeta-value">${escapeHtml(text)}</span>`;
+}
+
+function renderPrice(value: number): string {
+    if (Number.isFinite(value) && value > 0) {
+        return `<span class="price-current">${value.toLocaleString()}원</span>`;
+    }
+    return '<span class="price-fallback">가격은 제휴 링크에서 확인</span>';
+}
 
 // ==================== URL 파라미터 파싱 ====================
 function getSearchParams(): void {
@@ -149,6 +220,16 @@ function getSearchParams(): void {
 // ==================== 카테고리 조회 ====================
 async function fetchCategories(): Promise<void> {
     try {
+        const cacheKey = getCategoryCacheKey();
+        const cached = categoryCache.get(cacheKey);
+        if (cached) {
+            categoriesData = cached.categories;
+            updateFilterCounts(cached.counts, cached.total);
+            renderCategories(cached.categories);
+            return;
+        }
+
+        const requestId = ++categoryRequestSequence;
         const params = new URLSearchParams();
         params.set('search_type', currentSearchType);
         if (currentKeyword) params.set('q', currentKeyword);
@@ -157,6 +238,12 @@ async function fetchCategories(): Promise<void> {
         const data: CategoriesResponse = await response.json();
 
         if (!data.success) return;
+        categoryCache.set(cacheKey, {
+            categories: data.data,
+            counts: data.search_type_counts,
+            total: data.total,
+        });
+        if (requestId !== categoryRequestSequence || cacheKey !== getCategoryCacheKey()) return;
 
         categoriesData = data.data;
         updateFilterCounts(data.search_type_counts, data.total);
@@ -184,12 +271,11 @@ function renderCategories(categories: Category[]): void {
     const categoryGroups = document.getElementById('categoryButtonGroups');
     if (!categoryGroups) return;
 
+    const availableCategoryIds = new Set(categories.map((category) => category.id));
+    selectedCategoryIds = selectedCategoryIds.filter((categoryId) => availableCategoryIds.has(categoryId));
     categoryGroups.innerHTML = '';
 
     categories.forEach((category) => {
-        const group = document.createElement('div');
-        group.className = 'category-group';
-
         const categoryBtn = document.createElement('button');
         categoryBtn.type = 'button';
         categoryBtn.className = 'category-main-btn';
@@ -203,8 +289,7 @@ function renderCategories(categories: Category[]): void {
             <span class="category-count">${category.count}</span>
         `;
 
-        group.appendChild(categoryBtn);
-        categoryGroups.appendChild(group);
+        categoryGroups.appendChild(categoryBtn);
     });
 
     initCategoryListeners();
@@ -212,30 +297,34 @@ function renderCategories(categories: Category[]): void {
 
 // ==================== 카테고리 리스너 ====================
 function initCategoryListeners(): void {
-    const categoryButtons = document.querySelectorAll('.category-main-btn');
+    if (categoryListenersBound) return;
+    const categoryGroups = document.getElementById('categoryButtonGroups');
+    if (!categoryGroups) return;
 
-    categoryButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const categoryId = parseInt(btn.getAttribute('data-category-id') || '0', 10);
-            if (!categoryId) return;
+    categoryListenersBound = true;
+    categoryGroups.addEventListener('click', (event) => {
+        const button = (event.target as HTMLElement).closest('.category-main-btn') as HTMLButtonElement | null;
+        if (!button) return;
 
-            const existingIndex = selectedCategoryIds.indexOf(categoryId);
-            if (existingIndex >= 0) {
-                selectedCategoryIds.splice(existingIndex, 1);
-                btn.classList.remove('active');
-            } else {
-                if (selectedCategoryIds.length >= MAX_CATEGORY_SELECTION) {
-                    alert(`카테고리는 최대 ${MAX_CATEGORY_SELECTION}개까지 선택할 수 있습니다.`);
-                    return;
-                }
-                selectedCategoryIds.push(categoryId);
-                btn.classList.add('active');
+        const categoryId = parseInt(button.getAttribute('data-category-id') || '0', 10);
+        if (!categoryId) return;
+
+        const existingIndex = selectedCategoryIds.indexOf(categoryId);
+        if (existingIndex >= 0) {
+            selectedCategoryIds.splice(existingIndex, 1);
+            button.classList.remove('active');
+        } else {
+            if (selectedCategoryIds.length >= MAX_CATEGORY_SELECTION) {
+                alert(`카테고리는 최대 ${MAX_CATEGORY_SELECTION}개까지 선택할 수 있습니다.`);
+                return;
             }
+            selectedCategoryIds.push(categoryId);
+            button.classList.add('active');
+        }
 
-            currentPage = 1;
-            performSearch();
-            updateActiveFilters();
-        });
+        currentPage = 1;
+        performSearch();
+        updateActiveFilters();
     });
 }
 
@@ -346,11 +435,6 @@ function createFilterTag(text: string, onRemove: () => void): HTMLElement {
 function getCategoryNameById(id: number): string | null {
     for (const category of categoriesData) {
         if (category.id === id) return category.name;
-        if (category.subcategories) {
-            for (const sub of category.subcategories) {
-                if (sub.id === id) return sub.name;
-            }
-        }
     }
     return null;
 }
@@ -382,7 +466,9 @@ async function performSearch(): Promise<void> {
         return;
     }
 
+    const requestId = ++searchRequestSequence;
     showLoadingAnimation();
+    void fetchCategories();
 
     try {
         const offset = (currentPage - 1) * PAGE_SIZE;
@@ -398,7 +484,7 @@ async function performSearch(): Promise<void> {
 
         const response = await fetch(`${SEARCH_API_BASE_URL}/books/search?${params.toString()}`);
         const data: SearchResponse = await response.json();
-
+        if (requestId !== searchRequestSequence) return;
         hideLoadingAnimation();
 
         if (data.success) {
@@ -409,12 +495,12 @@ async function performSearch(): Promise<void> {
                 showNoResults();
             }
             renderPagination(data.total);
-            await fetchCategories();
         } else {
             showNoResults();
             renderPagination(0);
         }
     } catch (error) {
+        if (requestId !== searchRequestSequence) return;
         console.error('검색 에러:', error);
         hideLoadingAnimation();
         showNoResults();
@@ -436,23 +522,28 @@ function renderSearchResults(books: Book[], total: number): void {
 
     if (!resultsSection) return;
 
-    const localRatingMap = buildLocalRatingMap();
+    const localRatingMap = getLocalRatingMap();
     const html = books.map((book) => {
         const displayRating = resolveDisplayRating(book.id, localRatingMap);
 
         return `
             <div class="book-card book-item" data-book-id="${book.id}">
                 <div class="book-cover-wrapper">
-                    <img class="book-cover" src="${book.cover_image}" alt="${book.title}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
+                    <img class="book-cover" src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
                 </div>
-                <h3 class="book-title">${book.title}</h3>
-                <p class="book-meta">${book.author} · ${book.publisher}</p>
+                <h3 class="book-title">${renderHighlightedField(book.title, 'title')}</h3>
+                <p class="book-meta">
+                    <span class="book-meta-field">${renderHighlightedField(book.author, 'author')}</span>
+                    <span class="book-meta-separator">·</span>
+                    <span class="book-meta-field">${renderHighlightedField(book.publisher, 'publisher')}</span>
+                </p>
+                <p class="book-submeta">${renderPublishedDate(book.published_date)}</p>
                 <div class="book-rating">
                     <span class="stars">${createStars(displayRating)}</span>
                     <span class="rating-score">${displayRating.toFixed(1)}</span>
                 </div>
                 <div class="book-price">
-                    <span class="price-current">${book.price.toLocaleString()}원</span>
+                    ${renderPrice(book.price)}
                 </div>
             </div>
         `;
@@ -461,7 +552,6 @@ function renderSearchResults(books: Book[], total: number): void {
     resultsSection.innerHTML = html;
 
     initResultItemClick();
-    highlightKeyword();
 }
 
 function renderPagination(total: number): void {
@@ -579,36 +669,19 @@ function initSearch(): void {
 
 // ==================== 결과 아이템 클릭 ====================
 function initResultItemClick(): void {
-    const bookItems = document.querySelectorAll('.book-item');
+    if (resultClickBound) return;
+    const resultsSection = document.getElementById('searchResults');
+    if (!resultsSection) return;
 
-    bookItems.forEach((item) => {
-        item.addEventListener('click', (e) => {
-            if ((e.target as HTMLElement).tagName === 'BUTTON') return;
+    resultClickBound = true;
+    resultsSection.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('button')) return;
 
-            const bookId = item.getAttribute('data-book-id');
-            if (bookId) {
-                window.location.href = `/book-detail.html?id=${bookId}`;
-            }
-        });
-    });
-}
-
-// ==================== 검색어 하이라이트 ====================
-function highlightKeyword(): void {
-    const keyword = currentKeyword.toLowerCase();
-    const titles = document.querySelectorAll('.book-title');
-
-    titles.forEach((title) => {
-        const text = title.textContent || '';
-        const lowerText = text.toLowerCase();
-
-        if (keyword && lowerText.indexOf(keyword) >= 0) {
-            const index = lowerText.indexOf(keyword);
-            const before = text.substring(0, index);
-            const match = text.substring(index, index + keyword.length);
-            const after = text.substring(index + keyword.length);
-
-            title.innerHTML = `${before}<mark style="background-color: #ffeb3b; font-weight: 900;">${match}</mark>${after}`;
+        const item = target.closest('.book-item') as HTMLElement | null;
+        const bookId = item?.getAttribute('data-book-id');
+        if (bookId) {
+            window.location.href = `/book-detail.html?id=${bookId}`;
         }
     });
 }
@@ -620,10 +693,6 @@ function initSearchPage(): void {
     initSearchTypeButtons();
     initSortSelect();
     initResetFilters();
-
-    if (currentKeyword) {
-        setTimeout(highlightKeyword, 100);
-    }
 }
 
 if (document.readyState === 'loading') {

@@ -6,6 +6,13 @@ let currentFeaturedIndex = 0;
 const MINI_TRACK_COUNT = 4;
 const AUTO_ROTATE_MS = 6000;
 let bestsellerAutoRotateTimer = null;
+const CURATOR_ROTATE_MS = 7000;
+const CURATOR_DISPLAY_COUNT = 5;
+let curatorAutoRotateTimer = null;
+let curatorPicksPool = [];
+const HOME_SECTION_CACHE_TTL_MS = 1000 * 60 * 5;
+const HOME_POPULAR_CACHE_KEY = 'chaekmate_home_popular_cache';
+const HOME_CURATOR_CACHE_KEY = 'chaekmate_home_curator_cache';
 const HERO_ROTATE_MS = 6000;
 let heroRotateTimer = null;
 const HOME_BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
@@ -67,6 +74,35 @@ const getNextTrackBooks = (books, baseIndex, count) => {
     }
     return items;
 };
+const readHomeSectionCache = (key) => {
+    try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw)
+            return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) {
+            sessionStorage.removeItem(key);
+            return null;
+        }
+        return parsed.data ?? null;
+    }
+    catch {
+        return null;
+    }
+};
+const writeHomeSectionCache = (key, data) => {
+    try {
+        sessionStorage.setItem(key, JSON.stringify({
+            expiresAt: Date.now() + HOME_SECTION_CACHE_TTL_MS,
+            data,
+        }));
+    }
+    catch {
+    }
+};
+const waitForNextFrame = () => new Promise((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+});
 const updateMiniRankAnchors = (container) => {
     const miniCards = container.querySelectorAll('.bestseller-mini-card');
     miniCards.forEach((card) => {
@@ -352,6 +388,10 @@ const fetchBooks = async (endpoint, token) => {
             headers.Authorization = `Bearer ${token}`;
         }
         const response = await fetch(HOME_API_BASE_URL + endpoint, { headers });
+        if (!response.ok) {
+            console.error('Home books fetch failed:', endpoint, response.status);
+            return [];
+        }
         const data = await response.json();
         return data.data || [];
     }
@@ -380,6 +420,10 @@ const renderCuratorPicks = (books, containerSelector) => {
         console.log('Container not found:', containerSelector);
         return;
     }
+    if (books.length === 0) {
+        container.innerHTML = '<p class="book-empty-state">추천 도서를 준비 중입니다.</p>';
+        return;
+    }
     const html = books.map(book => `
     <div class="book-card" onclick="location.href='/book-detail.html?id=${book.id}'">
       <div class="book-cover-wrapper">
@@ -395,24 +439,181 @@ const renderCuratorPicks = (books, containerSelector) => {
     container.innerHTML = html;
     console.log('Rendered', books.length, 'curator picks');
 };
+const stopCuratorAutoRotate = () => {
+    if (curatorAutoRotateTimer) {
+        window.clearInterval(curatorAutoRotateTimer);
+        curatorAutoRotateTimer = null;
+    }
+};
+const renderRandomCuratorPicks = (containerSelector) => {
+    const displayBooks = pickRandomBooks(curatorPicksPool, Math.min(CURATOR_DISPLAY_COUNT, curatorPicksPool.length || CURATOR_DISPLAY_COUNT));
+    renderCuratorPicks(displayBooks, containerSelector);
+};
+const startCuratorAutoRotate = (containerSelector) => {
+    stopCuratorAutoRotate();
+    if (curatorPicksPool.length === 0)
+        return;
+    renderRandomCuratorPicks(containerSelector);
+    curatorAutoRotateTimer = window.setInterval(() => {
+        renderRandomCuratorPicks(containerSelector);
+    }, CURATOR_ROTATE_MS);
+};
+const pickRandomBooks = (books, count) => {
+    if (books.length <= count)
+        return books.slice(0, count);
+    const shuffled = [...books];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    }
+    return shuffled.slice(0, count);
+};
+const renderHomeAICurationCards = (books) => {
+    const container = document.getElementById('homeAiCurationCards');
+    if (!container)
+        return;
+    const fallbackBooks = books.length > 0 ? books : [
+        {
+            id: 0,
+            title: '추천 도서를 준비 중입니다',
+            author: '잠시 후 다시 시도해주세요',
+            cover_image: 'https://via.placeholder.com/200x280?text=Book',
+            price: 0,
+            rating: 0,
+            description: '추천 데이터가 준비되면 이 영역에 도서가 표시됩니다.',
+            match_score: null,
+        },
+    ];
+    const displayBooks = pickRandomBooks(fallbackBooks, 2);
+    const html = displayBooks.map((book) => {
+        const matchLabel = book.match_score != null
+            ? `${Math.max(0, Math.min(100, Math.round(Number(book.match_score))))}% 매칭`
+            : 'AI 추천';
+        const description = String(book.reason || book.description || '추천 페이지에서 선별한 도서입니다.').trim();
+        const safeDescription = description.length > 72 ? `${description.slice(0, 72)}...` : description;
+        const clickAttr = book.id > 0 ? `onclick="location.href='/book-detail.html?id=${book.id}'"` : '';
+        return `
+      <div class="ai-match-card" ${clickAttr}>
+        <div class="match-book-cover">
+          <img src="${book.cover_image}" alt="${book.title}">
+        </div>
+        <div class="match-info">
+          <span class="match-badge">${matchLabel}</span>
+          <h5 class="match-title">${book.title}</h5>
+          <p class="match-description">${safeDescription}</p>
+        </div>
+      </div>
+    `;
+    }).join('');
+    container.innerHTML = html;
+};
+const setHomeCuratorLockState = (isLoggedIn) => {
+    const curatorList = document.getElementById('curator-list');
+    curatorList === null || curatorList === void 0 ? void 0 : curatorList.classList.toggle('is-locked', !isLoggedIn);
+};
+const setHomeAIPreviewLockState = (mode) => {
+    const cards = document.getElementById('homeAiCurationCards');
+    if (!cards)
+        return;
+    cards.classList.toggle('is-locked', mode !== 'open');
+    if (mode === 'login') {
+        cards.setAttribute('data-lock-message', '로그인 후 자세히 볼 수 있습니다');
+    }
+    else if (mode === 'taste-missing') {
+        cards.setAttribute('data-lock-message', '독서 성향 기록 후에 추천이 가능합니다');
+    }
+    else {
+        cards.removeAttribute('data-lock-message');
+    }
+};
+const fetchHomeAIPreviewBooks = async (token) => {
+    if (!token) {
+        return fetchBooks('/books/popular?limit=4');
+    }
+    try {
+        const response = await fetch(`${HOME_API_BASE_URL}/recommendations/home/personalized-books?limit=4`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) {
+            return [];
+        }
+        const payload = await response.json();
+        if (!payload.success || !Array.isArray(payload.books)) {
+            return [];
+        }
+        return payload.books.slice(0, 4);
+    }
+    catch (error) {
+        console.error('홈 AI 큐레이션 로드 실패:', error);
+        return [];
+    }
+};
+const applyPopularBooksToHome = (books) => {
+    bestsellersData = books;
+    syncHiddenTracks(0, bestsellersData.length);
+    renderBestsellers(bestsellersData, '#book-list');
+    startBestsellerAutoRotate('#book-list');
+};
+const applyCuratorBooksToHome = (books) => {
+    curatorPicksPool = books;
+    startCuratorAutoRotate('#curator-list');
+};
 const loadAllBooks = async () => {
     console.log('Loading all books...');
     const token = getHomeAccessToken();
-    // 베스트셀러 20권, 큐레이터 추천 5권
-    const popular = await fetchBooks('/books/popular?limit=20');
-    const curatorPicks = token
-        ? await fetchBooks('/books/curator-picks?limit=5', token)
-        : [];
-    console.log('Popular:', popular.length);
-    console.log('Curator Picks:', curatorPicks.length);
-    // 베스트셀러 데이터 저장
-    bestsellersData = popular;
-    syncHiddenTracks(0, bestsellersData.length);
-    // 베스트셀러 렌더링
-    renderBestsellers(bestsellersData, '#book-list');
-    startBestsellerAutoRotate('#book-list');
-    // 큐레이터 추천 섹션 업데이트
-    renderCuratorPicks(curatorPicks, '#curator-list');
+    const loggedIn = isLoggedInUser();
+    setHomeCuratorLockState(loggedIn);
+    const cachedPopular = readHomeSectionCache(HOME_POPULAR_CACHE_KEY) || [];
+    const cachedCurator = readHomeSectionCache(HOME_CURATOR_CACHE_KEY) || [];
+    if (cachedPopular.length > 0) {
+        applyPopularBooksToHome(cachedPopular);
+        renderHomeAICurationCards(cachedPopular.slice(0, 4));
+    }
+    if (cachedCurator.length > 0) {
+        applyCuratorBooksToHome(cachedCurator);
+    }
+    if (!loggedIn) {
+        setHomeAIPreviewLockState('login');
+    }
+    const popularPromise = fetchBooks('/books/popular?limit=20').then((books) => {
+        if (books.length > 0) {
+            writeHomeSectionCache(HOME_POPULAR_CACHE_KEY, books);
+            applyPopularBooksToHome(books);
+        }
+        return books;
+    });
+    const curatorPromise = fetchBooks('/books/curator-picks?limit=10', token).then((books) => {
+        if (books.length > 0) {
+            writeHomeSectionCache(HOME_CURATOR_CACHE_KEY, books);
+            applyCuratorBooksToHome(books);
+        }
+        return books;
+    });
+    void (async () => {
+        await waitForNextFrame();
+        const popularBooks = await popularPromise;
+        const fallbackPreviewBooks = (popularBooks.length > 0 ? popularBooks : cachedPopular).slice(0, 4);
+        const [aiPreviewBooks, tasteProfileStatus] = await Promise.all([
+            fetchHomeAIPreviewBooks(token),
+            loggedIn ? fetchTasteProfileStatus() : Promise.resolve('unauthorized'),
+        ]);
+        renderHomeAICurationCards(aiPreviewBooks.length > 0 ? aiPreviewBooks : fallbackPreviewBooks);
+        if (!loggedIn) {
+            setHomeAIPreviewLockState('login');
+        }
+        else if (tasteProfileStatus === 'missing') {
+            setHomeAIPreviewLockState('taste-missing');
+        }
+        else {
+            setHomeAIPreviewLockState('open');
+        }
+    })();
+    const [popularResult, curatorResult] = await Promise.allSettled([popularPromise, curatorPromise]);
+    console.log('Popular:', popularResult.status === 'fulfilled' ? popularResult.value.length : cachedPopular.length);
+    console.log('Curator Picks:', curatorResult.status === 'fulfilled' ? curatorResult.value.length : cachedCurator.length);
+    if (cachedPopular.length === 0 && popularResult.status === 'fulfilled' && popularResult.value.length === 0) {
+        renderHomeAICurationCards([]);
+    }
 };
 // 검색 기능
 const handleHomeSearch = () => {
