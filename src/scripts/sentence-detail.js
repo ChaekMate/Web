@@ -37,11 +37,10 @@ function normalizeUserHandle(name) {
         .toLowerCase()}`;
 }
 function normalizeFollowedUserCache(value) {
-    var _a;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const userId = Number.parseInt(String((_a = item.userId) !== null && _a !== void 0 ? _a : ''), 10);
+    const userId = Number.parseInt(String(item.userId ?? ''), 10);
     if (!Number.isFinite(userId) || userId <= 0)
         return null;
     return {
@@ -72,8 +71,7 @@ function saveFollowedUserCache(items) {
     localStorage.setItem(FOLLOWED_USERS_STORAGE_KEY, JSON.stringify(items));
 }
 function syncFollowedUserCache(following, followersCount) {
-    var _a;
-    if (!((_a = currentSentenceItem === null || currentSentenceItem === void 0 ? void 0 : currentSentenceItem.author) === null || _a === void 0 ? void 0 : _a.id))
+    if (!currentSentenceItem?.author?.id)
         return;
     const userId = currentSentenceItem.author.id;
     const cached = loadFollowedUserCache().filter((item) => item.userId !== userId);
@@ -181,13 +179,13 @@ function renderAiInsight(item) {
         return;
     }
     const ai = item.ai_analysis || null;
-    const emotion = ((ai === null || ai === void 0 ? void 0 : ai.emotion_label) || '').trim();
-    const topic = ((ai === null || ai === void 0 ? void 0 : ai.topic_label) || '').trim();
-    const comment = ((ai === null || ai === void 0 ? void 0 : ai.comment) || '').trim();
+    const emotion = (ai?.emotion_label || '').trim();
+    const topic = (ai?.topic_label || '').trim();
+    const comment = (ai?.comment || '').trim();
     const fallbackDescription = [emotion ? `감정 ${emotion}` : '', topic ? `주제 ${topic}` : '', comment]
         .filter(Boolean)
         .join(' · ');
-    const description = ((ai === null || ai === void 0 ? void 0 : ai.description) || fallbackDescription).trim();
+    const description = (ai?.description || fallbackDescription).trim();
     if (!description) {
         aiInsightEl.style.display = 'none';
         renderAiChips(aiChipsEl, '', '');
@@ -203,13 +201,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -223,7 +221,7 @@ function renderRelated(related) {
     if (!related.length) {
         relatedHeaderTitle.textContent = 'RELATED SENTENCES';
         relatedGrid.innerHTML = '<p class="related-text">연관 문장이 없습니다.</p>';
-        viewAllBtn === null || viewAllBtn === void 0 ? void 0 : viewAllBtn.addEventListener('click', () => {
+        viewAllBtn?.addEventListener('click', () => {
             window.location.href = '/sentence-sns.html';
         });
         return;
@@ -248,7 +246,7 @@ function renderRelated(related) {
             window.location.href = `/sentence-detail.html?id=${sentenceId}`;
         });
     });
-    viewAllBtn === null || viewAllBtn === void 0 ? void 0 : viewAllBtn.addEventListener('click', () => {
+    viewAllBtn?.addEventListener('click', () => {
         window.location.href = '/sentence-sns.html';
     });
 }
@@ -273,7 +271,7 @@ function bindLikeBookmarkButtons(item) {
         likeCountEl.textContent = String(item.stats.likes);
     if (bookmarkCountEl)
         bookmarkCountEl.textContent = String(item.stats.bookmarks);
-    likeBtn === null || likeBtn === void 0 ? void 0 : likeBtn.addEventListener('click', async () => {
+    likeBtn?.addEventListener('click', async () => {
         if (!requireLoginRedirect('좋아요는 로그인 후 이용할 수 있습니다.'))
             return;
         const nextActive = !likeBtn.classList.contains('active');
@@ -284,7 +282,7 @@ function bindLikeBookmarkButtons(item) {
         if (likeCountEl)
             likeCountEl.textContent = String(nextCount);
     });
-    bookmarkBtn === null || bookmarkBtn === void 0 ? void 0 : bookmarkBtn.addEventListener('click', async () => {
+    bookmarkBtn?.addEventListener('click', async () => {
         if (!requireLoginRedirect('저장은 로그인 후 이용할 수 있습니다.'))
             return;
         const nextActive = !bookmarkBtn.classList.contains('active');
@@ -298,7 +296,7 @@ function bindLikeBookmarkButtons(item) {
 }
 function bindShareButton(sentenceId) {
     const shareBtn = document.querySelector('.share-btn');
-    shareBtn === null || shareBtn === void 0 ? void 0 : shareBtn.addEventListener('click', async () => {
+    shareBtn?.addEventListener('click', async () => {
         if (!requireLoginRedirect('공유는 로그인 후 이용할 수 있습니다.'))
             return;
         const shareUrl = `${window.location.origin}/sentence-detail.html?id=${sentenceId}`;
@@ -496,11 +494,11 @@ function bindCommentForm() {
     const commentCount = document.getElementById('commentCount');
     const loadMoreBtn = document.getElementById('loadMoreCommentsBtn');
     const commentsList = document.getElementById('commentsList');
-    commentInput === null || commentInput === void 0 ? void 0 : commentInput.addEventListener('input', () => {
+    commentInput?.addEventListener('input', () => {
         if (commentCount)
             commentCount.textContent = String(commentInput.value.length);
     });
-    form === null || form === void 0 ? void 0 : form.addEventListener('submit', async (e) => {
+    form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const token = getToken();
         if (!token) {
@@ -508,7 +506,7 @@ function bindCommentForm() {
             window.location.href = '/login.html';
             return;
         }
-        const content = ((commentInput === null || commentInput === void 0 ? void 0 : commentInput.value) || '').trim();
+        const content = (commentInput?.value || '').trim();
         if (!content)
             return;
         const response = await fetch(`${API_BASE_URL}/sentences/${currentSentenceId}/comments`, {
@@ -528,10 +526,10 @@ function bindCommentForm() {
         commentOffset = 0;
         await loadComments(false);
     });
-    loadMoreBtn === null || loadMoreBtn === void 0 ? void 0 : loadMoreBtn.addEventListener('click', async () => {
+    loadMoreBtn?.addEventListener('click', async () => {
         await loadComments(true);
     });
-    commentsList === null || commentsList === void 0 ? void 0 : commentsList.addEventListener('click', async (e) => {
+    commentsList?.addEventListener('click', async (e) => {
         const target = e.target;
         const deleteBtn = target.closest('.comment-delete-btn');
         if (!deleteBtn)
@@ -624,16 +622,16 @@ function renderDetail(item) {
     if (postImageWrap && postImageEl) {
         if (item.image_url) {
             postImageWrap.style.display = 'block';
-            userReflectionEl === null || userReflectionEl === void 0 ? void 0 : userReflectionEl.classList.add('has-image');
+            userReflectionEl?.classList.add('has-image');
             postImageEl.src = item.image_url;
             postImageEl.onerror = () => {
                 postImageWrap.style.display = 'none';
-                userReflectionEl === null || userReflectionEl === void 0 ? void 0 : userReflectionEl.classList.remove('has-image');
+                userReflectionEl?.classList.remove('has-image');
             };
         }
         else {
             postImageWrap.style.display = 'none';
-            userReflectionEl === null || userReflectionEl === void 0 ? void 0 : userReflectionEl.classList.remove('has-image');
+            userReflectionEl?.classList.remove('has-image');
         }
     }
     const cover = item.book.cover_image || DEFAULT_IMAGE;

@@ -6,7 +6,7 @@ const AI_RECOMMEND_RESTORE_HISTORY_KEY = 'ai_recommend_restore_history';
 const historyDetailCache = new Map();
 let historyItems = [];
 function escapeHtml(value) {
-    return String(value !== null && value !== void 0 ? value : '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -108,7 +108,7 @@ async function fetchHistoryList(token) {
         throw new Error('HISTORY_LIST_FAILED');
     }
     const payload = (await response.json());
-    if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !Array.isArray(payload.data)) {
+    if (!payload?.success || !Array.isArray(payload.data)) {
         throw new Error('HISTORY_LIST_INVALID');
     }
     return payload.data;
@@ -124,7 +124,7 @@ async function fetchHistoryDetail(token, historyId) {
         return [];
     }
     const payload = (await response.json());
-    if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !(payload === null || payload === void 0 ? void 0 : payload.data) || !Array.isArray(payload.data.books)) {
+    if (!payload?.success || !payload?.data || !Array.isArray(payload.data.books)) {
         return [];
     }
     return payload.data.books;
@@ -171,7 +171,6 @@ async function openHistoryInRecommend(item) {
     });
 }
 async function onClickDeleteHistory(historyId, button) {
-    var _a;
     const token = getAccessToken();
     if (!token)
         return;
@@ -189,7 +188,7 @@ async function onClickDeleteHistory(historyId, button) {
         }
         historyDetailCache.delete(historyId);
         historyItems = historyItems.filter((item) => item.id !== historyId);
-        setSummary(historyItems.length, (_a = historyItems[0]) === null || _a === void 0 ? void 0 : _a.created_at);
+        setSummary(historyItems.length, historyItems[0]?.created_at);
         renderHistoryFeed(historyItems);
     }
     catch (error) {
@@ -314,7 +313,6 @@ function renderHistoryFeed(items) {
     });
 }
 async function loadHistoryRecords() {
-    var _a;
     const token = getAccessToken();
     if (!token) {
         renderEmptyState('로그인 후 AI 추천 대화 기록을 확인할 수 있습니다.');
@@ -328,7 +326,7 @@ async function loadHistoryRecords() {
     renderLoadingState('대화 기록을 불러오는 중입니다...');
     try {
         historyItems = await fetchHistoryList(token);
-        setSummary(historyItems.length, (_a = historyItems[0]) === null || _a === void 0 ? void 0 : _a.created_at);
+        setSummary(historyItems.length, historyItems[0]?.created_at);
         renderHistoryFeed(historyItems);
     }
     catch (error) {
@@ -344,13 +342,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter')
             handleSearch();
     });
@@ -358,10 +356,10 @@ function initSearch() {
 function initActionButtons() {
     const refreshBtn = document.getElementById('btnRefreshHistory');
     const goRecommendBtn = document.getElementById('btnGoRecommend');
-    refreshBtn === null || refreshBtn === void 0 ? void 0 : refreshBtn.addEventListener('click', () => {
+    refreshBtn?.addEventListener('click', () => {
         void loadHistoryRecords();
     });
-    goRecommendBtn === null || goRecommendBtn === void 0 ? void 0 : goRecommendBtn.addEventListener('click', () => {
+    goRecommendBtn?.addEventListener('click', () => {
         window.location.href = '/ai-recommend.html';
     });
 }

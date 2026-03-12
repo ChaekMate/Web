@@ -86,7 +86,7 @@ function decodeJwtPayload(token) {
 }
 function getTokenExpiryMs(token) {
     const payload = decodeJwtPayload(token);
-    const exp = typeof (payload === null || payload === void 0 ? void 0 : payload.exp) === 'number' ? payload.exp : null;
+    const exp = typeof payload?.exp === 'number' ? payload.exp : null;
     if (!exp)
         return null;
     return exp * 1000;
@@ -165,7 +165,7 @@ async function refreshSessionTokens(reason) {
                 return false;
             }
             const result = await response.json();
-            if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.access_token))
+            if (!result?.success || !result?.access_token)
                 return false;
             persistAuthTokens(result.access_token, result.refresh_token || refreshToken || null);
             touchActivity(true);
@@ -284,7 +284,6 @@ function getStoredUserInfo() {
     }
 }
 async function hydrateUserInfoFromServer() {
-    var _a;
     let token = getValidAccessToken();
     if (!token) {
         await maybeRefreshSession('hydrate', true);
@@ -304,7 +303,7 @@ async function hydrateUserInfoFromServer() {
         if (!response.ok)
             return null;
         const result = await response.json();
-        if (!(result === null || result === void 0 ? void 0 : result.success) || !((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.profile))
+        if (!result?.success || !result?.data?.profile)
             return null;
         let isAdmin = false;
         try {
@@ -314,7 +313,7 @@ async function hydrateUserInfoFromServer() {
             });
             if (meResponse.ok) {
                 const meData = await meResponse.json();
-                isAdmin = Boolean(meData === null || meData === void 0 ? void 0 : meData.is_admin);
+                isAdmin = Boolean(meData?.is_admin);
             }
         }
         catch {
@@ -359,7 +358,6 @@ function redirectToRequiredProfilePage() {
     window.location.href = `${PROFILE_REQUIRED_PATH}?redirect=${redirect}`;
 }
 async function fetchConsentGateStatus() {
-    var _a, _b, _c;
     const token = getValidAccessToken();
     if (!token)
         return null;
@@ -376,12 +374,12 @@ async function fetchConsentGateStatus() {
         if (!response.ok)
             return null;
         const result = await response.json();
-        if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data))
+        if (!result?.success || !result?.data)
             return null;
         return {
-            profileCompleted: ((_a = result.data.profile) === null || _a === void 0 ? void 0 : _a.profile_completed) === true,
-            marketingAgreed: ((_b = result.data.settings) === null || _b === void 0 ? void 0 : _b.marketing_notice) === true,
-            personalizationAgreed: ((_c = result.data.personalization_consent) === null || _c === void 0 ? void 0 : _c.status) === 'agreed',
+            profileCompleted: result.data.profile?.profile_completed === true,
+            marketingAgreed: result.data.settings?.marketing_notice === true,
+            personalizationAgreed: result.data.personalization_consent?.status === 'agreed',
         };
     }
     catch {
@@ -405,7 +403,7 @@ async function fetchPersonalizationConsentStatus() {
         if (!response.ok)
             return null;
         const result = (await response.json());
-        if (!(result === null || result === void 0 ? void 0 : result.success))
+        if (!result?.success)
             return null;
         return result;
     }
@@ -434,7 +432,7 @@ async function updatePersonalizationConsentStatus(status) {
         if (!response.ok)
             return null;
         const result = (await response.json());
-        if (!(result === null || result === void 0 ? void 0 : result.success))
+        if (!result?.success)
             return null;
         return result;
     }
@@ -470,7 +468,7 @@ function renderPersonalizationConsentModal() {
         if (declineButton)
             declineButton.disabled = busy;
     };
-    agreeButton === null || agreeButton === void 0 ? void 0 : agreeButton.addEventListener('click', async () => {
+    agreeButton?.addEventListener('click', async () => {
         setBusy(true);
         const updated = await updatePersonalizationConsentStatus('agreed');
         if (!updated) {
@@ -485,7 +483,7 @@ function renderPersonalizationConsentModal() {
             window.location.href = PERSONALIZATION_CONSENT_SETUP_PATH;
         }
     });
-    declineButton === null || declineButton === void 0 ? void 0 : declineButton.addEventListener('click', async () => {
+    declineButton?.addEventListener('click', async () => {
         setBusy(true);
         const updated = await updatePersonalizationConsentStatus('declined');
         if (!updated) {
@@ -555,7 +553,6 @@ function stopNotificationPolling() {
     }
 }
 async function fetchUnreadNotificationCount() {
-    var _a;
     const token = getValidAccessToken();
     if (!token)
         return 0;
@@ -571,7 +568,7 @@ async function fetchUnreadNotificationCount() {
         if (!response.ok)
             return 0;
         const result = await response.json();
-        const count = Number(((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.count) || 0);
+        const count = Number(result?.data?.count || 0);
         return Number.isFinite(count) ? Math.max(0, count) : 0;
     }
     catch {
@@ -598,7 +595,7 @@ async function fetchNotifications(limit = 20) {
         if (!response.ok)
             return { items: [], unreadCount: 0 };
         const result = (await response.json());
-        if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data))
+        if (!result?.success || !result?.data)
             return { items: [], unreadCount: 0 };
         return {
             items: Array.isArray(result.data.items) ? result.data.items : [],
@@ -657,7 +654,6 @@ async function deleteNotification(notificationId) {
     }
 }
 async function deleteAllNotifications() {
-    var _a;
     const token = getValidAccessToken();
     if (!token)
         return 0;
@@ -673,7 +669,7 @@ async function deleteAllNotifications() {
         if (!response.ok)
             return 0;
         const result = await response.json();
-        const deleted = Number(((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.deleted) || 0);
+        const deleted = Number(result?.data?.deleted || 0);
         return Number.isFinite(deleted) ? Math.max(0, deleted) : 0;
     }
     catch {
@@ -786,7 +782,7 @@ async function openNotificationPanel(triggerButton) {
         });
     });
     const clearAllButton = panel.querySelector('.notification-clear-all-btn');
-    clearAllButton === null || clearAllButton === void 0 ? void 0 : clearAllButton.addEventListener('click', async (event) => {
+    clearAllButton?.addEventListener('click', async (event) => {
         event.preventDefault();
         event.stopPropagation();
         const deleted = await deleteAllNotifications();
@@ -896,7 +892,7 @@ const attachLoggedInEvents = (userInfo) => {
     const wishlistBtn = document.getElementById('btn-wishlist');
     const profileToggle = document.getElementById('profile-dropdown-toggle');
     const profileArea = document.getElementById('user-profile-area');
-    const profileImageWrapper = profileArea === null || profileArea === void 0 ? void 0 : profileArea.querySelector('.profile-image-wrapper');
+    const profileImageWrapper = profileArea?.querySelector('.profile-image-wrapper');
     if (notificationsBtn) {
         notificationsBtn.addEventListener('click', async (event) => {
             event.preventDefault();
@@ -975,7 +971,7 @@ const toggleProfileDropdown = (profileArea, isAdmin) => {
   `;
     profileArea.appendChild(dropdownMenu);
     const logoutBtn = document.getElementById('btn-logout');
-    logoutBtn === null || logoutBtn === void 0 ? void 0 : logoutBtn.addEventListener('click', handleLogout);
+    logoutBtn?.addEventListener('click', handleLogout);
     setTimeout(() => {
         document.addEventListener('click', (e) => {
             const target = e.target;
@@ -1028,9 +1024,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initPersonalizationConsentGate();
     attachTopNavDiscussLink();
     const searchBtn = document.getElementById('searchBtn');
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleHeaderSearch);
+    searchBtn?.addEventListener('click', handleHeaderSearch);
     const searchInput = document.getElementById('searchInput');
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleHeaderSearch();
     });

@@ -53,11 +53,10 @@ function trimText(value, maxLength = 96) {
     return `${clean.slice(0, maxLength)}...`;
 }
 function normalizeFollowedUser(value) {
-    var _a;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const userId = Number.parseInt(String((_a = item.userId) !== null && _a !== void 0 ? _a : ''), 10);
+    const userId = Number.parseInt(String(item.userId ?? ''), 10);
     if (!Number.isFinite(userId) || userId <= 0)
         return null;
     const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `@user_${userId}`;
@@ -191,7 +190,7 @@ async function fetchCurrentUserId() {
         if (!response.ok)
             return null;
         const result = await response.json();
-        const id = Number(result === null || result === void 0 ? void 0 : result.id);
+        const id = Number(result?.id);
         if (!Number.isFinite(id) || id <= 0)
             return null;
         return id;
@@ -263,7 +262,7 @@ async function loadTargetActivities(userId) {
         if (!data)
             break;
         total = data.total;
-        const matched = data.items.filter((item) => { var _a; return Number((_a = item.author) === null || _a === void 0 ? void 0 : _a.id) === userId; });
+        const matched = data.items.filter((item) => Number(item.author?.id) === userId);
         collected.push(...matched);
         offset += FEED_PAGE_SIZE;
         page += 1;
@@ -280,24 +279,21 @@ function renderActivities(items) {
         listEl.innerHTML = '<p class="empty">공개된 SNS 활동 내역이 없습니다.</p>';
         return;
     }
-    listEl.innerHTML = items.map((item) => {
-        var _a;
-        return `
+    listEl.innerHTML = items.map((item) => `
         <article class="activity-item">
             <div class="activity-main">
                 <p class="activity-quote">"${escapeHtml(trimText(item.quote, 120))}"</p>
                 <p class="activity-meta">
                     ${escapeHtml(item.date_text || '-')}
                     · ${escapeHtml(item.book.title || '-')}
-                    · 좋아요 ${Number(((_a = item.stats) === null || _a === void 0 ? void 0 : _a.likes) || 0).toLocaleString()}
+                    · 좋아요 ${Number(item.stats?.likes || 0).toLocaleString()}
                 </p>
             </div>
             <div class="activity-actions">
                 <button type="button" class="activity-view-btn" data-sentence-id="${item.id}">등록 글 확인</button>
             </div>
         </article>
-    `;
-    }).join('');
+    `).join('');
     listEl.querySelectorAll('.activity-view-btn').forEach((button) => {
         button.addEventListener('click', () => {
             const id = Number.parseInt(button.dataset.sentenceId || '', 10);
@@ -310,8 +306,7 @@ function renderActivities(items) {
 function extractCompletedBooks(items) {
     const bookMap = new Map();
     items.forEach((item) => {
-        var _a, _b, _c, _d;
-        const bookId = Number(((_a = item.book) === null || _a === void 0 ? void 0 : _a.id) || 0);
+        const bookId = Number(item.book?.id || 0);
         if (!Number.isFinite(bookId) || bookId <= 0)
             return;
         const existing = bookMap.get(bookId);
@@ -321,9 +316,9 @@ function extractCompletedBooks(items) {
         }
         bookMap.set(bookId, {
             id: bookId,
-            title: ((_b = item.book) === null || _b === void 0 ? void 0 : _b.title) || '도서 제목 없음',
-            author: ((_c = item.book) === null || _c === void 0 ? void 0 : _c.author) || '저자 정보 없음',
-            coverImage: ((_d = item.book) === null || _d === void 0 ? void 0 : _d.cover_image) || DEFAULT_AVATAR,
+            title: item.book?.title || '도서 제목 없음',
+            author: item.book?.author || '저자 정보 없음',
+            coverImage: item.book?.cover_image || DEFAULT_AVATAR,
             activityCount: 1
         });
     });
@@ -382,7 +377,6 @@ function buildDummyTendency(userId, userName) {
     }));
 }
 function renderReadingTendency() {
-    var _a, _b;
     if (!currentTargetUserId)
         return;
     const tendencyTextEl = document.getElementById('readingTendencyText');
@@ -391,8 +385,8 @@ function renderReadingTendency() {
         return;
     const tendency = buildDummyTendency(currentTargetUserId, currentTargetName);
     const sorted = [...tendency].sort((a, b) => b.score - a.score);
-    const top = ((_a = sorted[0]) === null || _a === void 0 ? void 0 : _a.label) || '균형형';
-    const second = ((_b = sorted[1]) === null || _b === void 0 ? void 0 : _b.label) || '균형형';
+    const top = sorted[0]?.label || '균형형';
+    const second = sorted[1]?.label || '균형형';
     tendencyTextEl.innerHTML = `<strong>${escapeHtml(currentTargetName)}</strong> 님은 <strong>${escapeHtml(top)}</strong> 성향이 강하고, ${escapeHtml(second)} 패턴도 함께 보입니다. (더미 분석)`;
     tendencyBarsEl.innerHTML = tendency.map((item) => `
         <div class="tendency-item">
@@ -435,10 +429,10 @@ function openTargetFollowList(tab) {
 function bindProfileStatsNavigation() {
     const followingBtn = document.getElementById('followingStatBtn');
     const followerBtn = document.getElementById('followerStatBtn');
-    followingBtn === null || followingBtn === void 0 ? void 0 : followingBtn.addEventListener('click', () => {
+    followingBtn?.addEventListener('click', () => {
         openTargetFollowList('following');
     });
-    followerBtn === null || followerBtn === void 0 ? void 0 : followerBtn.addEventListener('click', () => {
+    followerBtn?.addEventListener('click', () => {
         openTargetFollowList('followers');
     });
 }
@@ -556,19 +550,18 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter')
             handleSearch();
     });
 }
 async function initFollowInfo() {
-    var _a, _b;
     initSearch();
     bindProfileStatsNavigation();
     currentUserId = await fetchCurrentUserId();
@@ -588,9 +581,9 @@ async function initFollowInfo() {
     const activities = await loadTargetActivities(target.userId);
     if (activities.length) {
         const first = activities[0];
-        if ((_a = first.author) === null || _a === void 0 ? void 0 : _a.name)
+        if (first.author?.name)
             currentTargetName = first.author.name;
-        if ((_b = first.author) === null || _b === void 0 ? void 0 : _b.avatar)
+        if (first.author?.avatar)
             currentTargetAvatar = first.author.avatar;
         renderProfileHeader();
     }

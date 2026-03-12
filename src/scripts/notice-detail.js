@@ -59,7 +59,7 @@ async function loadNoticeDetail() {
         renderNoticeDetail(notice);
         // 관리자 권한 확인
         const user = await getCurrentUser();
-        if (user === null || user === void 0 ? void 0 : user.is_admin) {
+        if (user?.is_admin) {
             showAdminActions(noticeId);
         }
         // 이전/다음 글 로드
@@ -114,7 +114,7 @@ function showAdminActions(noticeId) {
     adminActions.style.display = 'flex';
     // 수정 버튼
     const btnEdit = document.getElementById('btnEdit');
-    btnEdit === null || btnEdit === void 0 ? void 0 : btnEdit.addEventListener('click', () => {
+    btnEdit?.addEventListener('click', () => {
         // 수정 페이지로 이동 또는 모달 표시
         // 여기서는 고객센터 페이지의 수정 모달을 재사용할 수 있습니다
         alert('수정 기능은 고객센터 페이지에서 사용 가능합니다.');
@@ -122,7 +122,7 @@ function showAdminActions(noticeId) {
     });
     // 삭제 버튼
     const btnDelete = document.getElementById('btnDelete');
-    btnDelete === null || btnDelete === void 0 ? void 0 : btnDelete.addEventListener('click', async () => {
+    btnDelete?.addEventListener('click', async () => {
         if (!confirm('정말로 이 공지사항을 삭제하시겠습니까?'))
             return;
         try {
@@ -216,13 +216,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             handleSearch();
         }

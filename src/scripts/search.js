@@ -40,12 +40,11 @@ function toSafeRating(value) {
     return Math.max(0, Math.min(5, numeric));
 }
 function parseLocalStoredReview(value) {
-    var _a, _b;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
-    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
     if (!Number.isFinite(bookId) || bookId <= 0)
         return null;
     if (!Number.isFinite(rating) || rating < 1 || rating > 5)
@@ -189,19 +188,18 @@ async function fetchCategories() {
 }
 // ==================== 필터 개수 업데이트 ====================
 function updateFilterCounts(counts, fallbackTotal = 0) {
-    var _a, _b, _c, _d;
     const countAll = document.getElementById('countAll');
     const countBook = document.getElementById('countBook');
     const countAuthor = document.getElementById('countAuthor');
     const countPublisher = document.getElementById('countPublisher');
     if (countAll)
-        countAll.textContent = ((_a = counts === null || counts === void 0 ? void 0 : counts.all) !== null && _a !== void 0 ? _a : fallbackTotal).toString();
+        countAll.textContent = (counts?.all ?? fallbackTotal).toString();
     if (countBook)
-        countBook.textContent = ((_b = counts === null || counts === void 0 ? void 0 : counts.book) !== null && _b !== void 0 ? _b : fallbackTotal).toString();
+        countBook.textContent = (counts?.book ?? fallbackTotal).toString();
     if (countAuthor)
-        countAuthor.textContent = ((_c = counts === null || counts === void 0 ? void 0 : counts.author) !== null && _c !== void 0 ? _c : fallbackTotal).toString();
+        countAuthor.textContent = (counts?.author ?? fallbackTotal).toString();
     if (countPublisher)
-        countPublisher.textContent = ((_d = counts === null || counts === void 0 ? void 0 : counts.publisher) !== null && _d !== void 0 ? _d : fallbackTotal).toString();
+        countPublisher.textContent = (counts?.publisher ?? fallbackTotal).toString();
 }
 // ==================== 카테고리 렌더링 (버튼 그룹) ====================
 function renderCategories(categories) {
@@ -283,7 +281,7 @@ function initSearchTypeButtons() {
 // ==================== 정렬 변경 ====================
 function initSortSelect() {
     const sortSelect = document.getElementById('sortSelect');
-    sortSelect === null || sortSelect === void 0 ? void 0 : sortSelect.addEventListener('change', () => {
+    sortSelect?.addEventListener('change', () => {
         currentSort = sortSelect.value;
         currentPage = 1;
         performSearch();
@@ -292,7 +290,7 @@ function initSortSelect() {
 // ==================== 필터 초기화 ====================
 function initResetFilters() {
     const resetBtn = document.getElementById('resetFilters');
-    resetBtn === null || resetBtn === void 0 ? void 0 : resetBtn.addEventListener('click', () => {
+    resetBtn?.addEventListener('click', () => {
         currentSearchType = 'all';
         selectedCategoryIds = [];
         currentSort = 'relevance';
@@ -326,7 +324,7 @@ function updateActiveFilters() {
         const tag = createFilterTag(categoryName, () => {
             selectedCategoryIds = selectedCategoryIds.filter((id) => id !== categoryId);
             const targetButton = document.querySelector(`.category-main-btn[data-category-id="${categoryId}"]`);
-            targetButton === null || targetButton === void 0 ? void 0 : targetButton.classList.remove('active');
+            targetButton?.classList.remove('active');
             currentPage = 1;
             performSearch();
             updateActiveFilters();
@@ -342,7 +340,7 @@ function createFilterTag(text, onRemove) {
         <i class="fa-solid fa-xmark filter-tag-remove"></i>
     `;
     const removeBtn = tag.querySelector('.filter-tag-remove');
-    removeBtn === null || removeBtn === void 0 ? void 0 : removeBtn.addEventListener('click', onRemove);
+    removeBtn?.addEventListener('click', onRemove);
     return tag;
 }
 function getCategoryNameById(id) {
@@ -530,7 +528,7 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         const newUrl = `${window.location.pathname}?q=${encodeURIComponent(keyword)}`;
@@ -555,8 +553,8 @@ function initSearch() {
         updateActiveFilters();
         performSearch();
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });

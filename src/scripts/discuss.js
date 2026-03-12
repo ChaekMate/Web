@@ -16,13 +16,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -85,7 +85,7 @@ function getUserProfileImageUrl() {
         // no-op
     }
     const headerProfileImage = document.querySelector('#user-profile-area .profile-image-wrapper img');
-    if (headerProfileImage === null || headerProfileImage === void 0 ? void 0 : headerProfileImage.src) {
+    if (headerProfileImage?.src) {
         return headerProfileImage.src;
     }
     return DISCUSS_DEFAULT_PROFILE_IMAGE;
@@ -100,7 +100,7 @@ function getApiErrorMessage(payload, fallback) {
     return fallback;
 }
 function escapeHtml(value) {
-    return String(value !== null && value !== void 0 ? value : '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -136,7 +136,7 @@ function syncSessionStatus() {
     if (!statusEl)
         return;
     statusEl.classList.remove('connected');
-    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+    if (!currentBook?.id) {
         statusEl.textContent = '도서를 선택하면 토론을 시작할 수 있어요';
         return;
     }
@@ -194,12 +194,11 @@ function toRatingStars(value) {
     return '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
 }
 function parseLocalStoredReview(value) {
-    var _a, _b;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
-    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
     if (!Number.isFinite(bookId) || bookId <= 0)
         return null;
     if (!Number.isFinite(rating) || rating < 1 || rating > 5)
@@ -237,7 +236,7 @@ async function fetchBookById(bookId) {
             throw new Error(`도서 조회 실패 (${response.status})`);
         }
         const result = await response.json();
-        const book = result === null || result === void 0 ? void 0 : result.data;
+        const book = result?.data;
         if (!book)
             return null;
         return {
@@ -650,13 +649,12 @@ async function fetchDiscussionHistoryDetail(token, targetDiscussionId) {
     if (response.status === 404) {
         throw new Error('DISCUSSION_NOT_FOUND');
     }
-    if (!response.ok || !(payload === null || payload === void 0 ? void 0 : payload.success) || !(payload === null || payload === void 0 ? void 0 : payload.data)) {
+    if (!response.ok || !payload?.success || !payload?.data) {
         throw new Error('DISCUSSION_HISTORY_FAILED');
     }
     return payload;
 }
 async function hydrateDiscussionFromHistory() {
-    var _a;
     if (!discussionId)
         return;
     const token = getAccessToken();
@@ -665,19 +663,19 @@ async function hydrateDiscussionFromHistory() {
     try {
         const detail = await fetchDiscussionHistoryDetail(token, discussionId);
         const detailData = detail.data;
-        if ((_a = detailData === null || detailData === void 0 ? void 0 : detailData.book) === null || _a === void 0 ? void 0 : _a.id) {
+        if (detailData?.book?.id) {
             const historyBook = mapHistoryBookToBook(detailData.book);
             currentBook = historyBook;
             renderBookInfo(historyBook);
         }
-        else if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id) && (detailData === null || detailData === void 0 ? void 0 : detailData.book_id)) {
+        else if (!currentBook?.id && detailData?.book_id) {
             const fetched = await fetchBookById(detailData.book_id);
             if (fetched) {
                 currentBook = fetched;
                 renderBookInfo(fetched);
             }
         }
-        if (detailData === null || detailData === void 0 ? void 0 : detailData.topic) {
+        if (detailData?.topic) {
             discussionTopic = detailData.topic;
         }
         renderMessagesFromDiscussionHistory(detail.conversation_history || []);
@@ -701,7 +699,7 @@ async function requestDiscussion(userMessage, canRetry = true) {
     if (!token) {
         throw new Error('LOGIN_REQUIRED');
     }
-    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+    if (!currentBook?.id) {
         throw new Error('BOOK_REQUIRED');
     }
     const payload = {
@@ -745,11 +743,11 @@ async function requestDiscussion(userMessage, canRetry = true) {
             syncSessionStatus();
             return requestDiscussion(userMessage, false);
         }
-        const detail = typeof (raw === null || raw === void 0 ? void 0 : raw.detail) === 'string' ? raw.detail : '토론 요청에 실패했습니다.';
+        const detail = typeof raw?.detail === 'string' ? raw.detail : '토론 요청에 실패했습니다.';
         throw new Error(detail);
     }
     const result = raw;
-    if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.discussion_id)) {
+    if (!result?.success || !result?.discussion_id) {
         throw new Error('AI 응답 형식이 올바르지 않습니다.');
     }
     discussionId = result.discussion_id;
@@ -785,7 +783,7 @@ async function sendMessage(text) {
         return;
     if (!text.trim())
         return;
-    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+    if (!currentBook?.id) {
         addMessage('ai', '토론할 도서를 먼저 선택해주세요. 도서 상세 페이지에서 AI 토론으로 진입하면 됩니다.');
         return;
     }
@@ -833,19 +831,19 @@ function initChatInput() {
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
     // 자동 높이 조절
-    chatInput === null || chatInput === void 0 ? void 0 : chatInput.addEventListener('input', () => {
+    chatInput?.addEventListener('input', () => {
         chatInput.style.height = 'auto';
         chatInput.style.height = chatInput.scrollHeight + 'px';
     });
     // Enter 키로 전송 (Shift + Enter는 줄바꿈)
-    chatInput === null || chatInput === void 0 ? void 0 : chatInput.addEventListener('keypress', (e) => {
+    chatInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             sendMessage(chatInput.value);
         }
     });
     // 전송 버튼 클릭
-    sendBtn === null || sendBtn === void 0 ? void 0 : sendBtn.addEventListener('click', () => {
+    sendBtn?.addEventListener('click', () => {
         if (chatInput) {
             sendMessage(chatInput.value);
         }
@@ -865,7 +863,7 @@ function initSuggestedQuestions() {
 }
 // ==================== 도서 액션 버튼 ====================
 async function addCurrentBookToWishlist() {
-    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+    if (!currentBook?.id) {
         window.alert('먼저 도서를 선택해주세요.');
         return;
     }
@@ -922,29 +920,29 @@ function initBookActions() {
     const compareBtn = document.getElementById('compareBtnDiscuss');
     const goAllBooksBtn = document.getElementById('goAllBooksBtn');
     const discussSelectSlot = document.getElementById('discussSelectSlot');
-    detailBtn === null || detailBtn === void 0 ? void 0 : detailBtn.addEventListener('click', () => {
-        if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id))
+    detailBtn?.addEventListener('click', () => {
+        if (!currentBook?.id)
             return;
         window.location.href = `/book-detail.html?id=${currentBook.id}`;
     });
-    wishlistBtn === null || wishlistBtn === void 0 ? void 0 : wishlistBtn.addEventListener('click', async () => {
+    wishlistBtn?.addEventListener('click', async () => {
         await addCurrentBookToWishlist();
     });
-    compareBtn === null || compareBtn === void 0 ? void 0 : compareBtn.addEventListener('click', () => {
-        if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id))
+    compareBtn?.addEventListener('click', () => {
+        if (!currentBook?.id)
             return;
         const ids = encodeURIComponent(String(currentBook.id));
         const bookPayload = buildCompareBookPayload(currentBook);
         window.location.href = `/compare.html?ids=${ids}&book=${bookPayload}`;
     });
-    goAllBooksBtn === null || goAllBooksBtn === void 0 ? void 0 : goAllBooksBtn.addEventListener('click', () => {
+    goAllBooksBtn?.addEventListener('click', () => {
         window.location.href = '/all-book.html?source=discuss';
     });
     const moveToAllBooks = () => {
         window.location.href = '/all-book.html?source=discuss';
     };
-    discussSelectSlot === null || discussSelectSlot === void 0 ? void 0 : discussSelectSlot.addEventListener('click', moveToAllBooks);
-    discussSelectSlot === null || discussSelectSlot === void 0 ? void 0 : discussSelectSlot.addEventListener('keydown', (e) => {
+    discussSelectSlot?.addEventListener('click', moveToAllBooks);
+    discussSelectSlot?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             moveToAllBooks();
@@ -955,10 +953,10 @@ function initBookActions() {
 function initSessionControls() {
     const resetBtn = document.getElementById('resetDiscussionBtn');
     const historyBtn = document.getElementById('discussHistoryBtn');
-    historyBtn === null || historyBtn === void 0 ? void 0 : historyBtn.addEventListener('click', () => {
+    historyBtn?.addEventListener('click', () => {
         window.location.href = '/discuss-history.html';
     });
-    resetBtn === null || resetBtn === void 0 ? void 0 : resetBtn.addEventListener('click', () => {
+    resetBtn?.addEventListener('click', () => {
         discussionId = null;
         syncDiscussionIdToUrl(null);
         syncSessionStatus();
@@ -967,7 +965,7 @@ function initSessionControls() {
             chatInput.value = '';
             chatInput.style.height = 'auto';
         }
-        if (currentBook === null || currentBook === void 0 ? void 0 : currentBook.id) {
+        if (currentBook?.id) {
             resetChatToInitial(currentBook);
             return;
         }
@@ -991,7 +989,7 @@ async function initDiscuss() {
         return;
     await loadBookInfo();
     await hydrateDiscussionFromHistory();
-    if (!(currentBook === null || currentBook === void 0 ? void 0 : currentBook.id)) {
+    if (!currentBook?.id) {
         renderBookEmptyState();
         resetChatToInitial(createFallbackBook());
     }

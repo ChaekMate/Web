@@ -99,12 +99,11 @@ function requireLoginFlow() {
     }
 }
 function getFormValues() {
-    var _a, _b, _c, _d, _e;
-    const name = ((_a = document.getElementById('inquiryName')) === null || _a === void 0 ? void 0 : _a.value.trim()) || '';
-    const company = ((_b = document.getElementById('inquiryCompany')) === null || _b === void 0 ? void 0 : _b.value.trim()) || '';
-    const email = ((_c = document.getElementById('inquiryEmail')) === null || _c === void 0 ? void 0 : _c.value.trim()) || '';
-    const category = ((_d = document.getElementById('inquiryCategory')) === null || _d === void 0 ? void 0 : _d.value) || 'suggestion';
-    const message = ((_e = document.getElementById('inquiryMessage')) === null || _e === void 0 ? void 0 : _e.value.trim()) || '';
+    const name = document.getElementById('inquiryName')?.value.trim() || '';
+    const company = document.getElementById('inquiryCompany')?.value.trim() || '';
+    const email = document.getElementById('inquiryEmail')?.value.trim() || '';
+    const category = document.getElementById('inquiryCategory')?.value || 'suggestion';
+    const message = document.getElementById('inquiryMessage')?.value.trim() || '';
     return { name, company, email, category, message };
 }
 function validateFormData(formData) {
@@ -210,7 +209,7 @@ function initContactInquiryForm() {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const submitBtn = document.getElementById('contactSubmitBtn');
-        if (submitBtn === null || submitBtn === void 0 ? void 0 : submitBtn.disabled)
+        if (submitBtn?.disabled)
             return;
         await submitInquiry(form);
     });

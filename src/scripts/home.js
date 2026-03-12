@@ -98,6 +98,7 @@ const writeHomeSectionCache = (key, data) => {
         }));
     }
     catch {
+        // ignore cache write failure
     }
 };
 const waitForNextFrame = () => new Promise((resolve) => {
@@ -211,17 +212,17 @@ const initHeroCarousel = () => {
         const prevBtn = controls.querySelector('.hero-control-btn.prev');
         const nextBtn = controls.querySelector('.hero-control-btn.next');
         const toggleBtn = controls.querySelector('.hero-control-btn.toggle');
-        prevBtn === null || prevBtn === void 0 ? void 0 : prevBtn.addEventListener('click', () => {
+        prevBtn?.addEventListener('click', () => {
             activeIndex = normalizeIndex(activeIndex - 1, heroSlides.length);
             renderHeroSlide(heroSlides[activeIndex]);
             start();
         });
-        nextBtn === null || nextBtn === void 0 ? void 0 : nextBtn.addEventListener('click', () => {
+        nextBtn?.addEventListener('click', () => {
             activeIndex = normalizeIndex(activeIndex + 1, heroSlides.length);
             renderHeroSlide(heroSlides[activeIndex]);
             start();
         });
-        toggleBtn === null || toggleBtn === void 0 ? void 0 : toggleBtn.addEventListener('click', () => {
+        toggleBtn?.addEventListener('click', () => {
             isHeroPaused = !isHeroPaused;
             if (isHeroPaused) {
                 stop();
@@ -235,8 +236,8 @@ const initHeroCarousel = () => {
             }
         });
     }
-    heroBanner === null || heroBanner === void 0 ? void 0 : heroBanner.addEventListener('mouseenter', stop);
-    heroBanner === null || heroBanner === void 0 ? void 0 : heroBanner.addEventListener('mouseleave', () => {
+    heroBanner?.addEventListener('mouseenter', stop);
+    heroBanner?.addEventListener('mouseleave', () => {
         if (!isHeroPaused)
             start();
     });
@@ -280,13 +281,13 @@ const bindBestsellerStageEvents = (container, containerSelector) => {
     stage.addEventListener('mouseleave', () => startBestsellerAutoRotate(containerSelector));
     const featureCover = container.querySelector('.feature-cover-wrap');
     const featureCard = container.querySelector('.bestseller-feature');
-    featureCover === null || featureCover === void 0 ? void 0 : featureCover.addEventListener('click', () => {
+    featureCover?.addEventListener('click', () => {
         const id = parseInt(featureCover.dataset.bookId || '0', 10);
         if (id > 0) {
             window.location.href = `/book-detail.html?id=${id}`;
         }
     });
-    featureCard === null || featureCard === void 0 ? void 0 : featureCard.addEventListener('click', () => {
+    featureCard?.addEventListener('click', () => {
         const id = parseInt(featureCard.dataset.bookId || '0', 10);
         if (id > 0) {
             window.location.href = `/book-detail.html?id=${id}`;
@@ -294,11 +295,11 @@ const bindBestsellerStageEvents = (container, containerSelector) => {
     });
     const prevBtn = container.querySelector('.bestseller-side-nav.prev');
     const nextBtn = container.querySelector('.bestseller-side-nav.next');
-    prevBtn === null || prevBtn === void 0 ? void 0 : prevBtn.addEventListener('click', () => {
+    prevBtn?.addEventListener('click', () => {
         runBestsellerTransition(hiddenFeatureTrackIndex - 1, bestsellersData, containerSelector);
         resetBestsellerAutoRotate(containerSelector);
     });
-    nextBtn === null || nextBtn === void 0 ? void 0 : nextBtn.addEventListener('click', () => {
+    nextBtn?.addEventListener('click', () => {
         runBestsellerTransition(hiddenFeatureTrackIndex + 1, bestsellersData, containerSelector);
         resetBestsellerAutoRotate(containerSelector);
     });
@@ -509,7 +510,7 @@ const renderHomeAICurationCards = (books) => {
 };
 const setHomeCuratorLockState = (isLoggedIn) => {
     const curatorList = document.getElementById('curator-list');
-    curatorList === null || curatorList === void 0 ? void 0 : curatorList.classList.toggle('is-locked', !isLoggedIn);
+    curatorList?.classList.toggle('is-locked', !isLoggedIn);
 };
 const setHomeAIPreviewLockState = (mode) => {
     const cards = document.getElementById('homeAiCurationCards');
@@ -528,7 +529,7 @@ const setHomeAIPreviewLockState = (mode) => {
 };
 const fetchHomeAIPreviewBooks = async (token) => {
     if (!token) {
-        return fetchBooks('/books/popular?limit=4');
+        return [];
     }
     try {
         const response = await fetch(`${HOME_API_BASE_URL}/recommendations/home/personalized-books?limit=4`, {
@@ -591,7 +592,7 @@ const loadAllBooks = async () => {
     });
     void (async () => {
         await waitForNextFrame();
-        const popularBooks = await popularPromise;
+        const popularBooks = (await popularPromise);
         const fallbackPreviewBooks = (popularBooks.length > 0 ? popularBooks : cachedPopular).slice(0, 4);
         const [aiPreviewBooks, tasteProfileStatus] = await Promise.all([
             fetchHomeAIPreviewBooks(token),
@@ -647,14 +648,13 @@ const updateHomeSidebarPosition = () => {
     sidebar.style.top = `${clampedTop}px`;
 };
 const initBetaWelcomeNotice = () => {
-    var _a;
     const rawData = sessionStorage.getItem(HOME_BETA_WELCOME_STORAGE_KEY);
     if (!rawData)
         return;
     sessionStorage.removeItem(HOME_BETA_WELCOME_STORAGE_KEY);
     try {
         const parsed = JSON.parse(rawData);
-        const createdAt = (_a = parsed === null || parsed === void 0 ? void 0 : parsed.createdAt) !== null && _a !== void 0 ? _a : 0;
+        const createdAt = parsed?.createdAt ?? 0;
         if (createdAt > 0 && Date.now() - createdAt > 1000 * 60 * 15) {
             return;
         }
@@ -693,7 +693,7 @@ const initBetaWelcomeNotice = () => {
             closeWelcome();
         }
     };
-    closeButton === null || closeButton === void 0 ? void 0 : closeButton.addEventListener('click', closeWelcome);
+    closeButton?.addEventListener('click', closeWelcome);
     overlay.addEventListener('click', (event) => {
         if (event.target === overlay) {
             closeWelcome();
@@ -750,11 +750,11 @@ const ensureTasteProfileModal = () => {
     };
     const primaryButton = overlay.querySelector('.home-taste-profile-primary');
     const secondaryButton = overlay.querySelector('.home-taste-profile-secondary');
-    primaryButton === null || primaryButton === void 0 ? void 0 : primaryButton.addEventListener('click', () => {
+    primaryButton?.addEventListener('click', () => {
         closeModal();
         window.location.href = HOME_TASTE_SETUP_URL;
     });
-    secondaryButton === null || secondaryButton === void 0 ? void 0 : secondaryButton.addEventListener('click', closeModal);
+    secondaryButton?.addEventListener('click', closeModal);
     overlay.addEventListener('click', (event) => {
         if (event.target === overlay) {
             closeModal();
@@ -814,7 +814,7 @@ const fetchPersonalizationConsentStatus = async () => {
         if (!response.ok)
             return 'error';
         const result = await response.json();
-        const status = String((result === null || result === void 0 ? void 0 : result.status) || '').toLowerCase();
+        const status = String(result?.status || '').toLowerCase();
         if (status === 'agreed' || status === 'declined' || status === 'pending') {
             return status;
         }

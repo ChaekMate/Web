@@ -106,7 +106,6 @@ function renderPagination() {
     });
 }
 async function loadExplorer() {
-    var _a, _b;
     const params = new URLSearchParams({
         type: explorerState.type,
         skip: String((explorerState.page - 1) * ERP_EXPLORER_PAGE_SIZE),
@@ -123,7 +122,7 @@ async function loadExplorer() {
     explorerState.total = data.total;
     explorerState.items = data.items || [];
     if (!explorerState.selectedItemId || !explorerState.items.some((item) => item.id === explorerState.selectedItemId)) {
-        explorerState.selectedItemId = (_b = (_a = explorerState.items[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
+        explorerState.selectedItemId = explorerState.items[0]?.id ?? null;
     }
     const titleEl = document.getElementById('erpExplorerTitle');
     const descEl = document.getElementById('erpExplorerDescription');
@@ -199,10 +198,9 @@ async function loadExplorer() {
     renderPagination();
 }
 function bindEvents() {
-    var _a;
-    (_a = document.getElementById('erpExplorerSearchBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
+    document.getElementById('erpExplorerSearchBtn')?.addEventListener('click', () => {
         const input = document.getElementById('erpExplorerSearchInput');
-        explorerState.search = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        explorerState.search = input?.value.trim() || '';
         explorerState.page = 1;
         void loadExplorer();
     });

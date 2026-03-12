@@ -54,7 +54,6 @@ function persistAuthTokens(accessToken, refreshToken) {
     }
 }
 async function fetchHeaderUserInfo(token) {
-    var _a;
     if (!token) {
         return {
             username: '사용자',
@@ -72,7 +71,7 @@ async function fetchHeaderUserInfo(token) {
             throw new Error('프로필 조회 실패');
         }
         const data = await response.json();
-        if ((data === null || data === void 0 ? void 0 : data.success) && ((_a = data === null || data === void 0 ? void 0 : data.data) === null || _a === void 0 ? void 0 : _a.profile)) {
+        if (data?.success && data?.data?.profile) {
             return {
                 username: data.data.profile.name || '사용자',
                 profileImage: data.data.profile.profile_image || DEFAULT_PROFILE_IMAGE,

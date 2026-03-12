@@ -52,10 +52,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // 이벤트 리스너 설정
 function setupEventListeners() {
     // 선택 삭제 버튼
-    deleteSelectedBtn === null || deleteSelectedBtn === void 0 ? void 0 : deleteSelectedBtn.addEventListener('click', deleteSelectedItems);
+    deleteSelectedBtn?.addEventListener('click', deleteSelectedItems);
     // 모달 닫기
-    modalCloseBtn === null || modalCloseBtn === void 0 ? void 0 : modalCloseBtn.addEventListener('click', closeModal);
-    modalOverlay === null || modalOverlay === void 0 ? void 0 : modalOverlay.addEventListener('click', closeModal);
+    modalCloseBtn?.addEventListener('click', closeModal);
+    modalOverlay?.addEventListener('click', closeModal);
     // 서점 버튼 클릭
     const storeButtons = document.querySelectorAll('.store-item');
     storeButtons.forEach(button => {
@@ -149,7 +149,7 @@ function attachItemEventListeners() {
                 return;
             }
             const imageEl = card.querySelector('.item-image');
-            const bookId = parseInt((imageEl === null || imageEl === void 0 ? void 0 : imageEl.dataset.bookId) || '0', 10);
+            const bookId = parseInt(imageEl?.dataset.bookId || '0', 10);
             if (bookId) {
                 window.location.href = `/book-detail.html?id=${bookId}`;
             }
@@ -265,12 +265,12 @@ function openPurchaseModal(item) {
             </div>
         `;
     }
-    purchaseModal === null || purchaseModal === void 0 ? void 0 : purchaseModal.classList.add('active');
+    purchaseModal?.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
 // 모달 닫기
 function closeModal() {
-    purchaseModal === null || purchaseModal === void 0 ? void 0 : purchaseModal.classList.remove('active');
+    purchaseModal?.classList.remove('active');
     document.body.style.overflow = '';
     selectedBook = null;
 }
@@ -352,13 +352,13 @@ function renderRecommendedBooks(books) {
     recommendedItems.forEach(item => {
         const bookCover = item.querySelector('.book-cover');
         const bookInfo = item.querySelector('.book-info h3, .book-info p:not(.price)');
-        bookCover === null || bookCover === void 0 ? void 0 : bookCover.addEventListener('click', () => {
+        bookCover?.addEventListener('click', () => {
             const bookId = item.dataset.bookId;
             if (bookId) {
                 window.location.href = `/book-detail.html?id=${bookId}`;
             }
         });
-        bookInfo === null || bookInfo === void 0 ? void 0 : bookInfo.addEventListener('click', () => {
+        bookInfo?.addEventListener('click', () => {
             const bookId = item.dataset.bookId;
             if (bookId) {
                 window.location.href = `/book-detail.html?id=${bookId}`;
@@ -450,7 +450,7 @@ function truncateText(text, maxLength) {
 }
 // ESC 키로 모달 닫기
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (purchaseModal === null || purchaseModal === void 0 ? void 0 : purchaseModal.classList.contains('active'))) {
+    if (e.key === 'Escape' && purchaseModal?.classList.contains('active')) {
         closeModal();
     }
 });

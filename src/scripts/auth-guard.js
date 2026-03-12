@@ -121,7 +121,7 @@ export function applyLoginBlurGuard(options) {
     </div>
   `;
     const loginBtn = overlay.querySelector('.auth-guard-login-btn');
-    loginBtn === null || loginBtn === void 0 ? void 0 : loginBtn.addEventListener('click', () => {
+    loginBtn?.addEventListener('click', () => {
         window.location.href = getLoginRedirectUrl();
     });
     const container = resolveOverlayContainer(options.overlayContainer);

@@ -108,12 +108,11 @@ function toSafeRating(value) {
     return Math.max(0, Math.min(5, numeric));
 }
 function parseLocalStoredReview(value) {
-    var _a, _b;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
-    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
     if (!Number.isFinite(bookId) || bookId <= 0)
         return null;
     if (!Number.isFinite(rating) || rating < 1 || rating > 5)
@@ -227,7 +226,6 @@ function renderPagination(totalPages) {
     bindPagination(totalPages);
 }
 async function loadBooks() {
-    var _a;
     showLoading();
     try {
         const params = new URLSearchParams({
@@ -245,7 +243,7 @@ async function loadBooks() {
         const data = await response.json();
         if (data.success && data.data.length > 0) {
             renderBooks(data.data);
-            renderPagination(((_a = data.pagination) === null || _a === void 0 ? void 0 : _a.total_pages) || 0);
+            renderPagination(data.pagination?.total_pages || 0);
         }
         else {
             showEmptyState();
@@ -299,13 +297,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const goSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', goSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchBtn?.addEventListener('click', goSearch);
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter') {
             goSearch();
         }
@@ -338,14 +336,14 @@ function initFilters() {
         keywordInput.value = state.keyword;
     }
     const submitCategorySearch = () => {
-        const keyword = (keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.value.trim()) || '';
+        const keyword = keywordInput?.value.trim() || '';
         state.keyword = keyword;
         state.page = 1;
         syncFiltersToUrl();
         loadBooks();
     };
-    keywordSearchBtn === null || keywordSearchBtn === void 0 ? void 0 : keywordSearchBtn.addEventListener('click', submitCategorySearch);
-    keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.addEventListener('keypress', (event) => {
+    keywordSearchBtn?.addEventListener('click', submitCategorySearch);
+    keywordInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter') {
             submitCategorySearch();
         }

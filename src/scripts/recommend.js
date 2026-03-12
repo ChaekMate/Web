@@ -9,7 +9,7 @@ const REQUEST_TIMEOUT_MS = 4500;
 const PERSONALIZED_DISPLAY_SIZE = 4;
 let curatorRefreshTimer = null;
 function escapeHtml(value) {
-    return String(value !== null && value !== void 0 ? value : '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -82,13 +82,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             handleSearch();
         }
@@ -384,8 +384,7 @@ function initCuratorBooks() {
     const curatorBooks = document.querySelectorAll('.curator-book');
     curatorBooks.forEach(book => {
         book.addEventListener('click', () => {
-            var _a;
-            const bookTitle = (_a = book.querySelector('h4')) === null || _a === void 0 ? void 0 : _a.textContent;
+            const bookTitle = book.querySelector('h4')?.textContent;
             const bookId = book.getAttribute('data-book-id') || '1';
             console.log('큐레이터 추천 도서 클릭:', bookTitle);
             window.location.href = `/book-detail.html?id=${bookId}`;
@@ -570,8 +569,7 @@ function initTrendingBooks() {
     const trendingItems = document.querySelectorAll('.trending-item');
     trendingItems.forEach(item => {
         item.addEventListener('click', () => {
-            var _a;
-            const bookTitle = (_a = item.querySelector('h4')) === null || _a === void 0 ? void 0 : _a.textContent;
+            const bookTitle = item.querySelector('h4')?.textContent;
             const bookId = item.getAttribute('data-book-id') || '1';
             console.log('실시간 인기 도서 클릭:', bookTitle);
             window.location.href = `/book-detail.html?id=${bookId}`;
@@ -596,16 +594,16 @@ function initScrollAnimations() {
 function initAIBanner() {
     const bannerBtn = document.querySelector('.banner-btn');
     const bannerMoreBtn = document.querySelector('.banner-more-btn');
-    bannerBtn === null || bannerBtn === void 0 ? void 0 : bannerBtn.addEventListener('click', (e) => {
+    bannerBtn?.addEventListener('click', (e) => {
         e.preventDefault();
         console.log('AI 추천 배너 클릭');
         window.location.href = '/ai-recommend.html';
     });
-    bannerMoreBtn === null || bannerMoreBtn === void 0 ? void 0 : bannerMoreBtn.addEventListener('click', (e) => {
+    bannerMoreBtn?.addEventListener('click', (e) => {
         e.preventDefault();
         console.log('내 취향 더보기 클릭');
         const section = document.getElementById('aiPersonalizedSection');
-        section === null || section === void 0 ? void 0 : section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     console.log('✅ AI 배너 초기화 완료');
 }

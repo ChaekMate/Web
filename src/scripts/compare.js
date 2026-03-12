@@ -9,7 +9,7 @@ const selectedBooksById = {};
 const ACCESS_TOKEN_KEY = 'access_token';
 const TOKEN_FALLBACK_KEY = 'token';
 function escapeHtml(value) {
-    return String(value !== null && value !== void 0 ? value : '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -85,12 +85,11 @@ function toSafeRating(value) {
     return Math.max(0, Math.min(5, numeric));
 }
 function parseLocalStoredReview(value) {
-    var _a, _b;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
-    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
     if (!Number.isFinite(bookId) || bookId <= 0)
         return null;
     if (!Number.isFinite(rating) || rating < 1 || rating > 5)
@@ -147,7 +146,7 @@ async function fetchBookById(bookId) {
         if (!response.ok)
             return null;
         const result = await response.json();
-        const book = result === null || result === void 0 ? void 0 : result.data;
+        const book = result?.data;
         if (!book)
             return null;
         return {
@@ -263,7 +262,7 @@ function initSelectionSlots() {
             goToAllBookPage();
         });
         const removeBtn = slot.querySelector('.btn-remove-book');
-        removeBtn === null || removeBtn === void 0 ? void 0 : removeBtn.addEventListener('click', (event) => {
+        removeBtn?.addEventListener('click', (event) => {
             event.stopPropagation();
             selectedBookIds.splice(index, 1);
             selectedBookIds = buildUniqueSelectedBookIds(selectedBookIds);
@@ -306,7 +305,6 @@ function updateCompareButtonState() {
     }
 }
 async function requestBasicCompare(bookIds) {
-    var _a, _b;
     const response = await fetch(`${COMPARE_API_BASE_URL}/books/compare`, {
         method: 'POST',
         headers: {
@@ -320,8 +318,8 @@ async function requestBasicCompare(bookIds) {
     if (!response.ok) {
         throw new Error('도서 비교에 실패했습니다.');
     }
-    const books = ((_a = data.data) === null || _a === void 0 ? void 0 : _a.books) || data.books;
-    const summary = ((_b = data.data) === null || _b === void 0 ? void 0 : _b.comparison_summary) || data.comparison_summary;
+    const books = data.data?.books || data.books;
+    const summary = data.data?.comparison_summary || data.comparison_summary;
     if (!books || !summary) {
         throw new Error('응답 데이터가 올바르지 않습니다.');
     }
@@ -359,7 +357,7 @@ async function requestPersonalizedCompare(bookIds) {
         }
         if (response.status === 404) {
             const errorPayload = await response.json().catch(() => null);
-            const detail = typeof (errorPayload === null || errorPayload === void 0 ? void 0 : errorPayload.detail) === 'string' ? errorPayload.detail : '';
+            const detail = typeof errorPayload?.detail === 'string' ? errorPayload.detail : '';
             if (detail.toLowerCase().includes('taste profile not found')) {
                 return {
                     type: 'skip',
@@ -375,7 +373,7 @@ async function requestPersonalizedCompare(bookIds) {
         }
         if (!response.ok) {
             const errorPayload = await response.json().catch(() => null);
-            const detail = typeof (errorPayload === null || errorPayload === void 0 ? void 0 : errorPayload.detail) === 'string' ? errorPayload.detail : 'AI 맞춤 비교에 실패했습니다.';
+            const detail = typeof errorPayload?.detail === 'string' ? errorPayload.detail : 'AI 맞춤 비교에 실패했습니다.';
             return {
                 type: 'skip',
                 reason: 'server_error',
@@ -383,7 +381,7 @@ async function requestPersonalizedCompare(bookIds) {
             };
         }
         const payload = await response.json();
-        if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !Array.isArray(payload.books) || payload.books.length < 2) {
+        if (!payload?.success || !Array.isArray(payload.books) || payload.books.length < 2) {
             return {
                 type: 'skip',
                 reason: 'server_error',
@@ -545,12 +543,11 @@ function buildAiFactorSummary(books, personalizedMeta) {
     const winnerFit = personalizedMeta.fitMap.get(winnerBookId)
         || (winnerBook ? personalizedMeta.fitMap.get(winnerBook.id) : undefined);
     const getFactorValue = (fit, key) => {
-        var _a, _b;
-        const raw = Number((_b = (_a = fit === null || fit === void 0 ? void 0 : fit.facet_scores) === null || _a === void 0 ? void 0 : _a[key]) !== null && _b !== void 0 ? _b : 0);
+        const raw = Number(fit?.facet_scores?.[key] ?? 0);
         return Number.isFinite(raw) ? raw : 0;
     };
     const otherFits = books
-        .filter((book) => book.id !== ((winnerBook === null || winnerBook === void 0 ? void 0 : winnerBook.id) || winnerBookId))
+        .filter((book) => book.id !== (winnerBook?.id || winnerBookId))
         .map((book) => personalizedMeta.fitMap.get(book.id))
         .filter((fit) => Boolean(fit));
     let superiorLabels = factors.filter((factor) => {
@@ -588,14 +585,13 @@ function buildAiFactorSummary(books, personalizedMeta) {
         <div class="ai-factor-compact">
             <p class="ai-factor-compact-line">
                 <span class="compare-group-hint" data-tooltip="${escapeHtml(tooltipText)}">여러 비교군</span>에서
-                "${escapeHtml((winnerBook === null || winnerBook === void 0 ? void 0 : winnerBook.title) || '-')}" 도서가 우위를 보였습니다.
+                "${escapeHtml(winnerBook?.title || '-')}" 도서가 우위를 보였습니다.
             </p>
         </div>
     `;
 }
 // 비교 요약 렌더링
 function renderSummary(books, summary, localRatingMap, personalizedMeta) {
-    var _a;
     const summaryContainer = document.getElementById('compareSummary');
     if (!summaryContainer)
         return;
@@ -608,7 +604,7 @@ function renderSummary(books, summary, localRatingMap, personalizedMeta) {
         <div class="ai-summary-box">
             <div class="ai-summary-title">AI 맞춤 비교 요약</div>
             <div class="ai-summary-meta">
-                <span class="ai-summary-recommend">적합 도서: <strong>${escapeHtml(((_a = books.find((book) => book.id === personalizedMeta.recommendedBookId)) === null || _a === void 0 ? void 0 : _a.title) || `도서 #${personalizedMeta.recommendedBookId}`)}</strong></span>
+                <span class="ai-summary-recommend">적합 도서: <strong>${escapeHtml(books.find((book) => book.id === personalizedMeta.recommendedBookId)?.title || `도서 #${personalizedMeta.recommendedBookId}`)}</strong></span>
             </div>
             <div class="ai-summary-text">${escapeHtml(personalizedMeta.aiSummary || personalizedMeta.recommendedReason || '사용자 독서 성향을 기반으로 우선순위를 정했습니다.')}</div>
             ${buildAiFactorSummary(books, personalizedMeta)}
@@ -665,8 +661,8 @@ function renderTable(books, summary, localRatingMap, personalizedMeta) {
         const isLowestPrice = book.price === summary.lowest_price;
         const safeBookRating = ratingByBookId.get(book.id) || 0;
         const isHighestRating = highestDisplayRating > 0 && safeBookRating === highestDisplayRating;
-        const fit = personalizedMeta === null || personalizedMeta === void 0 ? void 0 : personalizedMeta.fitMap.get(book.id);
-        const isRecommended = (personalizedMeta === null || personalizedMeta === void 0 ? void 0 : personalizedMeta.recommendedBookId) === book.id;
+        const fit = personalizedMeta?.fitMap.get(book.id);
+        const isRecommended = personalizedMeta?.recommendedBookId === book.id;
         let cardClass = 'book-compare-card';
         if (isRecommended || (!personalizedMeta && isLowestPrice))
             cardClass += ' best-price';
@@ -787,13 +783,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });

@@ -32,13 +32,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             handleSearch();
         }
@@ -212,7 +212,7 @@ function initThemeNav() {
 // ==================== 정렬 기능 ====================
 function initSort() {
     const sortSelect = document.getElementById('sortSelect');
-    sortSelect === null || sortSelect === void 0 ? void 0 : sortSelect.addEventListener('change', () => {
+    sortSelect?.addEventListener('change', () => {
         currentSort = sortSelect.value;
         currentPage = 1;
         loadThemeBooks(currentTheme, currentPage, currentSort);

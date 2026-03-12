@@ -24,7 +24,7 @@ const getUserProfileImageUrl = () => {
         // no-op
     }
     const headerProfileImage = document.querySelector('#user-profile-area .profile-image-wrapper img');
-    if (headerProfileImage === null || headerProfileImage === void 0 ? void 0 : headerProfileImage.src) {
+    if (headerProfileImage?.src) {
         return headerProfileImage.src;
     }
     return AI_RECOMMEND_DEFAULT_PROFILE_IMAGE;
@@ -291,7 +291,6 @@ const renderAnalysisRows = (rows) => {
   `;
 };
 const updateUserAnalysisFromProfile = (profile) => {
-    var _a, _b, _c, _d;
     if (!profile) {
         renderAnalysisRows([]);
         return;
@@ -305,41 +304,40 @@ const updateUserAnalysisFromProfile = (profile) => {
     ])[0];
     const rows = [
         {
-            keyword: normalizeGaugeKeyword(theme === null || theme === void 0 ? void 0 : theme.name, '힐링'),
-            percent: (_a = theme === null || theme === void 0 ? void 0 : theme.percent) !== null && _a !== void 0 ? _a : 0,
+            keyword: normalizeGaugeKeyword(theme?.name, '힐링'),
+            percent: theme?.percent ?? 0,
         },
         {
-            keyword: normalizeGaugeKeyword(category === null || category === void 0 ? void 0 : category.name, '인문'),
-            percent: (_b = category === null || category === void 0 ? void 0 : category.percent) !== null && _b !== void 0 ? _b : 0,
+            keyword: normalizeGaugeKeyword(category?.name, '인문'),
+            percent: category?.percent ?? 0,
         },
         {
-            keyword: normalizeGaugeKeyword(keyword === null || keyword === void 0 ? void 0 : keyword.name, '성장'),
-            percent: (_c = keyword === null || keyword === void 0 ? void 0 : keyword.percent) !== null && _c !== void 0 ? _c : 0,
+            keyword: normalizeGaugeKeyword(keyword?.name, '성장'),
+            percent: keyword?.percent ?? 0,
         },
         {
-            keyword: normalizeGaugeKeyword(avoid === null || avoid === void 0 ? void 0 : avoid.name, '문학'),
-            percent: (_d = avoid === null || avoid === void 0 ? void 0 : avoid.percent) !== null && _d !== void 0 ? _d : 10,
+            keyword: normalizeGaugeKeyword(avoid?.name, '문학'),
+            percent: avoid?.percent ?? 10,
         },
     ];
     renderAnalysisRows(rows);
 };
 const updateUserAnalysisFromBooks = (books) => {
-    var _a, _b, _c, _d;
     const themeRows = toThemeRowsFromBooks(books, 2);
     const primary = themeRows[0];
     const secondary = themeRows[1];
     const rows = [
         {
-            keyword: normalizeGaugeKeyword(primary === null || primary === void 0 ? void 0 : primary.name, '힐링'),
-            percent: (_a = primary === null || primary === void 0 ? void 0 : primary.percent) !== null && _a !== void 0 ? _a : 0,
+            keyword: normalizeGaugeKeyword(primary?.name, '힐링'),
+            percent: primary?.percent ?? 0,
         },
         {
-            keyword: normalizeGaugeKeyword((secondary === null || secondary === void 0 ? void 0 : secondary.name) || (primary === null || primary === void 0 ? void 0 : primary.name), '인문'),
-            percent: (_b = secondary === null || secondary === void 0 ? void 0 : secondary.percent) !== null && _b !== void 0 ? _b : Math.max(0, ((_c = primary === null || primary === void 0 ? void 0 : primary.percent) !== null && _c !== void 0 ? _c : 0) - 20),
+            keyword: normalizeGaugeKeyword(secondary?.name || primary?.name, '인문'),
+            percent: secondary?.percent ?? Math.max(0, (primary?.percent ?? 0) - 20),
         },
         {
-            keyword: normalizeGaugeKeyword(primary === null || primary === void 0 ? void 0 : primary.name, '성장'),
-            percent: (_d = primary === null || primary === void 0 ? void 0 : primary.percent) !== null && _d !== void 0 ? _d : 0,
+            keyword: normalizeGaugeKeyword(primary?.name, '성장'),
+            percent: primary?.percent ?? 0,
         },
         {
             keyword: '문학',
@@ -354,7 +352,7 @@ const addAIMessageWithBooks = (text, books) => {
     if (!chatContent)
         return;
     books.forEach((book) => {
-        if (book === null || book === void 0 ? void 0 : book.id) {
+        if (book?.id) {
             recommendedBookMap.set(book.id, book);
         }
     });
@@ -469,7 +467,7 @@ const fetchRecommendationHistories = async (token) => {
         if (!response.ok)
             return [];
         const payload = await response.json();
-        if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !Array.isArray(payload.data))
+        if (!payload?.success || !Array.isArray(payload.data))
             return [];
         return payload.data;
     }
@@ -484,7 +482,7 @@ const fetchPopularBooks = async () => {
         if (!response.ok)
             return [];
         const payload = await response.json();
-        if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !Array.isArray(payload.data))
+        if (!payload?.success || !Array.isArray(payload.data))
             return [];
         return payload.data;
     }
@@ -506,17 +504,16 @@ function uniqueStrings(values) {
     return deduped;
 }
 function buildDynamicStarterQuestions(profile, histories, popularBooks) {
-    var _a, _b, _c, _d;
     const candidates = [];
     void histories;
     void popularBooks;
-    const profileTheme = normalizeKoreanKeyword((_a = toPreferenceRows((profile === null || profile === void 0 ? void 0 : profile.preferred_themes) || [])[0]) === null || _a === void 0 ? void 0 : _a.name, '감성');
-    const profileCategory = normalizeKoreanKeyword((_b = toPreferenceRows((profile === null || profile === void 0 ? void 0 : profile.preferred_categories) || [])[0]) === null || _b === void 0 ? void 0 : _b.name, '책');
-    const profileKeyword = normalizeKoreanKeyword((_c = toPreferenceRows((profile === null || profile === void 0 ? void 0 : profile.preferred_keywords) || [])[0]) === null || _c === void 0 ? void 0 : _c.name, '몰입');
-    const profileAvoid = normalizeKoreanKeyword((_d = toPreferenceRows([
-        ...(((profile === null || profile === void 0 ? void 0 : profile.avoided_categories) || []).slice(0, 1)),
-        ...(((profile === null || profile === void 0 ? void 0 : profile.avoided_themes) || []).slice(0, 1)),
-    ])[0]) === null || _d === void 0 ? void 0 : _d.name, '자극');
+    const profileTheme = normalizeKoreanKeyword(toPreferenceRows(profile?.preferred_themes || [])[0]?.name, '감성');
+    const profileCategory = normalizeKoreanKeyword(toPreferenceRows(profile?.preferred_categories || [])[0]?.name, '책');
+    const profileKeyword = normalizeKoreanKeyword(toPreferenceRows(profile?.preferred_keywords || [])[0]?.name, '몰입');
+    const profileAvoid = normalizeKoreanKeyword(toPreferenceRows([
+        ...((profile?.avoided_categories || []).slice(0, 1)),
+        ...((profile?.avoided_themes || []).slice(0, 1)),
+    ])[0]?.name, '자극');
     const categoryPhrase = profileCategory === '책' ? '책' : `${profileCategory} 책`;
     if (profile) {
         candidates.push(`${profileTheme} 분위기 좋아하는 내 성향에 맞는 책 추천해줘`, `${profileKeyword} 키워드가 잘 살아있는 ${categoryPhrase} 추천해줘`, `지금 내 독서 성향에 가장 잘 맞는 책 1권만 골라줘`, `${profileAvoid} 느낌은 덜하고 편하게 읽히는 책 추천해줘`);
@@ -631,7 +628,7 @@ const getRecommendation = async (message) => {
         }
         if (!response.ok) {
             const errorData = await response.json().catch(() => null);
-            const detail = typeof (errorData === null || errorData === void 0 ? void 0 : errorData.detail) === 'string' ? errorData.detail : 'API 호출 실패';
+            const detail = typeof errorData?.detail === 'string' ? errorData.detail : 'API 호출 실패';
             return {
                 ok: false,
                 code: 'api_error',

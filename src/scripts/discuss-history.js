@@ -6,7 +6,7 @@ const detailCache = new Map();
 let historyItems = [];
 let selectedDiscussionId = null;
 function escapeHtml(value) {
-    return String(value !== null && value !== void 0 ? value : '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -60,7 +60,7 @@ function getUserProfileImageUrl() {
         // no-op
     }
     const headerProfileImage = document.querySelector('#user-profile-area .profile-image-wrapper img');
-    if (headerProfileImage === null || headerProfileImage === void 0 ? void 0 : headerProfileImage.src) {
+    if (headerProfileImage?.src) {
         return headerProfileImage.src;
     }
     return DISCUSS_HISTORY_DEFAULT_PROFILE_IMAGE;
@@ -98,7 +98,7 @@ async function fetchDiscussionHistoryList(token) {
     if (!response.ok)
         throw new Error('HISTORY_LIST_FAILED');
     const payload = (await response.json());
-    if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !Array.isArray(payload.data)) {
+    if (!payload?.success || !Array.isArray(payload.data)) {
         throw new Error('HISTORY_LIST_INVALID');
     }
     return payload.data;
@@ -117,7 +117,7 @@ async function fetchDiscussionHistoryDetail(token, discussionId) {
     if (!response.ok)
         throw new Error('HISTORY_DETAIL_FAILED');
     const payload = (await response.json());
-    if (!(payload === null || payload === void 0 ? void 0 : payload.success) || !(payload === null || payload === void 0 ? void 0 : payload.data))
+    if (!payload?.success || !payload?.data)
         throw new Error('HISTORY_DETAIL_INVALID');
     return payload;
 }
@@ -145,8 +145,7 @@ function renderDiscussionHistoryList(items) {
         return;
     }
     listEl.innerHTML = items.map((item) => {
-        var _a;
-        const title = ((_a = item.book) === null || _a === void 0 ? void 0 : _a.title) || `토론 #${item.discussion_id.slice(0, 8)}`;
+        const title = item.book?.title || `토론 #${item.discussion_id.slice(0, 8)}`;
         const preview = item.last_user_message || item.last_assistant_message || '대화 내용 없음';
         const activeClass = selectedDiscussionId === item.discussion_id ? ' active' : '';
         return `
@@ -263,15 +262,15 @@ function renderDiscussionDetail(detail) {
     const topicEl = document.getElementById('detailTopic');
     const updatedEl = document.getElementById('detailUpdatedAt');
     if (coverEl) {
-        coverEl.src = ((book === null || book === void 0 ? void 0 : book.cover_image) || '').trim() || DISCUSS_HISTORY_DEFAULT_PROFILE_IMAGE;
+        coverEl.src = (book?.cover_image || '').trim() || DISCUSS_HISTORY_DEFAULT_PROFILE_IMAGE;
         coverEl.onerror = () => {
             coverEl.src = DISCUSS_HISTORY_DEFAULT_PROFILE_IMAGE;
         };
     }
     if (titleEl)
-        titleEl.textContent = (book === null || book === void 0 ? void 0 : book.title) || `도서 #${item.book_id}`;
+        titleEl.textContent = book?.title || `도서 #${item.book_id}`;
     if (authorEl)
-        authorEl.textContent = (book === null || book === void 0 ? void 0 : book.author) || '저자 미상';
+        authorEl.textContent = book?.author || '저자 미상';
     if (topicEl)
         topicEl.textContent = item.topic || '토론 주제 없음';
     if (updatedEl)
@@ -280,7 +279,6 @@ function renderDiscussionDetail(detail) {
     setDetailVisible(true);
 }
 async function selectDiscussion(discussionId) {
-    var _a;
     const token = getAccessToken();
     if (!token)
         return;
@@ -298,7 +296,7 @@ async function selectDiscussion(discussionId) {
         console.error('토론 기록 상세 조회 실패:', error);
         if (error instanceof Error && error.message === 'DISCUSSION_NOT_FOUND') {
             historyItems = historyItems.filter((item) => item.discussion_id !== discussionId);
-            selectedDiscussionId = ((_a = historyItems[0]) === null || _a === void 0 ? void 0 : _a.discussion_id) || null;
+            selectedDiscussionId = historyItems[0]?.discussion_id || null;
             setHistoryCount(historyItems.length);
             renderDiscussionHistoryList(historyItems);
             if (selectedDiscussionId) {
@@ -313,7 +311,6 @@ async function selectDiscussion(discussionId) {
     }
 }
 async function onDeleteDiscussion(discussionId) {
-    var _a;
     const token = getAccessToken();
     if (!token)
         return;
@@ -323,7 +320,7 @@ async function onDeleteDiscussion(discussionId) {
         detailCache.delete(discussionId);
         historyItems = historyItems.filter((item) => item.discussion_id !== discussionId);
         if (selectedDiscussionId === discussionId) {
-            selectedDiscussionId = ((_a = historyItems[0]) === null || _a === void 0 ? void 0 : _a.discussion_id) || null;
+            selectedDiscussionId = historyItems[0]?.discussion_id || null;
         }
         setHistoryCount(historyItems.length);
         renderDiscussionHistoryList(historyItems);
@@ -344,7 +341,6 @@ async function onDeleteDiscussion(discussionId) {
     }
 }
 async function loadDiscussionHistories() {
-    var _a;
     const token = getAccessToken();
     if (!token) {
         selectedDiscussionId = null;
@@ -361,7 +357,7 @@ async function loadDiscussionHistories() {
     try {
         historyItems = await fetchDiscussionHistoryList(token);
         setHistoryCount(historyItems.length);
-        selectedDiscussionId = ((_a = historyItems[0]) === null || _a === void 0 ? void 0 : _a.discussion_id) || null;
+        selectedDiscussionId = historyItems[0]?.discussion_id || null;
         renderDiscussionHistoryList(historyItems);
         if (selectedDiscussionId) {
             await selectDiscussion(selectedDiscussionId);
@@ -385,12 +381,11 @@ async function loadDiscussionHistories() {
     }
 }
 function openSelectedDiscussion() {
-    var _a, _b;
     if (!selectedDiscussionId)
         return;
     const detail = detailCache.get(selectedDiscussionId);
-    const bookId = (_a = detail === null || detail === void 0 ? void 0 : detail.data) === null || _a === void 0 ? void 0 : _a.book_id;
-    const topic = ((_b = detail === null || detail === void 0 ? void 0 : detail.data) === null || _b === void 0 ? void 0 : _b.topic) || '';
+    const bookId = detail?.data?.book_id;
+    const topic = detail?.data?.topic || '';
     const params = new URLSearchParams();
     params.set('discussion_id', selectedDiscussionId);
     if (bookId)
@@ -403,13 +398,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter')
             handleSearch();
     });
@@ -418,13 +413,13 @@ function initToolbarActions() {
     const refreshBtn = document.getElementById('refreshHistoryBtn');
     const continueBtn = document.getElementById('continueDiscussBtn');
     const deleteBtn = document.getElementById('deleteDiscussionBtn');
-    refreshBtn === null || refreshBtn === void 0 ? void 0 : refreshBtn.addEventListener('click', () => {
+    refreshBtn?.addEventListener('click', () => {
         void loadDiscussionHistories();
     });
-    continueBtn === null || continueBtn === void 0 ? void 0 : continueBtn.addEventListener('click', () => {
+    continueBtn?.addEventListener('click', () => {
         openSelectedDiscussion();
     });
-    deleteBtn === null || deleteBtn === void 0 ? void 0 : deleteBtn.addEventListener('click', () => {
+    deleteBtn?.addEventListener('click', () => {
         if (!selectedDiscussionId)
             return;
         void onDeleteDiscussion(selectedDiscussionId);
