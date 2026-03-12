@@ -169,6 +169,7 @@ const initSmoothScroll = () => {
 };
 // ==================== BETA ACCESS GATE ====================
 const BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
+const BETA_PENDING_CODE_STORAGE_KEY = 'chaekmate_pending_beta_code';
 const BETA_ACCESS_API_BASE_URL = 'http://localhost:8000/api/v1';
 const createFireworksBurst = (container) => {
     const colors = ['#f94144', '#f3722c', '#f9c74f', '#43aa8b', '#4d96ff', '#c77dff', '#ffffff'];
@@ -214,6 +215,8 @@ const createFireworksBurst = (container) => {
 };
 const initBetaAccessGate = () => {
     const openTrigger = document.querySelector('.js-beta-open');
+    const loginLink = document.getElementById('chaekmateLoginLink');
+    const returningLoginLink = document.getElementById('betaReturningLoginLink');
     const modal = document.getElementById('betaModal');
     const closeTriggers = document.querySelectorAll('[data-beta-close]');
     const form = document.getElementById('betaCodeForm');
@@ -225,6 +228,32 @@ const initBetaAccessGate = () => {
     const rightFireworks = document.getElementById('betaFireworksRight');
     if (!openTrigger || !modal || !form || !input || !message || !successOverlay || !leftFireworks || !rightFireworks)
         return;
+    let betaEntryMode = 'code';
+    const resolveCurrentPath = () => `${window.location.pathname}${window.location.search}`;
+    const urlParams = new URLSearchParams(window.location.search);
+    const getAuthToken = () => localStorage.getItem('access_token') || localStorage.getItem('token');
+    const buildDefaultLoginUrl = () => '/login.html?redirect=%2Fchaekmate.html%3Fbeta_required%3D1';
+    const buildClaimLoginUrl = () => '/login.html?redirect=%2Fchaekmate.html';
+    const goToHome = () => {
+        window.location.href = '/home.html';
+    };
+    const setPendingCode = (code) => {
+        sessionStorage.setItem(BETA_PENDING_CODE_STORAGE_KEY, code);
+    };
+    const consumePendingCode = () => {
+        const value = sessionStorage.getItem(BETA_PENDING_CODE_STORAGE_KEY);
+        if (!value)
+            return null;
+        sessionStorage.removeItem(BETA_PENDING_CODE_STORAGE_KEY);
+        return value;
+    };
+    const updateLoginLinks = () => {
+        const href = buildDefaultLoginUrl();
+        if (loginLink)
+            loginLink.href = href;
+        if (returningLoginLink)
+            returningLoginLink.href = href;
+    };
     const openModal = () => {
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -236,6 +265,111 @@ const initBetaAccessGate = () => {
     const closeModal = () => {
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
+    };
+    const showSuccessAndEnter = (successMessage) => {
+        if (successMessage) {
+            message.textContent = successMessage;
+            message.classList.add('is-success');
+        }
+        closeModal();
+        successOverlay.classList.add('is-visible');
+        successOverlay.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => alignFireworksToMessage());
+        let burstCount = 0;
+        const burstTimer = window.setInterval(() => {
+            createFireworksBurst(leftFireworks);
+            createFireworksBurst(rightFireworks);
+            burstCount += 1;
+            if (burstCount >= 4) {
+                window.clearInterval(burstTimer);
+            }
+        }, 280);
+        window.setTimeout(() => {
+            try {
+                sessionStorage.setItem(BETA_WELCOME_STORAGE_KEY, JSON.stringify({
+                    source: 'beta-access',
+                    createdAt: Date.now(),
+                }));
+            }
+            catch (error) {
+                console.warn('베타 환영 상태 저장 실패:', error);
+            }
+            goToHome();
+        }, 2200);
+    };
+    const claimBetaCode = async (code) => {
+        const token = getAuthToken();
+        if (!token)
+            throw new Error('로그인이 필요합니다.');
+        const response = await fetch(`${BETA_ACCESS_API_BASE_URL}/beta-access/claim`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ code }),
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+            throw new Error(payload?.detail || '베타 권한 등록에 실패했습니다.');
+        }
+        return payload || {};
+    };
+    const loadBetaAccessStatus = async () => {
+        updateLoginLinks();
+        const token = getAuthToken();
+        if (!token)
+            return;
+        const pendingCode = consumePendingCode();
+        if (pendingCode) {
+            try {
+                const payload = await claimBetaCode(pendingCode);
+                showSuccessAndEnter(payload.message || '베타 권한이 등록되었습니다.');
+                return;
+            }
+            catch (error) {
+                message.textContent = error instanceof Error ? error.message : '베타 권한 등록에 실패했습니다.';
+                message.classList.remove('is-success');
+            }
+        }
+        try {
+            const response = await fetch(`${BETA_ACCESS_API_BASE_URL}/beta-access/status`, {
+                cache: 'no-store',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            const payload = await response.json().catch(() => null);
+            if (!response.ok || !payload?.has_beta_access) {
+                if (token && urlParams.get('beta_required') === '1') {
+                    message.textContent = '베타 코드를 입력한 사용자만 서비스에 접근할 수 있습니다.';
+                    message.classList.remove('is-success');
+                    openModal();
+                }
+                if (token && loginLink) {
+                    loginLink.textContent = '베타 코드 입력';
+                    loginLink.href = '#';
+                    loginLink.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        openModal();
+                    }, { once: true });
+                }
+                return;
+            }
+            betaEntryMode = 'home';
+            openTrigger.textContent = '홈으로 이동하기';
+            if (loginLink) {
+                loginLink.textContent = '홈으로 이동';
+                loginLink.href = '/home.html';
+            }
+            if (returningLoginLink) {
+                returningLoginLink.textContent = '이미 로그인된 베타 사용자라면 바로 홈으로 이동하세요';
+                returningLoginLink.href = '/home.html';
+            }
+        }
+        catch (error) {
+            console.warn('베타 접근 상태 확인 실패:', error);
+        }
     };
     const alignFireworksToMessage = () => {
         if (!successText || !leftFireworks || !rightFireworks)
@@ -250,6 +384,10 @@ const initBetaAccessGate = () => {
     };
     openTrigger.addEventListener('click', (e) => {
         e.preventDefault();
+        if (betaEntryMode === 'home') {
+            goToHome();
+            return;
+        }
         openModal();
     });
     closeTriggers.forEach((el) => {
@@ -280,33 +418,18 @@ const initBetaAccessGate = () => {
             if (!response.ok) {
                 throw new Error(payload?.detail || '베타 코드를 확인하지 못했습니다.');
             }
-            message.textContent = payload?.message || '베타 코드가 확인되었습니다.';
-            message.classList.add('is-success');
-            closeModal();
-            successOverlay.classList.add('is-visible');
-            successOverlay.setAttribute('aria-hidden', 'false');
-            requestAnimationFrame(() => alignFireworksToMessage());
-            let burstCount = 0;
-            const burstTimer = window.setInterval(() => {
-                createFireworksBurst(leftFireworks);
-                createFireworksBurst(rightFireworks);
-                burstCount += 1;
-                if (burstCount >= 4) {
-                    window.clearInterval(burstTimer);
-                }
-            }, 280);
-            window.setTimeout(() => {
-                try {
-                    sessionStorage.setItem(BETA_WELCOME_STORAGE_KEY, JSON.stringify({
-                        source: 'beta-access',
-                        createdAt: Date.now(),
-                    }));
-                }
-                catch (error) {
-                    console.warn('베타 환영 상태 저장 실패:', error);
-                }
-                window.location.href = '/home.html';
-            }, 2200);
+            const token = getAuthToken();
+            if (!token) {
+                setPendingCode(code);
+                message.textContent = '코드가 확인되었습니다. 로그인 후 현재 계정에 베타 권한이 등록됩니다.';
+                message.classList.add('is-success');
+                window.setTimeout(() => {
+                    window.location.replace(buildClaimLoginUrl());
+                }, 700);
+                return;
+            }
+            const claimPayload = await claimBetaCode(code);
+            showSuccessAndEnter(claimPayload.message || payload?.message || '베타 코드가 확인되었습니다.');
         }
         catch (error) {
             message.textContent = error instanceof Error ? error.message : '베타 코드를 확인하지 못했습니다.';
@@ -318,6 +441,7 @@ const initBetaAccessGate = () => {
             submitButton?.removeAttribute('disabled');
         }
     });
+    void loadBetaAccessStatus();
 };
 // ==================== TOAST NOTIFICATION ====================
 /**
