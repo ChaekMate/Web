@@ -54,8 +54,7 @@ const initHeaderScroll = () => {
 const initHeroReveal = () => {
     const heroElements = document.querySelectorAll('[data-hero-reveal]');
     heroElements.forEach((el) => {
-        var _a;
-        const delay = parseInt((_a = el.dataset.delay) !== null && _a !== void 0 ? _a : '0', 10);
+        const delay = parseInt(el.dataset.delay ?? '0', 10);
         setTimeout(() => {
             el.classList.add('is-visible');
         }, delay + 300); // 기본 300ms 후 시작
@@ -73,9 +72,8 @@ const initScrollReveal = () => {
     const revealTimers = new WeakMap();
     const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-            var _a;
             const el = entry.target;
-            const delay = parseInt((_a = el.dataset.delay) !== null && _a !== void 0 ? _a : '0', 10);
+            const delay = parseInt(el.dataset.delay ?? '0', 10);
             const runningTimer = revealTimers.get(el);
             if (runningTimer) {
                 window.clearTimeout(runningTimer);
@@ -108,16 +106,13 @@ const initCounters = () => {
     const statsSection = document.querySelector('.stats');
     if (!statsSection || statNumbers.length === 0)
         return;
-    const configs = Array.from(statNumbers).map((el, index) => {
-        var _a, _b, _c;
-        return ({
-            el,
-            suffix: (_a = el.dataset.suffix) !== null && _a !== void 0 ? _a : '',
-            min: parseInt((_b = el.dataset.min) !== null && _b !== void 0 ? _b : '1', 10),
-            max: parseInt((_c = el.dataset.max) !== null && _c !== void 0 ? _c : '99', 10),
-            timerDelay: 90 + index * 25,
-        });
-    });
+    const configs = Array.from(statNumbers).map((el, index) => ({
+        el,
+        suffix: el.dataset.suffix ?? '',
+        min: parseInt(el.dataset.min ?? '1', 10),
+        max: parseInt(el.dataset.max ?? '99', 10),
+        timerDelay: 90 + index * 25,
+    }));
     let started = false;
     const startRolling = () => {
         if (started)
@@ -176,7 +171,6 @@ const initSmoothScroll = () => {
 const BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
 const BETA_ACCESS_API_BASE_URL = 'http://localhost:8000/api/v1';
 const createFireworksBurst = (container) => {
-    var _a;
     const colors = ['#f94144', '#f3722c', '#f9c74f', '#43aa8b', '#4d96ff', '#c77dff', '#ffffff'];
     const isRight = container.id.toLowerCase().includes('right');
     const containerWidth = Math.max(container.clientWidth, 200);
@@ -189,7 +183,7 @@ const createFireworksBurst = (container) => {
         const startX = isRight
             ? randomInt(containerWidth - 56, containerWidth - 12)
             : randomInt(12, 56);
-        const burstBaseYRaw = parseInt((_a = container.dataset.burstY) !== null && _a !== void 0 ? _a : '', 10);
+        const burstBaseYRaw = parseInt(container.dataset.burstY ?? '', 10);
         const burstBaseY = Number.isFinite(burstBaseYRaw)
             ? burstBaseYRaw
             : randomInt(Math.floor(containerHeight * 0.52), Math.floor(containerHeight * 0.86));
@@ -226,7 +220,7 @@ const initBetaAccessGate = () => {
     const input = document.getElementById('betaCodeInput');
     const message = document.getElementById('betaCodeMessage');
     const successOverlay = document.getElementById('betaSuccessOverlay');
-    const successText = successOverlay === null || successOverlay === void 0 ? void 0 : successOverlay.querySelector('.beta-success-text');
+    const successText = successOverlay?.querySelector('.beta-success-text');
     const leftFireworks = document.getElementById('betaFireworksLeft');
     const rightFireworks = document.getElementById('betaFireworksRight');
     if (!openTrigger || !modal || !form || !input || !message || !successOverlay || !leftFireworks || !rightFireworks)
@@ -330,9 +324,8 @@ const initBetaAccessGate = () => {
  * 화면 하단 토스트 알림
  */
 const showToast = (message) => {
-    var _a;
     // 기존 toast 제거
-    (_a = document.querySelector('.toast')) === null || _a === void 0 ? void 0 : _a.remove();
+    document.querySelector('.toast')?.remove();
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
@@ -380,8 +373,7 @@ const initParallax = () => {
     window.addEventListener('scroll', () => {
         const scrollY = window.scrollY;
         bgTexts.forEach((el) => {
-            var _a;
-            const speed = parseFloat((_a = el.dataset.speed) !== null && _a !== void 0 ? _a : '0.2');
+            const speed = parseFloat(el.dataset.speed ?? '0.2');
             el.style.transform = `translateY(${Math.round(scrollY * speed)}px)`;
         });
     }, { passive: true });

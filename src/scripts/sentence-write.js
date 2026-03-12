@@ -57,7 +57,7 @@ function getValidAccessToken() {
     if (!token)
         return null;
     const payload = decodeJwtPayload(token);
-    const exp = typeof (payload === null || payload === void 0 ? void 0 : payload.exp) === 'number' ? payload.exp : null;
+    const exp = typeof payload?.exp === 'number' ? payload.exp : null;
     if (exp && Date.now() >= exp * 1000) {
         clearAuthStorage();
         return null;
@@ -71,7 +71,7 @@ function getValidAccessToken() {
     return token;
 }
 function escapeHtml(value) {
-    return String(value !== null && value !== void 0 ? value : '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -138,7 +138,7 @@ async function fetchBookSummaryById(bookId) {
     try {
         const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
         const result = await response.json();
-        if (!response.ok || !(result === null || result === void 0 ? void 0 : result.data))
+        if (!response.ok || !result?.data)
             return null;
         const book = result.data;
         return {
@@ -170,13 +170,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -235,13 +235,13 @@ function initBookSearch() {
     const searchBtn = document.querySelector('.btn-search-book');
     const input = document.getElementById('bookSearch');
     const handleBookSearch = () => {
-        const keyword = input === null || input === void 0 ? void 0 : input.value.trim();
+        const keyword = input?.value.trim();
         if (!keyword)
             return;
         searchBooks(keyword);
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleBookSearch);
-    input === null || input === void 0 ? void 0 : input.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleBookSearch);
+    input?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
             handleBookSearch();
@@ -254,8 +254,8 @@ function applySelectedBook(book) {
     const titleEl = document.getElementById('selectedBookTitle');
     const authorEl = document.getElementById('selectedBookAuthor');
     const coverEl = document.getElementById('selectedBookCover');
-    const placeholder = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-placeholder');
-    const infoDisplay = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-info-display');
+    const placeholder = selectedBookEl?.querySelector('.book-placeholder');
+    const infoDisplay = selectedBookEl?.querySelector('.book-info-display');
     if (titleEl)
         titleEl.textContent = book.title;
     if (authorEl)
@@ -274,11 +274,11 @@ function applySelectedBook(book) {
 }
 function initRemoveBook() {
     const removeBtn = document.querySelector('.btn-remove-book');
-    removeBtn === null || removeBtn === void 0 ? void 0 : removeBtn.addEventListener('click', () => {
+    removeBtn?.addEventListener('click', () => {
         selectedBook = null;
         const selectedBookEl = document.getElementById('selectedBook');
-        const placeholder = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-placeholder');
-        const infoDisplay = selectedBookEl === null || selectedBookEl === void 0 ? void 0 : selectedBookEl.querySelector('.book-info-display');
+        const placeholder = selectedBookEl?.querySelector('.book-placeholder');
+        const infoDisplay = selectedBookEl?.querySelector('.book-info-display');
         if (placeholder)
             placeholder.style.display = 'flex';
         if (infoDisplay)
@@ -304,12 +304,12 @@ function initTextCounters() {
     const sentenceCount = document.getElementById('sentenceCount');
     const thoughtsInput = document.getElementById('myThoughts');
     const thoughtsCount = document.getElementById('thoughtsCount');
-    sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.addEventListener('input', () => {
+    sentenceInput?.addEventListener('input', () => {
         if (sentenceCount)
             sentenceCount.textContent = String(sentenceInput.value.length);
         scheduleAiCommentUpdate(420);
     });
-    thoughtsInput === null || thoughtsInput === void 0 ? void 0 : thoughtsInput.addEventListener('input', () => {
+    thoughtsInput?.addEventListener('input', () => {
         if (thoughtsCount)
             thoughtsCount.textContent = String(thoughtsInput.value.length);
         scheduleAiCommentUpdate(520);
@@ -333,7 +333,6 @@ function initSentenceAutoQuotes() {
     if (!sentenceInput)
         return;
     sentenceInput.addEventListener('input', () => {
-        var _a;
         if (isAutoQuotingSentence)
             return;
         const value = sentenceInput.value;
@@ -342,7 +341,7 @@ function initSentenceAutoQuotes() {
         const core = extractSentenceCoreForInput(value);
         if (!core)
             return;
-        const oldPos = (_a = sentenceInput.selectionStart) !== null && _a !== void 0 ? _a : value.length;
+        const oldPos = sentenceInput.selectionStart ?? value.length;
         let corePos = oldPos;
         if (value.startsWith('"'))
             corePos -= 1;
@@ -401,22 +400,21 @@ function renderAiCommentChips(emotion, topic) {
 }
 function readDraftSentenceForAnalysis() {
     const sentenceInput = document.getElementById('sentenceText');
-    return extractSentenceCoreForSubmit((sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.value) || '');
+    return extractSentenceCoreForSubmit(sentenceInput?.value || '');
 }
 function readDraftThoughtsForAnalysis() {
     const thoughtsInput = document.getElementById('myThoughts');
-    return ((thoughtsInput === null || thoughtsInput === void 0 ? void 0 : thoughtsInput.value) || '').trim();
+    return (thoughtsInput?.value || '').trim();
 }
 function buildAiCommentFingerprint() {
     return [
         readDraftSentenceForAnalysis(),
         readDraftThoughtsForAnalysis(),
-        (selectedBook === null || selectedBook === void 0 ? void 0 : selectedBook.id) || '',
+        selectedBook?.id || '',
         hashtags.join(','),
     ].join('|');
 }
 async function requestDraftAiComment() {
-    var _a, _b, _c;
     const aiText = getAiCommentElement();
     if (!aiText)
         return;
@@ -436,7 +434,7 @@ async function requestDraftAiComment() {
         sentence,
         thoughts: readDraftThoughtsForAnalysis() || null,
         tags: hashtags,
-        book_id: (selectedBook === null || selectedBook === void 0 ? void 0 : selectedBook.id) || null,
+        book_id: selectedBook?.id || null,
     };
     const fingerprint = buildAiCommentFingerprint();
     lastAiCommentFingerprint = fingerprint;
@@ -466,9 +464,9 @@ async function requestDraftAiComment() {
             renderAiCommentChips('', '');
             return;
         }
-        const line = (((_a = result.data) === null || _a === void 0 ? void 0 : _a.description) || '').trim();
+        const line = (result.data?.description || '').trim();
         aiText.textContent = line || 'AI 코멘트를 준비 중입니다.';
-        renderAiCommentChips((_b = result.data) === null || _b === void 0 ? void 0 : _b.emotion_label, (_c = result.data) === null || _c === void 0 ? void 0 : _c.topic_label);
+        renderAiCommentChips(result.data?.emotion_label, result.data?.topic_label);
     }
     catch (error) {
         console.warn('AI 코멘트 로드 실패:', error);
@@ -546,12 +544,12 @@ function initHashtags() {
     const input = document.getElementById('hashtagInput');
     const addBtn = document.querySelector('.btn-add-tag');
     const suggestionTags = document.querySelectorAll('.suggestion-tag');
-    addBtn === null || addBtn === void 0 ? void 0 : addBtn.addEventListener('click', () => {
-        addHashtag((input === null || input === void 0 ? void 0 : input.value) || '');
+    addBtn?.addEventListener('click', () => {
+        addHashtag(input?.value || '');
         if (input)
             input.value = '';
     });
-    input === null || input === void 0 ? void 0 : input.addEventListener('keypress', (e) => {
+    input?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
             addHashtag(input.value);
@@ -567,9 +565,8 @@ function initPostImageUpload() {
     const previewWrap = document.getElementById('postImagePreviewWrap');
     const previewImg = document.getElementById('postImagePreview');
     const removeBtn = document.getElementById('removePostImageBtn');
-    fileInput === null || fileInput === void 0 ? void 0 : fileInput.addEventListener('change', () => {
-        var _a;
-        const file = ((_a = fileInput.files) === null || _a === void 0 ? void 0 : _a[0]) || null;
+    fileInput?.addEventListener('change', () => {
+        const file = fileInput.files?.[0] || null;
         if (!file)
             return;
         if (!file.type.startsWith('image/')) {
@@ -592,7 +589,7 @@ function initPostImageUpload() {
         };
         reader.readAsDataURL(file);
     });
-    removeBtn === null || removeBtn === void 0 ? void 0 : removeBtn.addEventListener('click', () => {
+    removeBtn?.addEventListener('click', () => {
         selectedPostImageFile = null;
         if (fileInput)
             fileInput.value = '';
@@ -607,7 +604,6 @@ function initPostImageUpload() {
     });
 }
 async function uploadPostImageIfNeeded(token) {
-    var _a;
     if (!selectedPostImageFile)
         return null;
     const formData = new FormData();
@@ -623,7 +619,7 @@ async function uploadPostImageIfNeeded(token) {
     if (!response.ok || !result.success) {
         throw new Error(result.detail || '이미지 업로드 실패');
     }
-    return ((_a = result.data) === null || _a === void 0 ? void 0 : _a.image_url) || null;
+    return result.data?.image_url || null;
 }
 function applyEditModeUI(item) {
     document.title = '문장 수정하기 - ChaekMate';
@@ -679,7 +675,6 @@ function applyEditModeUI(item) {
         pageNumberInput.disabled = true;
 }
 async function loadEditTarget(id) {
-    var _a;
     const token = getValidAccessToken();
     if (!token) {
         alert('로그인 후 수정할 수 있습니다.');
@@ -692,7 +687,7 @@ async function loadEditTarget(id) {
         },
     });
     const result = await response.json();
-    if (!response.ok || !result.success || !((_a = result.data) === null || _a === void 0 ? void 0 : _a.item)) {
+    if (!response.ok || !result.success || !result.data?.item) {
         alert('수정할 게시글 정보를 불러오지 못했습니다.');
         window.location.href = '/sentence-sns.html';
         return;
@@ -706,7 +701,6 @@ async function loadEditTarget(id) {
     applyEditModeUI(result.data.item);
 }
 async function submitSentencePost() {
-    var _a;
     const token = getValidAccessToken();
     if (!token) {
         alert('로그인 후 작성할 수 있습니다.');
@@ -721,11 +715,11 @@ async function submitSentencePost() {
     const pageNumber = document.getElementById('pageNumber');
     const thoughts = document.getElementById('myThoughts');
     const visibilityRadio = document.querySelector('input[name="visibility"]:checked');
-    const sentenceRaw = (sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.value) || '';
+    const sentenceRaw = sentenceInput?.value || '';
     const sentenceCore = extractSentenceCoreForSubmit(sentenceRaw);
     if (sentenceCore.length < 2) {
         alert('문장은 최소 2자 이상 입력해주세요.');
-        sentenceInput === null || sentenceInput === void 0 ? void 0 : sentenceInput.focus();
+        sentenceInput?.focus();
         return null;
     }
     const sentence = normalizeSentenceForSubmit(sentenceRaw);
@@ -733,7 +727,7 @@ async function submitSentencePost() {
     if (isEditMode && editSentenceId) {
         const payload = {
             sentence,
-            thoughts: ((thoughts === null || thoughts === void 0 ? void 0 : thoughts.value) || '').trim() || null,
+            thoughts: (thoughts?.value || '').trim() || null,
             hashtags,
         };
         if (selectedPostImageFile) {
@@ -757,11 +751,11 @@ async function submitSentencePost() {
         const payload = {
             book_id: selectedBook.id,
             sentence,
-            page_number: (pageNumber === null || pageNumber === void 0 ? void 0 : pageNumber.value) ? Number(pageNumber.value) : null,
-            thoughts: ((thoughts === null || thoughts === void 0 ? void 0 : thoughts.value) || '').trim() || null,
+            page_number: pageNumber?.value ? Number(pageNumber.value) : null,
+            thoughts: (thoughts?.value || '').trim() || null,
             image_url: uploadedImageUrl,
             hashtags,
-            visibility: (visibilityRadio === null || visibilityRadio === void 0 ? void 0 : visibilityRadio.value) || 'public',
+            visibility: visibilityRadio?.value || 'public',
         };
         response = await fetch(`${API_BASE_URL}/sentences`, {
             method: 'POST',
@@ -782,11 +776,11 @@ async function submitSentencePost() {
     if (!response.ok || !result.success) {
         throw new Error(result.detail || result.message || (isEditMode ? '게시글 수정 실패' : '게시글 등록 실패'));
     }
-    return Number(((_a = result.data) === null || _a === void 0 ? void 0 : _a.id) || editSentenceId || 0) || null;
+    return Number(result.data?.id || editSentenceId || 0) || null;
 }
 function initFormSubmit() {
     const form = document.getElementById('sentenceForm');
-    form === null || form === void 0 ? void 0 : form.addEventListener('submit', async (e) => {
+    form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
             const targetId = await submitSentencePost();
@@ -811,7 +805,7 @@ function initFormSubmit() {
 }
 function initCancelButton() {
     const cancelBtn = document.getElementById('cancelBtn');
-    cancelBtn === null || cancelBtn === void 0 ? void 0 : cancelBtn.addEventListener('click', () => {
+    cancelBtn?.addEventListener('click', () => {
         if (confirm('작성 중인 내용이 저장되지 않습니다. 정말 취소하시겠습니까?')) {
             window.location.href = '/sentence-sns.html';
         }

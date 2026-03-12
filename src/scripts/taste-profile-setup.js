@@ -49,7 +49,7 @@ const renderSelectedLists = () => {
             const book = bookCache.get(bookId);
             return `
         <span class="selected-chip favorite">
-          ${escapeHtml((book === null || book === void 0 ? void 0 : book.title) || `도서 #${bookId}`)}
+          ${escapeHtml(book?.title || `도서 #${bookId}`)}
           <button type="button" data-remove-favorite="${bookId}" aria-label="삭제">✕</button>
         </span>
       `;
@@ -60,7 +60,7 @@ const renderSelectedLists = () => {
             const book = bookCache.get(bookId);
             return `
         <span class="selected-chip disliked">
-          ${escapeHtml((book === null || book === void 0 ? void 0 : book.title) || `도서 #${bookId}`)}
+          ${escapeHtml(book?.title || `도서 #${bookId}`)}
           <button type="button" data-remove-disliked="${bookId}" aria-label="삭제">✕</button>
         </span>
       `;
@@ -189,7 +189,6 @@ const renderPaging = () => {
     }
 };
 const fetchBooks = async (keyword, page) => {
-    var _a, _b;
     const encodedKeyword = keyword.trim();
     const offset = (page - 1) * TASTE_PAGE_SIZE;
     let url = '';
@@ -214,14 +213,13 @@ const fetchBooks = async (keyword, page) => {
         totalPages = Math.max(1, Math.ceil(totalCount / TASTE_PAGE_SIZE));
     }
     else {
-        totalCount = Number(((_a = payload.pagination) === null || _a === void 0 ? void 0 : _a.total) || books.length);
-        totalPages = Math.max(1, Number(((_b = payload.pagination) === null || _b === void 0 ? void 0 : _b.total_pages) || 1));
+        totalCount = Number(payload.pagination?.total || books.length);
+        totalPages = Math.max(1, Number(payload.pagination?.total_pages || 1));
     }
     renderBooksGrid(books);
     renderPaging();
 };
 const saveTasteProfile = async () => {
-    var _a, _b;
     const token = getAccessToken();
     if (!token) {
         window.location.href = getLoginRedirectUrl();
@@ -232,7 +230,7 @@ const saveTasteProfile = async () => {
         return;
     }
     const saveBtn = document.getElementById('saveTasteProfileBtn');
-    const includeBehaviorSignals = (_b = (_a = document.getElementById('includeBehaviorSignals')) === null || _a === void 0 ? void 0 : _a.checked) !== null && _b !== void 0 ? _b : true;
+    const includeBehaviorSignals = document.getElementById('includeBehaviorSignals')?.checked ?? true;
     try {
         isSubmitting = true;
         if (saveBtn) {
@@ -253,7 +251,7 @@ const saveTasteProfile = async () => {
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
-            const detail = payload === null || payload === void 0 ? void 0 : payload.detail;
+            const detail = payload?.detail;
             const errorMessage = typeof detail === 'string' ? detail : '독서 성향 저장에 실패했습니다.';
             throw new Error(errorMessage);
         }
@@ -297,8 +295,8 @@ const preloadExistingTasteProfile = async () => {
             if (!detailResponse.ok)
                 return;
             const detailPayload = await detailResponse.json().catch(() => null);
-            const bookData = detailPayload === null || detailPayload === void 0 ? void 0 : detailPayload.data;
-            if (bookData === null || bookData === void 0 ? void 0 : bookData.id) {
+            const bookData = detailPayload?.data;
+            if (bookData?.id) {
                 bookCache.set(bookData.id, bookData);
             }
         });
@@ -324,45 +322,45 @@ const initTasteProfileSetup = async () => {
     renderSelectedLists();
     const runSearch = async () => {
         currentPage = 1;
-        currentKeyword = ((searchInput === null || searchInput === void 0 ? void 0 : searchInput.value) || '').trim();
+        currentKeyword = (searchInput?.value || '').trim();
         await fetchBooks(currentKeyword, currentPage);
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', () => {
+    searchBtn?.addEventListener('click', () => {
         void runSearch();
     });
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keydown', (event) => {
+    searchInput?.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
             event.preventDefault();
             void runSearch();
         }
     });
-    prevPageBtn === null || prevPageBtn === void 0 ? void 0 : prevPageBtn.addEventListener('click', () => {
+    prevPageBtn?.addEventListener('click', () => {
         if (currentPage <= 1)
             return;
         currentPage -= 1;
         void fetchBooks(currentKeyword, currentPage);
     });
-    nextPageBtn === null || nextPageBtn === void 0 ? void 0 : nextPageBtn.addEventListener('click', () => {
+    nextPageBtn?.addEventListener('click', () => {
         if (currentPage >= totalPages)
             return;
         currentPage += 1;
         void fetchBooks(currentKeyword, currentPage);
     });
-    resetFavoriteBtn === null || resetFavoriteBtn === void 0 ? void 0 : resetFavoriteBtn.addEventListener('click', () => {
+    resetFavoriteBtn?.addEventListener('click', () => {
         if (!favoriteBookIds.size)
             return;
         favoriteBookIds.clear();
         renderSelectedLists();
         renderBooksGrid(latestBooks);
     });
-    resetDislikedBtn === null || resetDislikedBtn === void 0 ? void 0 : resetDislikedBtn.addEventListener('click', () => {
+    resetDislikedBtn?.addEventListener('click', () => {
         if (!dislikedBookIds.size)
             return;
         dislikedBookIds.clear();
         renderSelectedLists();
         renderBooksGrid(latestBooks);
     });
-    saveBtn === null || saveBtn === void 0 ? void 0 : saveBtn.addEventListener('click', () => {
+    saveBtn?.addEventListener('click', () => {
         void saveTasteProfile();
     });
     try {

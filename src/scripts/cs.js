@@ -42,13 +42,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             handleSearch();
         }
@@ -60,14 +60,14 @@ function initCSSearch() {
     const csSearchBtn = document.getElementById('csSearchBtn');
     const csSearchInput = document.getElementById('csSearchInput');
     const handleCSSearch = () => {
-        const keyword = csSearchInput === null || csSearchInput === void 0 ? void 0 : csSearchInput.value.trim();
+        const keyword = csSearchInput?.value.trim();
         if (keyword) {
             console.log('CS 검색:', keyword);
             filterFAQ(keyword);
         }
     };
-    csSearchBtn === null || csSearchBtn === void 0 ? void 0 : csSearchBtn.addEventListener('click', handleCSSearch);
-    csSearchInput === null || csSearchInput === void 0 ? void 0 : csSearchInput.addEventListener('keypress', (e) => {
+    csSearchBtn?.addEventListener('click', handleCSSearch);
+    csSearchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             handleCSSearch();
         }
@@ -78,9 +78,8 @@ function filterFAQ(keyword) {
     const faqItems = document.querySelectorAll('.faq-item');
     let visibleCount = 0;
     faqItems.forEach(item => {
-        var _a, _b, _c, _d;
-        const title = ((_b = (_a = item.querySelector('.faq-title')) === null || _a === void 0 ? void 0 : _a.textContent) === null || _b === void 0 ? void 0 : _b.toLowerCase()) || '';
-        const answer = ((_d = (_c = item.querySelector('.faq-answer')) === null || _c === void 0 ? void 0 : _c.textContent) === null || _d === void 0 ? void 0 : _d.toLowerCase()) || '';
+        const title = item.querySelector('.faq-title')?.textContent?.toLowerCase() || '';
+        const answer = item.querySelector('.faq-answer')?.textContent?.toLowerCase() || '';
         const searchTerm = keyword.toLowerCase();
         if (title.includes(searchTerm) || answer.includes(searchTerm)) {
             item.classList.remove('hidden');
@@ -109,7 +108,7 @@ function initTabs() {
             tab.classList.add('active');
             const targetId = tab.getAttribute('data-tab');
             const targetContent = document.getElementById(targetId || '');
-            targetContent === null || targetContent === void 0 ? void 0 : targetContent.classList.add('active');
+            targetContent?.classList.add('active');
             console.log('탭 전환:', targetId);
             // 문의 탭으로 전환 시 데이터 로드
             if (targetId === 'inquiry') {
@@ -151,14 +150,14 @@ function initFAQAccordion() {
     faqQuestions.forEach(question => {
         question.addEventListener('click', () => {
             const faqItem = question.closest('.faq-item');
-            if (faqItem === null || faqItem === void 0 ? void 0 : faqItem.classList.contains('active')) {
+            if (faqItem?.classList.contains('active')) {
                 faqItem.classList.remove('active');
             }
             else {
                 document.querySelectorAll('.faq-item').forEach(item => {
                     item.classList.remove('active');
                 });
-                faqItem === null || faqItem === void 0 ? void 0 : faqItem.classList.add('active');
+                faqItem?.classList.add('active');
             }
         });
     });
@@ -168,7 +167,7 @@ function initFAQAccordion() {
 function initInquiryForm() {
     const inquiryForm = document.getElementById('inquiryForm');
     const cancelBtn = document.getElementById('inquiryCancelBtn');
-    inquiryForm === null || inquiryForm === void 0 ? void 0 : inquiryForm.addEventListener('submit', async (e) => {
+    inquiryForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const category = document.getElementById('inquiryCategory').value;
         const title = document.getElementById('inquiryTitle').value;
@@ -195,7 +194,7 @@ function initInquiryForm() {
                 // 내 문의 내역으로 스크롤
                 setTimeout(() => {
                     const myInquiriesSection = document.querySelector('.my-inquiries-section');
-                    myInquiriesSection === null || myInquiriesSection === void 0 ? void 0 : myInquiriesSection.scrollIntoView({ behavior: 'smooth' });
+                    myInquiriesSection?.scrollIntoView({ behavior: 'smooth' });
                 }, 500);
             }
             else {
@@ -208,7 +207,7 @@ function initInquiryForm() {
             alert('문의 접수 중 오류가 발생했습니다.');
         }
     });
-    cancelBtn === null || cancelBtn === void 0 ? void 0 : cancelBtn.addEventListener('click', () => {
+    cancelBtn?.addEventListener('click', () => {
         if (confirm('작성 중인 내용을 취소하시겠습니까?')) {
             inquiryForm.reset();
         }
@@ -349,7 +348,6 @@ function renderInquiries(inquiries, isAdmin) {
 }
 // ==================== 답변 모달 표시 ====================
 function showReplyModal(inquiryId) {
-    var _a, _b;
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.innerHTML = `
@@ -365,10 +363,10 @@ function showReplyModal(inquiryId) {
         </div>
     `;
     document.body.appendChild(modal);
-    (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
+    modal.querySelector('#modalCancelBtn')?.addEventListener('click', () => {
         modal.remove();
     });
-    (_b = modal.querySelector('#replyForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', async (e) => {
+    modal.querySelector('#replyForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const replyContent = document.getElementById('replyContent').value;
         try {
@@ -456,7 +454,7 @@ async function loadNotices(page = 1) {
         const user = await getCurrentUser();
         const limit = 10;
         const skip = (page - 1) * limit;
-        let url = (user === null || user === void 0 ? void 0 : user.is_admin)
+        let url = user?.is_admin
             ? `${API_BASE_URL}/api/v1/notices/admin/all?skip=${skip}&limit=${limit}`
             : `${API_BASE_URL}/api/v1/notices?skip=${skip}&limit=${limit}`;
         const response = await fetch(url, {
@@ -464,7 +462,7 @@ async function loadNotices(page = 1) {
         });
         if (response.ok) {
             const data = await response.json();
-            renderNotices(data.notices, (user === null || user === void 0 ? void 0 : user.is_admin) || false);
+            renderNotices(data.notices, user?.is_admin || false);
             renderNoticePagination(data.total, page, limit);
         }
     }
@@ -531,7 +529,6 @@ function renderNotices(notices, isAdmin) {
 }
 // ==================== 공지사항 작성 모달 ====================
 function showNoticeCreateModal() {
-    var _a, _b;
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.innerHTML = `
@@ -570,8 +567,8 @@ function showNoticeCreateModal() {
         </div>
     `;
     document.body.appendChild(modal);
-    (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
-    (_b = modal.querySelector('#noticeCreateForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', async (e) => {
+    modal.querySelector('#modalCancelBtn')?.addEventListener('click', () => modal.remove());
+    modal.querySelector('#noticeCreateForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const type = document.getElementById('noticeType').value;
         const title = document.getElementById('noticeTitle').value;
@@ -605,7 +602,6 @@ function showNoticeCreateModal() {
 }
 // ==================== 공지사항 수정 모달 ====================
 async function showNoticeEditModal(noticeId) {
-    var _a, _b;
     try {
         const response = await fetch(`${API_BASE_URL}/api/v1/notices/admin/${noticeId}`, {
             headers: getAuthHeaders()
@@ -653,8 +649,8 @@ async function showNoticeEditModal(noticeId) {
             </div>
         `;
         document.body.appendChild(modal);
-        (_a = modal.querySelector('#modalCancelBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
-        (_b = modal.querySelector('#noticeEditForm')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', async (e) => {
+        modal.querySelector('#modalCancelBtn')?.addEventListener('click', () => modal.remove());
+        modal.querySelector('#noticeEditForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const type = document.getElementById('noticeType').value;
             const title = document.getElementById('noticeTitle').value;
@@ -716,7 +712,6 @@ async function deleteNotice(noticeId) {
 }
 // ==================== 공지사항 상세보기 ====================
 async function showNoticeDetail(noticeId) {
-    var _a;
     try {
         const response = await fetch(`${API_BASE_URL}/api/v1/notices/${noticeId}`);
         if (!response.ok) {
@@ -742,7 +737,7 @@ async function showNoticeDetail(noticeId) {
             </div>
         `;
         document.body.appendChild(modal);
-        (_a = modal.querySelector('#closeModalBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => modal.remove());
+        modal.querySelector('#closeModalBtn')?.addEventListener('click', () => modal.remove());
         modal.addEventListener('click', (e) => {
             if (e.target === modal)
                 modal.remove();
@@ -790,7 +785,7 @@ function renderNoticePagination(total, currentPage, limit) {
 // ==================== 공지사항 초기화 ====================
 async function initNotices() {
     const user = await getCurrentUser();
-    if (user === null || user === void 0 ? void 0 : user.is_admin) {
+    if (user?.is_admin) {
         const noticeContent = document.querySelector('#notice');
         if (noticeContent) {
             const titleElement = noticeContent.querySelector('.section-title');
@@ -865,7 +860,7 @@ function initQuickMenu() {
                     targetTab.dispatchEvent(new Event('click'));
                     setTimeout(() => {
                         const targetContent = document.getElementById(targetId);
-                        targetContent === null || targetContent === void 0 ? void 0 : targetContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        targetContent?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }, 100);
                 }
             }
@@ -882,7 +877,7 @@ function handleURLHash() {
             setTimeout(() => {
                 targetTab.dispatchEvent(new Event('click'));
                 const targetContent = document.getElementById(hash);
-                targetContent === null || targetContent === void 0 ? void 0 : targetContent.scrollIntoView({ behavior: 'smooth' });
+                targetContent?.scrollIntoView({ behavior: 'smooth' });
             }, 100);
         }
     }
@@ -890,7 +885,6 @@ function handleURLHash() {
 }
 // ==================== 메인 초기화 ====================
 async function initCS() {
-    var _a;
     console.log('🎬 ChaekMate CS 초기화 시작...');
     initSearch();
     initCSSearch();
@@ -902,7 +896,7 @@ async function initCS() {
     initQuickMenu();
     initStatusFilters();
     handleURLHash();
-    const currentTab = (_a = document.querySelector('.cs-tab.active')) === null || _a === void 0 ? void 0 : _a.getAttribute('data-tab');
+    const currentTab = document.querySelector('.cs-tab.active')?.getAttribute('data-tab');
     if (currentTab === 'inquiry') {
         await loadInquiries();
     }

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>베타 의견 남기기 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/beta-program.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="beta-main">
+        <div class="beta-shell">
+            <section class="beta-section beta-card">
+                <p class="beta-kicker">Open Feedback</p>
+                <h1 class="beta-section-title">베타 자유 의견 남기기</h1>
+                <p class="beta-description">설문 외에도 사용 중 떠오른 생각을 계속 남길 수 있는 의견 전용 페이지입니다. 오류 제보, UX 피드백, 기능 제안 모두 자유롭게 적어주세요.</p>
+            </section>
+
+            <form class="beta-form" id="betaFeedbackForm">
+                <div class="beta-field">
+                    <label for="feedbackNickname">닉네임</label>
+                    <input id="feedbackNickname" type="text" placeholder="로그인한 닉네임이 자동으로 표시됩니다" readonly aria-readonly="true" required>
+                </div>
+
+                <div class="beta-field">
+                    <label for="feedbackTitle">의견 제목</label>
+                    <input id="feedbackTitle" type="text" maxlength="120" placeholder="예: 검색 필터 동작이 헷갈립니다" required>
+                </div>
+
+                <div class="beta-field">
+                    <label for="feedbackContent">자유 의견</label>
+                    <textarea id="feedbackContent" rows="10" placeholder="어떤 화면에서 어떤 점이 좋았거나 아쉬웠는지, 어떻게 바뀌면 좋을지 자유롭게 적어주세요." required></textarea>
+                </div>
+
+                <button type="submit" class="beta-submit">의견 제출</button>
+                <p class="beta-form-note" id="betaFeedbackStatus">※ 제출된 의견은 운영팀 문의함에 베타 의견으로 저장됩니다.</p>
+            </form>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/beta-feedback.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+</body>
+</html>

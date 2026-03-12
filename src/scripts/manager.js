@@ -232,7 +232,7 @@ async function fetchInquiriesFromApi(limit, skip) {
     });
     if (!response.ok) {
         const errorPayload = await response.json().catch(() => null);
-        throw new Error((errorPayload === null || errorPayload === void 0 ? void 0 : errorPayload.detail) || '문의 목록 조회 실패');
+        throw new Error(errorPayload?.detail || '문의 목록 조회 실패');
     }
     return response.json();
 }
@@ -245,7 +245,7 @@ async function fetchBetaSurveysFromApi(limit, skip) {
     });
     if (!response.ok) {
         const errorPayload = await response.json().catch(() => null);
-        throw new Error((errorPayload === null || errorPayload === void 0 ? void 0 : errorPayload.detail) || '베타 설문 목록 조회 실패');
+        throw new Error(errorPayload?.detail || '베타 설문 목록 조회 실패');
     }
     return response.json();
 }
@@ -253,23 +253,17 @@ function applyClientFilterToInquiries(inquiries) {
     if (!managerState.search)
         return inquiries;
     const keyword = managerState.search.toLowerCase();
-    return inquiries.filter((item) => {
-        var _a, _b, _c;
-        return ((_a = item.title) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
-            ((_b = item.content) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
-            ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword));
-    });
+    return inquiries.filter((item) => item.title?.toLowerCase().includes(keyword) ||
+        item.content?.toLowerCase().includes(keyword) ||
+        item.user_email?.toLowerCase().includes(keyword));
 }
 function applyClientFilterToSurveys(surveys) {
     if (!managerState.search)
         return surveys;
     const keyword = managerState.search.toLowerCase();
-    return surveys.filter((item) => {
-        var _a, _b, _c;
-        return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
-            ((_b = item.opinion) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
-            ((_c = item.user_email) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword));
-    });
+    return surveys.filter((item) => item.nickname?.toLowerCase().includes(keyword) ||
+        item.opinion?.toLowerCase().includes(keyword) ||
+        item.user_email?.toLowerCase().includes(keyword));
 }
 async function loadEntries() {
     const statusMessage = managerState.mode === 'beta-surveys' ? '베타 설문 목록을 불러오는 중입니다...' : '문의 목록을 불러오는 중입니다...';
@@ -434,9 +428,9 @@ function renderInquiryDetail() {
     ` : ''}
   `;
     const replyBtn = detailEl.querySelector('#managerReplySubmitBtn');
-    replyBtn === null || replyBtn === void 0 ? void 0 : replyBtn.addEventListener('click', async () => {
+    replyBtn?.addEventListener('click', async () => {
         const replyTextEl = detailEl.querySelector('#managerReplyText');
-        const replyText = (replyTextEl === null || replyTextEl === void 0 ? void 0 : replyTextEl.value.trim()) || '';
+        const replyText = replyTextEl?.value.trim() || '';
         if (!replyText) {
             showToast('답변 내용을 입력해주세요.', true);
             return;
@@ -507,7 +501,7 @@ async function submitReply(inquiryId, adminReply) {
         });
         if (!response.ok) {
             const payload = await response.json().catch(() => null);
-            showToast((payload === null || payload === void 0 ? void 0 : payload.detail) || '답변 등록에 실패했습니다.', true);
+            showToast(payload?.detail || '답변 등록에 실패했습니다.', true);
             return;
         }
         showToast('답변이 등록되었습니다.');
@@ -525,7 +519,7 @@ function initControlEvents() {
     const searchInput = document.getElementById('managerSearchInput');
     const searchBtn = document.getElementById('managerSearchBtn');
     const refreshBtn = document.getElementById('managerRefreshBtn');
-    modeSelect === null || modeSelect === void 0 ? void 0 : modeSelect.addEventListener('change', () => {
+    modeSelect?.addEventListener('change', () => {
         managerState.mode = modeSelect.value;
         managerState.page = 1;
         managerState.status = 'all';
@@ -539,22 +533,22 @@ function initControlEvents() {
         void loadStats();
         void loadEntries();
     });
-    statusFilter === null || statusFilter === void 0 ? void 0 : statusFilter.addEventListener('change', () => {
+    statusFilter?.addEventListener('change', () => {
         managerState.status = statusFilter.value;
         managerState.page = 1;
         void loadEntries();
     });
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', () => {
-        managerState.search = (searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim()) || '';
+    searchBtn?.addEventListener('click', () => {
+        managerState.search = searchInput?.value.trim() || '';
         managerState.page = 1;
         void loadEntries();
     });
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter') {
-            searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.dispatchEvent(new Event('click'));
+            searchBtn?.dispatchEvent(new Event('click'));
         }
     });
-    refreshBtn === null || refreshBtn === void 0 ? void 0 : refreshBtn.addEventListener('click', () => {
+    refreshBtn?.addEventListener('click', () => {
         void loadStats();
         void loadEntries();
     });

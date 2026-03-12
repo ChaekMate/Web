@@ -13,16 +13,16 @@ let totalBooks = 0;
 let booksOnPage = [];
 const bookCache = new Map();
 function normalizeText(value) {
-    return String(value !== null && value !== void 0 ? value : '').toLowerCase().trim();
+    return String(value ?? '').toLowerCase().trim();
 }
 function getFilterValues() {
     const keywordInput = document.getElementById('keywordInput');
     const themeFilter = document.getElementById('themeFilter');
     const sortFilter = document.getElementById('sortFilter');
     return {
-        keyword: normalizeText((keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.value) || ''),
-        category: ((themeFilter === null || themeFilter === void 0 ? void 0 : themeFilter.value) || 'all'),
-        sort: ((sortFilter === null || sortFilter === void 0 ? void 0 : sortFilter.value) || 'recent'),
+        keyword: normalizeText(keywordInput?.value || ''),
+        category: (themeFilter?.value || 'all'),
+        sort: (sortFilter?.value || 'recent'),
     };
 }
 function loadStoredSelectedBookIds() {
@@ -114,7 +114,7 @@ function renderSelectedList() {
         list.innerHTML = selectedBookIds
             .map((id) => {
             const book = bookCache.get(id);
-            const title = (book === null || book === void 0 ? void 0 : book.title) || `도서 #${id}`;
+            const title = book?.title || `도서 #${id}`;
             return `
                     <span class="selected-item">
                         <span class="selected-title">${title}</span>
@@ -279,7 +279,6 @@ function renderCurrentPage() {
     renderPagination();
 }
 async function loadBooksPage() {
-    var _a, _b;
     const grid = document.getElementById('bookGrid');
     if (grid) {
         grid.innerHTML = '<p class="selected-empty">도서 목록을 불러오는 중입니다...</p>';
@@ -303,8 +302,8 @@ async function loadBooksPage() {
         booksOnPage.forEach((book) => {
             bookCache.set(book.id, book);
         });
-        totalBooks = Number(((_a = result.pagination) === null || _a === void 0 ? void 0 : _a.total) || 0);
-        totalPages = Number(((_b = result.pagination) === null || _b === void 0 ? void 0 : _b.total_pages) || 0);
+        totalBooks = Number(result.pagination?.total || 0);
+        totalPages = Number(result.pagination?.total_pages || 0);
         if (totalPages > 0 && currentPage > totalPages) {
             currentPage = totalPages;
             await loadBooksPage();
@@ -329,13 +328,13 @@ function initHeaderSearchBridge() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -356,26 +355,26 @@ function initPageActions() {
             heroCopy.textContent = '토론할 도서를 선택하면 선택 완료 없이 바로 책 토론 페이지로 이동합니다.';
         }
     }
-    keywordSearchBtn === null || keywordSearchBtn === void 0 ? void 0 : keywordSearchBtn.addEventListener('click', () => {
+    keywordSearchBtn?.addEventListener('click', () => {
         applyFilters();
     });
-    keywordInput === null || keywordInput === void 0 ? void 0 : keywordInput.addEventListener('keypress', (e) => {
+    keywordInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             applyFilters();
     });
-    themeFilter === null || themeFilter === void 0 ? void 0 : themeFilter.addEventListener('change', () => {
+    themeFilter?.addEventListener('change', () => {
         applyFilters();
     });
-    sortFilter === null || sortFilter === void 0 ? void 0 : sortFilter.addEventListener('change', () => {
+    sortFilter?.addEventListener('change', () => {
         applyFilters();
     });
-    clearSelectionBtn === null || clearSelectionBtn === void 0 ? void 0 : clearSelectionBtn.addEventListener('click', () => {
+    clearSelectionBtn?.addEventListener('click', () => {
         selectedBookIds = [];
         persistSelectedBookIds();
         renderSelectedList();
         syncSelectionButtons();
     });
-    compareGoBtn === null || compareGoBtn === void 0 ? void 0 : compareGoBtn.addEventListener('click', () => {
+    compareGoBtn?.addEventListener('click', () => {
         if (isDiscussSource) {
             if (selectedBookIds.length >= 1) {
                 moveToDiscussWithBook(selectedBookIds[0]);

@@ -615,7 +615,7 @@ function renderBookData(book: BookData): void {
         essay: '에세이',
         philosophy: '철학',
         technology: '기술',
-        self-improvement: '자기계발',
+        'self-improvement': '자기계발',
     };
     const sourceLabelMap: Record<string, string> = {
         google_books: 'Google Books',
@@ -625,23 +625,64 @@ function renderBookData(book: BookData): void {
         kakao: '카카오',
         merged: '통합 메타데이터',
     };
+    const localizeDomainText = (value: string): string => {
+        const replaceMap: Record<string, string> = {
+            work: '일과 커리어',
+            healing: '힐링',
+            growth: '성장',
+            goals: '목표 달성',
+            novel: '소설',
+            humanities: '인문',
+            economics: '경제/경영',
+            science: '과학',
+            art: '예술',
+            essay: '에세이',
+            philosophy: '철학',
+            technology: '기술',
+            'self-improvement': '자기계발',
+            fiction: '소설',
+            business: '경제/경영',
+            management: '경제/경영',
+            social: '사회',
+            sociology: '사회학',
+            psychology: '심리학',
+            computer: '컴퓨터',
+            reader: '독자',
+            readers: '독자',
+            reading: '독서',
+            theme: '주제',
+            themes: '주제',
+            category: '카테고리',
+            categories: '카테고리',
+            taste: '취향',
+            profile: '성향',
+            match: '적합도',
+        };
+        let result = String(value || '').trim();
+        Object.entries(replaceMap)
+            .sort((a, b) => b[0].length - a[0].length)
+            .forEach(([source, target]) => {
+                result = result.replace(new RegExp(`\\b${source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), target);
+            });
+        return result;
+    };
     const categoryText = labelMap[String(book.category || '').trim().toLowerCase()] || book.category || '도서';
     const themeText = labelMap[String(book.theme || '').trim().toLowerCase()] || book.theme || '주요 주제';
     const sourceText = sourceLabelMap[String(book.source_name || '').trim().toLowerCase()] || (book.source_name || '통합 메타데이터');
-    const recommendationComment = String(book.recommendation_comment || book.description || '').trim();
+    const recommendationComment = localizeDomainText(String(book.recommendation_comment || book.description || '').trim());
     const overview = book.overview || {};
-    const topicText = String(overview['핵심 주제'] || `${themeText}와 ${categoryText} 흐름 안에서 이 책이 붙드는 문제의식을 빠르게 파악할 수 있습니다.`).trim();
-    const moodText = String(overview['책 분위기'] || `${sourceText} 기준 메타데이터를 바탕으로 차분한 흐름을 예상해볼 수 있습니다.`).trim();
+    const topicText = localizeDomainText(String(overview['핵심 주제'] || `${themeText}와 ${categoryText} 흐름 안에서 이 책이 붙드는 문제의식을 빠르게 파악할 수 있습니다.`).trim());
+    const moodText = localizeDomainText(String(overview['책 분위기'] || `${sourceText} 기준 메타데이터를 바탕으로 차분한 흐름을 예상해볼 수 있습니다.`).trim());
     const readerText = String(
         overview['추천 독자']
         || (book.match_score && book.match_score >= 60
             ? '현재 독서 성향과 어느 정도 결이 맞는 편이라 관심 주제가 맞는 독자에게 추천할 만합니다.'
             : `${themeText} 주제나 ${categoryText} 계열 책에 관심 있는 독자라면 살펴볼 만합니다.`)
     ).trim();
-    const pointText = String(
+    const pointText = localizeDomainText(String(
         overview['읽기 포인트']
         || '상세한 추천 코멘트와 독자 반응을 함께 보면서 이 책의 결이 나와 맞는지 판단해보면 좋습니다.'
-    ).trim();
+    ).trim());
     const coreItems = [
         ['핵심 주제', topicText],
         ['책 분위기', moodText],

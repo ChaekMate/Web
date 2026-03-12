@@ -334,7 +334,6 @@ function bindMasonryImageLoad() {
     });
 }
 function renderFeature(feature, items) {
-    var _a;
     const { featureQuote, featureSource, featureStats, featureAvatars } = getFeedElements();
     if (!featureQuote || !featureSource || !featureStats || !featureAvatars)
         return;
@@ -354,7 +353,7 @@ function renderFeature(feature, items) {
     for (const item of items || []) {
         if (avatarUrls.length >= maxAvatars)
             break;
-        const avatar = ((_a = item.author) === null || _a === void 0 ? void 0 : _a.avatar) || '/src/images/default-profile.svg';
+        const avatar = item.author?.avatar || '/src/images/default-profile.svg';
         if (seen.has(avatar))
             continue;
         seen.add(avatar);
@@ -499,13 +498,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}&type=sentence`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -525,7 +524,7 @@ function initFilterTabs() {
 }
 function initFAB() {
     const fabBtn = document.getElementById('fabBtn');
-    fabBtn === null || fabBtn === void 0 ? void 0 : fabBtn.addEventListener('click', () => {
+    fabBtn?.addEventListener('click', () => {
         if (!requireLoginRedirect('게시글 작성은 로그인 후 이용할 수 있습니다.'))
             return;
         window.location.href = '/sentence-write.html';

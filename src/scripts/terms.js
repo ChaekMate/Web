@@ -4,13 +4,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             handleSearch();
         }
@@ -50,11 +50,10 @@ function initScrollSpy() {
     if (sections.length === 0 || navItems.length === 0)
         return;
     const updateActiveNavByScroll = () => {
-        var _a;
         const header = document.getElementById('main-header');
-        const headerOffset = ((header === null || header === void 0 ? void 0 : header.offsetHeight) || 80) + 24;
+        const headerOffset = (header?.offsetHeight || 80) + 24;
         const anchorY = window.scrollY + headerOffset;
-        let currentId = ((_a = sections[0]) === null || _a === void 0 ? void 0 : _a.id) || '';
+        let currentId = sections[0]?.id || '';
         sections.forEach(section => {
             if (section.offsetTop <= anchorY) {
                 currentId = section.id;
@@ -134,7 +133,7 @@ function initSidebarFollowFocus() {
             return;
         }
         const header = document.getElementById('main-header');
-        const headerHeight = (header === null || header === void 0 ? void 0 : header.offsetHeight) || 80;
+        const headerHeight = header?.offsetHeight || 80;
         const minTop = headerHeight + 12;
         sidebar.style.top = `${minTop}px`;
         const contentTop = window.scrollY + content.getBoundingClientRect().top;

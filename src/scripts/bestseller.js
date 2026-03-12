@@ -91,12 +91,11 @@ function toSafeRating(value) {
     return Math.max(0, Math.min(5, numeric));
 }
 function parseLocalStoredReview(value) {
-    var _a, _b;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
-    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
     if (!Number.isFinite(bookId) || bookId <= 0)
         return null;
     if (!Number.isFinite(rating) || rating < 1 || rating > 5)
@@ -171,13 +170,13 @@ function initSearch() {
     const searchBtn = document.querySelector('.search-btn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });

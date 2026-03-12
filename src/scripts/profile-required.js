@@ -14,7 +14,6 @@ function getCookieValue(name) {
     return match ? decodeURIComponent(match[1]) : null;
 }
 async function ensureAccessToken() {
-    var _a;
     const existing = getToken();
     if (existing)
         return existing;
@@ -33,7 +32,7 @@ async function ensureAccessToken() {
     if (!response.ok)
         return null;
     const payload = await response.json().catch(() => null);
-    const accessToken = ((_a = payload === null || payload === void 0 ? void 0 : payload.access_token) === null || _a === void 0 ? void 0 : _a.trim()) || '';
+    const accessToken = payload?.access_token?.trim() || '';
     if (!accessToken)
         return null;
     localStorage.setItem('access_token', accessToken);
@@ -92,17 +91,16 @@ function applyOverview(data) {
         genderInput.checked = true;
 }
 async function saveProfile(token) {
-    var _a, _b;
     const nameInput = document.getElementById('requiredName');
     const nicknameInput = document.getElementById('requiredNickname');
     const phoneInput = document.getElementById('requiredPhone');
     const birthInput = document.getElementById('requiredBirthDate');
     const genderInput = document.querySelector('input[name="requiredGender"]:checked');
-    const name = (nameInput === null || nameInput === void 0 ? void 0 : nameInput.value.trim()) || '';
-    const nickname = (nicknameInput === null || nicknameInput === void 0 ? void 0 : nicknameInput.value.trim()) || '';
-    const phoneNumber = (phoneInput === null || phoneInput === void 0 ? void 0 : phoneInput.value.trim()) || '';
-    const birthDate = (birthInput === null || birthInput === void 0 ? void 0 : birthInput.value) || '';
-    const gender = (genderInput === null || genderInput === void 0 ? void 0 : genderInput.value) || '';
+    const name = nameInput?.value.trim() || '';
+    const nickname = nicknameInput?.value.trim() || '';
+    const phoneNumber = phoneInput?.value.trim() || '';
+    const birthDate = birthInput?.value || '';
+    const gender = genderInput?.value || '';
     if (!name || !birthDate || !gender) {
         throw new Error('이름, 생년월일, 성별은 필수 입력입니다.');
     }
@@ -122,20 +120,20 @@ async function saveProfile(token) {
         }),
     });
     const payload = await response.json().catch(() => null);
-    if (!response.ok || !(payload === null || payload === void 0 ? void 0 : payload.success)) {
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '프로필 저장에 실패했습니다.');
+    if (!response.ok || !payload?.success) {
+        throw new Error(payload?.detail || '프로필 저장에 실패했습니다.');
     }
     const userInfoStr = localStorage.getItem('userInfo');
     if (userInfoStr) {
         try {
             const userInfo = JSON.parse(userInfoStr);
-            userInfo.username = ((_a = payload.data) === null || _a === void 0 ? void 0 : _a.name) || name;
+            userInfo.username = payload.data?.name || name;
             userInfo.profileImage = userInfo.profileImage || DEFAULT_PROFILE_IMAGE;
             localStorage.setItem('userInfo', JSON.stringify(userInfo));
         }
         catch {
             localStorage.setItem('userInfo', JSON.stringify({
-                username: ((_b = payload.data) === null || _b === void 0 ? void 0 : _b.name) || name,
+                username: payload.data?.name || name,
                 profileImage: DEFAULT_PROFILE_IMAGE,
                 isPremium: false,
             }));
@@ -143,10 +141,9 @@ async function saveProfile(token) {
     }
 }
 function resolveNextPath(overview) {
-    var _a, _b;
     const redirectPath = getRedirectPath();
-    const marketingAgreed = ((_a = overview.settings) === null || _a === void 0 ? void 0 : _a.marketing_notice) === true;
-    const personalizationAgreed = ((_b = overview.personalization_consent) === null || _b === void 0 ? void 0 : _b.status) === 'agreed';
+    const marketingAgreed = overview.settings?.marketing_notice === true;
+    const personalizationAgreed = overview.personalization_consent?.status === 'agreed';
     if (!marketingAgreed || !personalizationAgreed) {
         return `/marketing-consent.html?redirect=${encodeURIComponent(redirectPath)}`;
     }
@@ -156,13 +153,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter')
             handleSearch();
     });

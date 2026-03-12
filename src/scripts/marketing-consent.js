@@ -13,7 +13,6 @@ const getCookieValue = (name) => {
     return match ? decodeURIComponent(match[1]) : null;
 };
 const ensureAccessToken = async () => {
-    var _a;
     const existing = getToken();
     if (existing)
         return existing;
@@ -32,7 +31,7 @@ const ensureAccessToken = async () => {
     if (!response.ok)
         return null;
     const payload = await response.json().catch(() => null);
-    const accessToken = ((_a = payload === null || payload === void 0 ? void 0 : payload.access_token) === null || _a === void 0 ? void 0 : _a.trim()) || '';
+    const accessToken = payload?.access_token?.trim() || '';
     if (!accessToken)
         return null;
     localStorage.setItem('access_token', accessToken);
@@ -86,7 +85,6 @@ const updateMarketingConsent = async (token) => {
     }
 };
 const ensureRequiredProfileCompleted = async (token) => {
-    var _a, _b;
     const response = await fetch(`${MARKETING_API_BASE_URL}/mypage/overview`, {
         cache: 'no-store',
         headers: {
@@ -96,7 +94,7 @@ const ensureRequiredProfileCompleted = async (token) => {
     if (!response.ok)
         return true;
     const payload = await response.json().catch(() => null);
-    return ((_b = (_a = payload === null || payload === void 0 ? void 0 : payload.data) === null || _a === void 0 ? void 0 : _a.profile) === null || _b === void 0 ? void 0 : _b.profile_completed) === true;
+    return payload?.data?.profile?.profile_completed === true;
 };
 const initMarketingConsentPage = () => {
     const agreeButton = document.getElementById('marketingAgreeBtn');

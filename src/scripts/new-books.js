@@ -12,7 +12,6 @@ const ITEMS_PER_PAGE = 9;
 const PAGE_GROUP_SIZE = 5;
 // API 호출: 신간 도서 조회
 async function loadNewBooks() {
-    var _a;
     console.log(`신간 도서 로드: 페이지 ${currentFilters.page}`);
     showLoading();
     try {
@@ -34,7 +33,7 @@ async function loadNewBooks() {
         const response = await fetch(`${API_BASE_URL}/books/new-books?${params}`);
         const data = await response.json();
         console.log('API 응답:', data);
-        console.log('받은 도서 개수:', (_a = data.data) === null || _a === void 0 ? void 0 : _a.length);
+        console.log('받은 도서 개수:', data.data?.length);
         hideLoading();
         if (data.success && data.data.length > 0) {
             renderBooks(data.data);
@@ -114,12 +113,11 @@ function toSafeRating(value) {
     return Math.max(0, Math.min(5, numeric));
 }
 function parseLocalStoredReview(value) {
-    var _a, _b;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const bookId = Number.parseInt(String((_a = item.bookId) !== null && _a !== void 0 ? _a : ''), 10);
-    const rating = Number.parseInt(String((_b = item.rating) !== null && _b !== void 0 ? _b : ''), 10);
+    const bookId = Number.parseInt(String(item.bookId ?? ''), 10);
+    const rating = Number.parseInt(String(item.rating ?? ''), 10);
     if (!Number.isFinite(bookId) || bookId <= 0)
         return null;
     if (!Number.isFinite(rating) || rating < 1 || rating > 5)
@@ -215,13 +213,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -257,7 +255,7 @@ function initFilters() {
     });
     // 카테고리 선택
     const categorySelect = document.getElementById('categorySelect');
-    categorySelect === null || categorySelect === void 0 ? void 0 : categorySelect.addEventListener('change', () => {
+    categorySelect?.addEventListener('change', () => {
         currentFilters.category = categorySelect.value;
         currentFilters.page = 1;
         loadNewBooks();
@@ -265,7 +263,7 @@ function initFilters() {
     });
     // 정렬 선택
     const sortSelect = document.getElementById('sortSelect');
-    sortSelect === null || sortSelect === void 0 ? void 0 : sortSelect.addEventListener('change', () => {
+    sortSelect?.addEventListener('change', () => {
         currentFilters.sort = sortSelect.value;
         currentFilters.page = 1;
         loadNewBooks();

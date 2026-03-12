@@ -105,7 +105,6 @@ function normalizeConsentStatus(status) {
     return 'pending';
 }
 function renderProfile(data) {
-    var _a;
     const profileName = document.getElementById('profileName');
     const profileEmail = document.getElementById('profileEmail');
     const profileJoined = document.getElementById('profileJoined');
@@ -119,7 +118,7 @@ function renderProfile(data) {
     if (profileJoined)
         profileJoined.textContent = `가입일 ${data.profile.joined_at ? formatDate(data.profile.joined_at) : '-'}`;
     if (statFollowers)
-        statFollowers.textContent = String((_a = data.stats.followers) !== null && _a !== void 0 ? _a : 0);
+        statFollowers.textContent = String(data.stats.followers ?? 0);
     if (statFollowing)
         statFollowing.textContent = String(data.stats.following);
     if (profileAvatar)
@@ -135,14 +134,13 @@ function renderReviews(items) {
     }
     reviewsGrid.innerHTML = items
         .map((review) => {
-        var _a, _b, _c, _d;
-        const bookTitle = escapeHtml(((_a = review.book) === null || _a === void 0 ? void 0 : _a.title) || '도서 정보 없음');
-        const bookAuthor = escapeHtml(((_b = review.book) === null || _b === void 0 ? void 0 : _b.author) || '-');
-        const bookCover = escapeHtml(((_c = review.book) === null || _c === void 0 ? void 0 : _c.cover_image) || 'https://via.placeholder.com/120x160?text=Book');
+        const bookTitle = escapeHtml(review.book?.title || '도서 정보 없음');
+        const bookAuthor = escapeHtml(review.book?.author || '-');
+        const bookCover = escapeHtml(review.book?.cover_image || 'https://via.placeholder.com/120x160?text=Book');
         const summary = escapeHtml(review.summary || review.message || '-');
         const rating = Number(review.rating || 0);
         const badgeText = rating > 0 ? `별점 ${rating}점` : escapeHtml(review.theme || '리뷰');
-        const bookId = Number(((_d = review.book) === null || _d === void 0 ? void 0 : _d.id) || 0);
+        const bookId = Number(review.book?.id || 0);
         const ctaText = bookId > 0 ? '상세보기' : '-';
         const ctaDisabled = bookId > 0 ? '' : 'disabled';
         return `
@@ -379,7 +377,7 @@ async function fetchPersonalizationConsent(forceRefresh = false) {
             return personalizationConsentCache;
         }
         const data = (await response.json());
-        personalizationConsentCache = normalizeConsentStatus(data === null || data === void 0 ? void 0 : data.status);
+        personalizationConsentCache = normalizeConsentStatus(data?.status);
         return personalizationConsentCache;
     }
     catch (error) {
@@ -403,7 +401,7 @@ async function updatePersonalizationConsent(status) {
         if (!response.ok)
             return false;
         const data = (await response.json());
-        personalizationConsentCache = normalizeConsentStatus(data === null || data === void 0 ? void 0 : data.status);
+        personalizationConsentCache = normalizeConsentStatus(data?.status);
         return true;
     }
     catch (error) {
@@ -519,12 +517,12 @@ async function loadReviewPage(page) {
 function initPaginationActions() {
     const reviewsPrevBtn = document.getElementById('reviewsPrevBtn');
     const reviewsNextBtn = document.getElementById('reviewsNextBtn');
-    reviewsPrevBtn === null || reviewsPrevBtn === void 0 ? void 0 : reviewsPrevBtn.addEventListener('click', async () => {
+    reviewsPrevBtn?.addEventListener('click', async () => {
         if (!reviewPagination.has_prev)
             return;
         await loadReviewPage(reviewPagination.page - 1);
     });
-    reviewsNextBtn === null || reviewsNextBtn === void 0 ? void 0 : reviewsNextBtn.addEventListener('click', async () => {
+    reviewsNextBtn?.addEventListener('click', async () => {
         if (!reviewPagination.has_next)
             return;
         await loadReviewPage(reviewPagination.page + 1);
@@ -552,7 +550,6 @@ function isAuthRedirectError(error) {
     return error instanceof Error && error.message === 'AUTH_REDIRECT';
 }
 async function loadTabData(tabName) {
-    var _a;
     switch (tabName) {
         case 'reviews': {
             const page = reviewPagination.page > 0 ? reviewPagination.page : 1;
@@ -568,7 +565,7 @@ async function loadTabData(tabName) {
         case 'analysis': {
             const data = await fetchMyPageOverview();
             renderProfile(data);
-            personalizationConsentCache = normalizeConsentStatus((_a = data.personalization_consent) === null || _a === void 0 ? void 0 : _a.status);
+            personalizationConsentCache = normalizeConsentStatus(data.personalization_consent?.status);
             await applyDynamicTasteAnalysis(data.analysis, personalizationConsentCache, true);
             await initTasteProfileAction();
             return;
@@ -590,8 +587,8 @@ async function activateTab(tabName) {
     panels.forEach((panel) => panel.classList.remove('active'));
     const targetTab = document.querySelector(`.profile-tab[data-tab="${tabName}"]`);
     const targetPanel = document.getElementById(`${tabName}Tab`);
-    targetTab === null || targetTab === void 0 ? void 0 : targetTab.classList.add('active');
-    targetPanel === null || targetPanel === void 0 ? void 0 : targetPanel.classList.add('active');
+    targetTab?.classList.add('active');
+    targetPanel?.classList.add('active');
     window.history.replaceState({}, '', `#${tabName}`);
     try {
         await loadTabData(tabName);
@@ -618,13 +615,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -672,12 +669,11 @@ function initActions() {
     const profileAvatar = document.getElementById('profileAvatar');
     const changePasswordBtn = document.getElementById('changePasswordBtn');
     const deleteAccountBtn = document.getElementById('deleteAccountBtn');
-    avatarEditBtn === null || avatarEditBtn === void 0 ? void 0 : avatarEditBtn.addEventListener('click', () => {
-        avatarFileInput === null || avatarFileInput === void 0 ? void 0 : avatarFileInput.click();
+    avatarEditBtn?.addEventListener('click', () => {
+        avatarFileInput?.click();
     });
-    avatarFileInput === null || avatarFileInput === void 0 ? void 0 : avatarFileInput.addEventListener('change', async () => {
-        var _a;
-        const file = (_a = avatarFileInput.files) === null || _a === void 0 ? void 0 : _a[0];
+    avatarFileInput?.addEventListener('change', async () => {
+        const file = avatarFileInput.files?.[0];
         if (!file)
             return;
         if (!file.type.startsWith('image/')) {
@@ -722,13 +718,13 @@ function initActions() {
             avatarFileInput.value = '';
         }
     });
-    editProfileBtn === null || editProfileBtn === void 0 ? void 0 : editProfileBtn.addEventListener('click', async () => {
+    editProfileBtn?.addEventListener('click', async () => {
         window.location.href = `/profile-required.html?mode=edit&redirect=${encodeURIComponent('/mypage.html')}`;
     });
-    changePasswordBtn === null || changePasswordBtn === void 0 ? void 0 : changePasswordBtn.addEventListener('click', () => {
+    changePasswordBtn?.addEventListener('click', () => {
         alert('ChaekMate는 소셜 로그인 전용 서비스입니다. 비밀번호 변경 대신 가입한 소셜 계정에서 계정 보안을 관리해주세요.');
     });
-    deleteAccountBtn === null || deleteAccountBtn === void 0 ? void 0 : deleteAccountBtn.addEventListener('click', () => {
+    deleteAccountBtn?.addEventListener('click', () => {
         if (confirm('정말로 회원 탈퇴하시겠습니까?')) {
             alert('회원 탈퇴 기능은 준비 중입니다.');
         }

@@ -5,7 +5,7 @@ const requestSocialAuthUrl = async (provider) => {
         credentials: 'include',
     });
     const data = await response.json();
-    if (!response.ok || !(data === null || data === void 0 ? void 0 : data.success) || !(data === null || data === void 0 ? void 0 : data.auth_url)) {
+    if (!response.ok || !data?.success || !data?.auth_url) {
         throw new Error(`${provider} 인증 URL을 받지 못했습니다.`);
     }
     if (provider === 'naver' && data.state) {
@@ -40,7 +40,7 @@ const initSignup = () => {
     console.log('🎬 ChaekMate Signup 초기화 시작...');
     initSignupSocial();
     const goLoginBtn = document.getElementById('goLoginBtn');
-    goLoginBtn === null || goLoginBtn === void 0 ? void 0 : goLoginBtn.addEventListener('click', () => {
+    goLoginBtn?.addEventListener('click', () => {
         window.location.href = '/login.html';
     });
     console.log('✨ ChaekMate Signup 초기화 완료!');

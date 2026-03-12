@@ -5,129 +5,31 @@
 
 console.log('🎉 ChaekMate Event Detail 로드 완료!');
 
-interface EventData {
-    id: string;
+type EventStatus = 'ongoing' | 'upcoming' | 'ended';
+
+interface EventDetailItem {
+    id: number;
     title: string;
     period: string;
-    description: string;
-    status: 'ongoing' | 'upcoming' | 'ended';
-    image: string;
+    status: EventStatus;
+    description: string[];
     howTo: string[];
     notice: string[];
 }
 
-// 이벤트 더미 데이터
-const eventDataMap: Record<string, EventData> = {
-    '1': {
-        id: '1',
-        title: '신규회원 가입 시 즉시 1,000원 적립!',
-        period: '2025.01.01 ~ 2025.12.31',
-        description: '지금 가입하고 첫 구매 시 사용 가능한 적립금을 받으세요',
-        status: 'ongoing',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect fill='%23000' width='400' height='250'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E신규회원 혜택%3C/text%3E%3C/svg%3E",
-        howTo: [
-            'ChaekMate 회원가입을 완료하세요',
-            '가입 즉시 1,000원 적립금이 자동 지급됩니다',
-            '첫 구매 시 적립금을 사용할 수 있습니다'
-        ],
-        notice: [
-            '회원가입 시 자동으로 적립금이 지급됩니다',
-            '적립금은 3만원 이상 구매 시 사용 가능합니다',
-            '적립금 유효기간은 지급일로부터 1년입니다'
-        ]
-    },
-    '2': {
-        id: '2',
-        title: '매일 출석체크로 최대 150원 적립',
-        period: '2025.01.01 ~ 2025.12.31',
-        description: '매일 방문하고 포인트를 쌓아보세요',
-        status: 'ongoing',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect fill='%23000' width='400' height='250'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E출석체크%3C/text%3E%3C/svg%3E",
-        howTo: [
-            '마이페이지의 출석체크 메뉴를 클릭하세요',
-            '매일 1회 출석체크가 가능합니다',
-            '연속 출석 시 추가 보너스 포인트를 받을 수 있습니다'
-        ],
-        notice: [
-            '하루 1회만 출석체크가 가능합니다',
-            '출석체크 시간은 00:00 ~ 23:59입니다',
-            '연속 출석 7일 달성 시 보너스 50원 추가 지급'
-        ]
-    },
-    '3': {
-        id: '3',
-        title: '베스트 리뷰 이벤트',
-        period: '2025.01.01 ~ 2025.01.31',
-        description: '이달의 베스트 리뷰 작성자에게 5만원 상품권 증정',
-        status: 'ongoing',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect fill='%23000' width='400' height='250'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E베스트리뷰%3C/text%3E%3C/svg%3E",
-        howTo: [
-            '구매한 도서에 대한 리뷰를 작성하세요',
-            '사진과 함께 100자 이상의 리뷰를 남겨주세요',
-            '매월 말일에 베스트 리뷰를 선정합니다'
-        ],
-        notice: [
-            '구매 확정 후 작성한 리뷰만 참여 가능합니다',
-            '당첨자는 다음 달 첫째 주에 개별 연락드립니다',
-            '부적절한 내용의 리뷰는 선정에서 제외됩니다'
-        ]
-    },
-    '4': {
-        id: '4',
-        title: '3만원 이상 구매 시 무료배송',
-        period: '상시 진행',
-        description: '전 도서 3만원 이상 구매 시 배송비 무료',
-        status: 'ongoing',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect fill='%23000' width='400' height='250'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E무료배송%3C/text%3E%3C/svg%3E",
-        howTo: [
-            '장바구니에 도서를 담으세요',
-            '총 금액이 3만원 이상이 되도록 선택하세요',
-            '결제 시 배송비가 자동으로 면제됩니다'
-        ],
-        notice: [
-            '도서 금액 기준 3만원 이상 시 무료배송이 적용됩니다',
-            '제주/도서산간 지역은 추가 배송비가 발생할 수 있습니다',
-            '해외배송은 별도 요금이 부과됩니다'
-        ]
-    },
-    '5': {
-        id: '5',
-        title: '설 연휴 특가 할인',
-        period: '2025.01.25 ~ 2025.02.02',
-        description: '전 도서 최대 30% 할인',
-        status: 'upcoming',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect fill='%23666' width='400' height='250'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E설 특가%3C/text%3E%3C/svg%3E",
-        howTo: [
-            '이벤트 기간 동안 사이트를 방문하세요',
-            '원하는 도서를 선택하고 장바구니에 담으세요',
-            '결제 시 자동으로 할인이 적용됩니다'
-        ],
-        notice: [
-            '이벤트 기간: 2025.01.25 ~ 2025.02.02',
-            '일부 도서는 할인 제외될 수 있습니다',
-            '다른 할인 쿠폰과 중복 사용 불가'
-        ]
-    },
-    '6': {
-        id: '6',
-        title: '2024 연말결산 세일',
-        period: '2024.12.20 ~ 2024.12.31',
-        description: '전 도서 20% 할인 (종료)',
-        status: 'ended',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect fill='%23999' width='400' height='250'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E연말결산%3C/text%3E%3C/svg%3E",
-        howTo: [
-            '이벤트가 종료되었습니다'
-        ],
-        notice: [
-            '이 이벤트는 이미 종료되었습니다',
-            '다음 이벤트를 기대해주세요'
-        ]
-    }
+const BETA_TEST_EVENT: EventDetailItem = {
+    id: 313,
+    title: '베타테스트 혜택',
+    period: '3.13 ~ 별도 안내까지',
+    status: 'ongoing',
+    description: ['베타테스트 기간인 3.13~별도 안내까지 AI 기능 무제한 무료 제공'],
+    howTo: [],
+    notice: [],
 };
 
 function initSearch(): void {
     const searchBtn = document.getElementById('searchBtn');
-    const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+    const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
 
     const handleSearch = (): void => {
         const keyword = searchInput?.value.trim();
@@ -142,87 +44,110 @@ function initSearch(): void {
     });
 }
 
-function loadEventDetail(): void {
-    const urlParams = new URLSearchParams(window.location.search);
-    const eventId = urlParams.get('id');
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
-    if (!eventId || !eventDataMap[eventId]) {
-        alert('이벤트를 찾을 수 없습니다.');
-        window.location.href = '/event.html';
-        return;
+function getStatusLabel(status: EventStatus): string {
+    if (status === 'ended') return '종료';
+    if (status === 'upcoming') return '예정';
+    return '진행중';
+}
+
+function buildEventImage(title: string, status: EventStatus): string {
+    const palette =
+        status === 'ended'
+            ? { start: '#6b7280', end: '#374151' }
+            : status === 'upcoming'
+                ? { start: '#1d4ed8', end: '#1e3a8a' }
+                : { start: '#111827', end: '#065f46' };
+
+    const safeTitle = escapeHtml(title);
+    const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+            <defs>
+                <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="${palette.start}" />
+                    <stop offset="100%" stop-color="${palette.end}" />
+                </linearGradient>
+            </defs>
+            <rect width="1200" height="750" fill="url(#bg)" />
+            <text x="80" y="610" fill="#ffffff" font-size="72" font-weight="800" font-family="Pretendard, sans-serif">${safeTitle}</text>
+        </svg>
+    `;
+
+    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+function toggleSection(contentId: string, shouldShow: boolean): void {
+    const content = document.getElementById(contentId);
+    const section = content?.closest('.content-section') as HTMLElement | null;
+    if (section) {
+        section.style.display = shouldShow ? '' : 'none';
     }
+}
 
-    const eventData = eventDataMap[eventId];
+function renderParagraphSection(elementId: string, items: string[]): void {
+    const element = document.getElementById(elementId);
+    if (!element) return;
 
-    // 제목과 기간
+    const filteredItems = items.filter(Boolean);
+    toggleSection(elementId, filteredItems.length > 0);
+    element.innerHTML = filteredItems.map(item => `<p>${escapeHtml(item)}</p>`).join('');
+}
+
+function renderListSection(elementId: string, items: string[]): void {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    const filteredItems = items.filter(Boolean);
+    toggleSection(elementId, filteredItems.length > 0);
+    element.innerHTML = filteredItems.length
+        ? `<ul>${filteredItems.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+        : '';
+}
+
+function renderEventDetail(event: EventDetailItem): void {
     const titleEl = document.getElementById('eventTitle');
     const periodEl = document.getElementById('eventPeriod');
     const breadcrumbTitleEl = document.getElementById('breadcrumbTitle');
-    
-    if (titleEl) titleEl.textContent = eventData.title;
-    if (periodEl) periodEl.textContent = eventData.period;
-    if (breadcrumbTitleEl) breadcrumbTitleEl.textContent = eventData.title;
-
-    // 배지
     const badgeEl = document.getElementById('eventBadge');
+    const imageEl = document.getElementById('eventImage') as HTMLImageElement | null;
+
+    if (titleEl) titleEl.textContent = event.title;
+    if (periodEl) periodEl.textContent = event.period;
+    if (breadcrumbTitleEl) breadcrumbTitleEl.textContent = event.title;
+
     if (badgeEl) {
-        badgeEl.className = `event-badge ${eventData.status}`;
-        badgeEl.textContent = eventData.status === 'ongoing' ? '진행중' : 
-                              eventData.status === 'upcoming' ? '예정' : '종료';
+        badgeEl.className = `event-badge ${event.status}`;
+        badgeEl.textContent = getStatusLabel(event.status);
     }
 
-    // 이미지
-    const imageEl = document.getElementById('eventImage') as HTMLImageElement;
     if (imageEl) {
-        imageEl.src = eventData.image;
-        imageEl.alt = eventData.title;
+        imageEl.src = buildEventImage(event.title, event.status);
+        imageEl.alt = event.title;
     }
 
-    // 이벤트 내용
-    const descriptionEl = document.getElementById('eventDescription');
-    if (descriptionEl) {
-        descriptionEl.innerHTML = `<p>${eventData.description}</p>`;
-    }
+    renderParagraphSection('eventDescription', event.description);
+    renderListSection('eventHowTo', event.howTo);
+    renderListSection('eventNotice', event.notice);
 
-    // 참여 방법
-    const howToEl = document.getElementById('eventHowTo');
-    if (howToEl) {
-        const howToList = eventData.howTo.map(item => `<li>${item}</li>`).join('');
-        howToEl.innerHTML = `<ul>${howToList}</ul>`;
-    }
+    console.log('이벤트 상세 로드:', event);
+}
 
-    // 유의사항
-    const noticeEl = document.getElementById('eventNotice');
-    if (noticeEl) {
-        const noticeList = eventData.notice.map(item => `<li>${item}</li>`).join('');
-        noticeEl.innerHTML = `<ul>${noticeList}</ul>`;
-    }
-
-    // 참여 버튼
-    const btnParticipate = document.getElementById('btnParticipate');
-    if (btnParticipate) {
-        if (eventData.status === 'ended') {
-            btnParticipate.textContent = '종료된 이벤트';
-            btnParticipate.classList.add('disabled');
-            btnParticipate.setAttribute('disabled', 'true');
-        } else if (eventData.status === 'upcoming') {
-            btnParticipate.textContent = '곧 시작됩니다';
-            btnParticipate.classList.add('disabled');
-            btnParticipate.setAttribute('disabled', 'true');
-        } else {
-            btnParticipate.addEventListener('click', () => {
-                alert('현재 개발 중입니다!');
-            });
-        }
-    }
-
-    console.log('이벤트 상세 로드:', eventData);
+async function loadEventDetail(): Promise<void> {
+    renderEventDetail(BETA_TEST_EVENT);
 }
 
 function initEventDetail(): void {
     console.log('🎬 ChaekMate Event Detail 초기화 시작...');
     initSearch();
-    loadEventDetail();
+    void loadEventDetail();
     console.log('✨ ChaekMate Event Detail 초기화 완료!');
 }
 

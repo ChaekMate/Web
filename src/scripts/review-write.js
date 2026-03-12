@@ -56,7 +56,7 @@ function getAuthHeaders() {
 async function readErrorMessage(response, fallback) {
     try {
         const payload = await response.json();
-        if (typeof (payload === null || payload === void 0 ? void 0 : payload.detail) === 'string' && payload.detail.trim()) {
+        if (typeof payload?.detail === 'string' && payload.detail.trim()) {
             return payload.detail;
         }
     }
@@ -114,19 +114,19 @@ function updateCharCounters() {
     const titleCount = document.getElementById('titleCount');
     const contentCount = document.getElementById('contentCount');
     const minText = document.getElementById('minText');
-    const titleLength = (titleInput === null || titleInput === void 0 ? void 0 : titleInput.value.length) || 0;
-    const contentLength = (contentTextarea === null || contentTextarea === void 0 ? void 0 : contentTextarea.value.length) || 0;
+    const titleLength = titleInput?.value.length || 0;
+    const contentLength = contentTextarea?.value.length || 0;
     if (titleCount)
         titleCount.textContent = String(titleLength);
     if (contentCount) {
         contentCount.textContent = String(contentLength);
         if (contentLength < 20) {
             contentCount.classList.add('error');
-            minText === null || minText === void 0 ? void 0 : minText.classList.add('error');
+            minText?.classList.add('error');
         }
         else {
             contentCount.classList.remove('error');
-            minText === null || minText === void 0 ? void 0 : minText.classList.remove('error');
+            minText?.classList.remove('error');
         }
     }
 }
@@ -134,13 +134,13 @@ function initSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
@@ -158,13 +158,13 @@ function initStarRating() {
 function initCharCounter() {
     const titleInput = document.getElementById('reviewTitle');
     const contentTextarea = document.getElementById('reviewContent');
-    titleInput === null || titleInput === void 0 ? void 0 : titleInput.addEventListener('input', updateCharCounters);
-    contentTextarea === null || contentTextarea === void 0 ? void 0 : contentTextarea.addEventListener('input', updateCharCounters);
+    titleInput?.addEventListener('input', updateCharCounters);
+    contentTextarea?.addEventListener('input', updateCharCounters);
     updateCharCounters();
 }
 function initButtons() {
     const cancelBtn = document.getElementById('cancelBtn');
-    cancelBtn === null || cancelBtn === void 0 ? void 0 : cancelBtn.addEventListener('click', () => {
+    cancelBtn?.addEventListener('click', () => {
         if (!confirm('작성 중인 내용이 저장되지 않습니다. 정말 취소하시겠습니까?'))
             return;
         if (currentBookId) {
@@ -186,17 +186,17 @@ function collectFormData() {
     const recommendCheckboxes = document.querySelectorAll('input[name="recommend"]:checked');
     const recommendTo = Array.from(recommendCheckboxes).map((checkbox) => checkbox.value);
     const visibilitySelect = document.getElementById('visibilitySelect');
-    const visibilityRaw = visibilitySelect === null || visibilitySelect === void 0 ? void 0 : visibilitySelect.value;
+    const visibilityRaw = visibilitySelect?.value;
     const visibility = visibilityRaw === 'friends' || visibilityRaw === 'private' ? visibilityRaw : 'public';
     return {
         book_id: currentBookId,
         rating: currentRating,
-        title: (titleInput === null || titleInput === void 0 ? void 0 : titleInput.value.trim()) || '',
-        content: (contentTextarea === null || contentTextarea === void 0 ? void 0 : contentTextarea.value.trim()) || '',
-        pros: (prosTextarea === null || prosTextarea === void 0 ? void 0 : prosTextarea.value.trim()) || null,
-        cons: (consTextarea === null || consTextarea === void 0 ? void 0 : consTextarea.value.trim()) || null,
+        title: titleInput?.value.trim() || '',
+        content: contentTextarea?.value.trim() || '',
+        pros: prosTextarea?.value.trim() || null,
+        cons: consTextarea?.value.trim() || null,
         recommend_to: recommendTo,
-        has_spoiler: Boolean(spoilerCheck === null || spoilerCheck === void 0 ? void 0 : spoilerCheck.checked),
+        has_spoiler: Boolean(spoilerCheck?.checked),
         visibility,
     };
 }
@@ -206,21 +206,21 @@ function validateForm() {
         return false;
     }
     const titleInput = document.getElementById('reviewTitle');
-    if (!(titleInput === null || titleInput === void 0 ? void 0 : titleInput.value.trim())) {
+    if (!titleInput?.value.trim()) {
         alert('제목을 입력해주세요.');
-        titleInput === null || titleInput === void 0 ? void 0 : titleInput.focus();
+        titleInput?.focus();
         return false;
     }
     const contentTextarea = document.getElementById('reviewContent');
-    const content = (contentTextarea === null || contentTextarea === void 0 ? void 0 : contentTextarea.value.trim()) || '';
+    const content = contentTextarea?.value.trim() || '';
     if (!content) {
         alert('리뷰 내용을 입력해주세요.');
-        contentTextarea === null || contentTextarea === void 0 ? void 0 : contentTextarea.focus();
+        contentTextarea?.focus();
         return false;
     }
     if (content.length < 20) {
         alert('리뷰 내용은 최소 20자 이상 작성해주세요.');
-        contentTextarea === null || contentTextarea === void 0 ? void 0 : contentTextarea.focus();
+        contentTextarea?.focus();
         return false;
     }
     return true;
@@ -257,19 +257,18 @@ async function fetchBook(bookId) {
         throw new Error(`도서 조회 실패 (${response.status})`);
     }
     const result = await response.json();
-    if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data)) {
+    if (!result?.success || !result?.data) {
         throw new Error('도서 응답 형식이 올바르지 않습니다.');
     }
     return result.data;
 }
 async function fetchBookReviewSummary(bookId) {
-    var _a, _b, _c, _d;
     const response = await fetch(`${REVIEW_WRITE_API_BASE_URL}/reviews/books/${bookId}`);
     if (!response.ok)
         return { average: 0, count: 0 };
     const result = await response.json();
-    const average = Number(((_b = (_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.summary) === null || _b === void 0 ? void 0 : _b.average_rating) || 0);
-    const count = Number(((_d = (_c = result === null || result === void 0 ? void 0 : result.data) === null || _c === void 0 ? void 0 : _c.summary) === null || _d === void 0 ? void 0 : _d.review_count) || 0);
+    const average = Number(result?.data?.summary?.average_rating || 0);
+    const count = Number(result?.data?.summary?.review_count || 0);
     return {
         average: Number.isFinite(average) ? average : 0,
         count: Number.isFinite(count) ? Math.max(0, count) : 0,
@@ -285,7 +284,7 @@ async function fetchMyReview(bookId) {
     if (!response.ok)
         return null;
     const result = await response.json();
-    if (!(result === null || result === void 0 ? void 0 : result.success))
+    if (!result?.success)
         return null;
     return (result.data || null);
 }
@@ -297,7 +296,7 @@ async function fetchReviewById(targetReviewId) {
         throw new Error(await readErrorMessage(response, '리뷰 정보를 불러오지 못했습니다.'));
     }
     const result = await response.json();
-    if (!(result === null || result === void 0 ? void 0 : result.success) || !(result === null || result === void 0 ? void 0 : result.data)) {
+    if (!result?.success || !result?.data) {
         throw new Error('리뷰 정보를 불러오지 못했습니다.');
     }
     return result.data;
@@ -381,7 +380,7 @@ function checkEditModeFromUrl() {
 }
 function initFormValidation() {
     const reviewForm = document.getElementById('reviewForm');
-    reviewForm === null || reviewForm === void 0 ? void 0 : reviewForm.addEventListener('submit', async (e) => {
+    reviewForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!checkLoginStatus()) {
             redirectToLoginWithMessage('리뷰 작성은 로그인 후 이용할 수 있습니다.');

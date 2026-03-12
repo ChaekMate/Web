@@ -74,11 +74,10 @@ function normalizeUserHandle(name) {
     return clean.startsWith('@') ? clean : `@${clean.replace(/\s+/g, '_')}`;
 }
 function normalizeFollowedUser(value) {
-    var _a;
     if (!value || typeof value !== 'object')
         return null;
     const item = value;
-    const userId = Number.parseInt(String((_a = item.userId) !== null && _a !== void 0 ? _a : ''), 10);
+    const userId = Number.parseInt(String(item.userId ?? ''), 10);
     if (!Number.isFinite(userId) || userId <= 0)
         return null;
     const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `@user_${userId}`;
@@ -164,7 +163,7 @@ function getActiveUsers() {
 }
 function readKeyword() {
     const inputEl = document.getElementById('accountSearchInput');
-    return ((inputEl === null || inputEl === void 0 ? void 0 : inputEl.value) || '').trim().toLowerCase();
+    return (inputEl?.value || '').trim().toLowerCase();
 }
 function filterUsers(users) {
     const keyword = readKeyword();
@@ -301,7 +300,7 @@ async function fetchCurrentUserId() {
         if (!response.ok)
             return null;
         const result = await response.json();
-        const id = Number(result === null || result === void 0 ? void 0 : result.id);
+        const id = Number(result?.id);
         if (!Number.isFinite(id) || id <= 0)
             return null;
         return id;
@@ -314,13 +313,13 @@ function initHeaderSearch() {
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (!keyword)
             return;
         window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (event) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (event) => {
         if (event.key === 'Enter')
             handleSearch();
     });
@@ -337,13 +336,13 @@ function bindUiEvents() {
         });
     });
     const accountSearchInput = document.getElementById('accountSearchInput');
-    accountSearchInput === null || accountSearchInput === void 0 ? void 0 : accountSearchInput.addEventListener('input', renderAccountList);
+    accountSearchInput?.addEventListener('input', renderAccountList);
     const refreshBtn = document.getElementById('refreshListBtn');
-    refreshBtn === null || refreshBtn === void 0 ? void 0 : refreshBtn.addEventListener('click', async () => {
+    refreshBtn?.addEventListener('click', async () => {
         await loadAndRender();
     });
     const goLoginBtn = document.getElementById('goLoginBtn');
-    goLoginBtn === null || goLoginBtn === void 0 ? void 0 : goLoginBtn.addEventListener('click', () => {
+    goLoginBtn?.addEventListener('click', () => {
         savePostLoginRedirect();
         window.location.href = `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
     });

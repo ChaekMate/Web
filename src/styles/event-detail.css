@@ -167,13 +167,11 @@ button {
 
 .event-actions {
     display: flex;
-    gap: 16px;
     justify-content: center;
     margin-top: 50px;
 }
 
-.btn-back,
-.btn-participate {
+.btn-back {
     padding: 16px 48px;
     font-size: 16px;
     font-weight: 700;
@@ -191,21 +189,6 @@ button {
     background-color: #f0f0f0;
 }
 
-.btn-participate {
-    background-color: #000;
-    color: #fff;
-}
-
-.btn-participate:hover {
-    background-color: #333;
-}
-
-.btn-participate.disabled {
-    background-color: #999;
-    border-color: #999;
-    cursor: not-allowed;
-}
-
 /* ==================== 반응형 디자인 ==================== */
 @media (max-width: 768px) {
     .event-header .event-title {
@@ -220,8 +203,7 @@ button {
         flex-direction: column;
     }
 
-    .btn-back,
-    .btn-participate {
+    .btn-back {
         width: 100%;
     }
 }

@@ -77,7 +77,7 @@ function mapServerReviewToStored(item) {
 async function readApiErrorMessage(response, fallback) {
     try {
         const payload = await response.json();
-        if (typeof (payload === null || payload === void 0 ? void 0 : payload.detail) === 'string' && payload.detail.trim())
+        if (typeof payload?.detail === 'string' && payload.detail.trim())
             return payload.detail;
     }
     catch {
@@ -96,7 +96,6 @@ async function trackBookDetailView(bookId) {
     }
 }
 async function fetchAndRenderBookReviews(bookId) {
-    var _a, _b, _c, _d, _e, _f;
     const headers = {};
     const token = getAccessToken();
     if (token)
@@ -110,12 +109,12 @@ async function fetchAndRenderBookReviews(bookId) {
         if (!result.success) {
             throw new Error(result.detail || '리뷰 정보를 불러오지 못했습니다.');
         }
-        const items = Array.isArray((_a = result.data) === null || _a === void 0 ? void 0 : _a.items) ? (_b = result.data) === null || _b === void 0 ? void 0 : _b.items : [];
+        const items = Array.isArray(result.data?.items) ? result.data?.items : [];
         currentBookReviews = items.map(mapServerReviewToStored);
         renderLocalReviewSummary(currentBookReviews);
         renderLocalReviewList(currentBookReviews);
-        const average = Number(((_d = (_c = result.data) === null || _c === void 0 ? void 0 : _c.summary) === null || _d === void 0 ? void 0 : _d.average_rating) || 0);
-        const count = Number(((_f = (_e = result.data) === null || _e === void 0 ? void 0 : _e.summary) === null || _f === void 0 ? void 0 : _f.review_count) || 0);
+        const average = Number(result.data?.summary?.average_rating || 0);
+        const count = Number(result.data?.summary?.review_count || 0);
         setBookRatingUI(Number.isFinite(average) ? average : 0, Number.isFinite(count) ? Math.max(0, count) : 0);
     }
     catch (error) {
@@ -159,12 +158,11 @@ function formatReviewDate(value) {
     });
 }
 function resolveDistRowRating(row) {
-    var _a;
     const ratingFromData = Number.parseInt(row.dataset.rating || '', 10);
     if (Number.isFinite(ratingFromData) && ratingFromData >= 1 && ratingFromData <= 5) {
         return ratingFromData;
     }
-    const label = ((_a = row.querySelector('.dist-label')) === null || _a === void 0 ? void 0 : _a.textContent) || '';
+    const label = row.querySelector('.dist-label')?.textContent || '';
     const parsed = Number.parseInt(label.replace('점', '').trim(), 10);
     if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 5) {
         return parsed;
@@ -485,7 +483,7 @@ function renderBookData(book) {
     if (bottomActionBar)
         bottomActionBar.style.display = 'block';
     renderBookMatchScore(book);
-    // 설명
+    // 핵심 정보
     const bookCoreGrid = document.getElementById('bookCoreGrid');
     const bookDescriptionNotice = document.getElementById('bookDescriptionNotice');
     const labelMap = {
@@ -510,19 +508,60 @@ function renderBookData(book) {
         kakao: '카카오',
         merged: '통합 메타데이터',
     };
+    const localizeDomainText = (value) => {
+        const replaceMap = {
+            work: '일과 커리어',
+            healing: '힐링',
+            growth: '성장',
+            goals: '목표 달성',
+            novel: '소설',
+            humanities: '인문',
+            economics: '경제/경영',
+            science: '과학',
+            art: '예술',
+            essay: '에세이',
+            philosophy: '철학',
+            technology: '기술',
+            'self-improvement': '자기계발',
+            fiction: '소설',
+            business: '경제/경영',
+            management: '경제/경영',
+            social: '사회',
+            sociology: '사회학',
+            psychology: '심리학',
+            computer: '컴퓨터',
+            reader: '독자',
+            readers: '독자',
+            reading: '독서',
+            theme: '주제',
+            themes: '주제',
+            category: '카테고리',
+            categories: '카테고리',
+            taste: '취향',
+            profile: '성향',
+            match: '적합도',
+        };
+        let result = String(value || '').trim();
+        Object.entries(replaceMap)
+            .sort((a, b) => b[0].length - a[0].length)
+            .forEach(([source, target]) => {
+            result = result.replace(new RegExp(`\\b${source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), target);
+        });
+        return result;
+    };
     const categoryText = labelMap[String(book.category || '').trim().toLowerCase()] || book.category || '도서';
     const themeText = labelMap[String(book.theme || '').trim().toLowerCase()] || book.theme || '주요 주제';
     const sourceText = sourceLabelMap[String(book.source_name || '').trim().toLowerCase()] || (book.source_name || '통합 메타데이터');
-    const recommendationComment = String(book.recommendation_comment || book.description || '').trim();
+    const recommendationComment = localizeDomainText(String(book.recommendation_comment || book.description || '').trim());
     const overview = book.overview || {};
-    const topicText = String(overview['핵심 주제'] || `${themeText}와 ${categoryText} 흐름 안에서 이 책이 붙드는 문제의식을 빠르게 파악할 수 있습니다.`).trim();
-    const moodText = String(overview['책 분위기'] || `${sourceText} 기준 메타데이터를 바탕으로 차분한 흐름을 예상해볼 수 있습니다.`).trim();
-    const readerText = String(overview['추천 독자']
+    const topicText = localizeDomainText(String(overview['핵심 주제'] || `${themeText}와 ${categoryText} 흐름 안에서 이 책이 붙드는 문제의식을 빠르게 파악할 수 있습니다.`).trim());
+    const moodText = localizeDomainText(String(overview['책 분위기'] || `${sourceText} 기준 메타데이터를 바탕으로 차분한 흐름을 예상해볼 수 있습니다.`).trim());
+    const readerText = localizeDomainText(String(overview['추천 독자']
         || (book.match_score && book.match_score >= 60
             ? '현재 독서 성향과 어느 정도 결이 맞는 편이라 관심 주제가 맞는 독자에게 추천할 만합니다.'
-            : `${themeText} 주제나 ${categoryText} 계열 책에 관심 있는 독자라면 살펴볼 만합니다.`)).trim();
-    const pointText = String(overview['읽기 포인트']
-        || '상세한 추천 코멘트와 독자 반응을 함께 보면서 이 책의 결이 나와 맞는지 판단해보면 좋습니다.').trim();
+            : `${themeText} 주제나 ${categoryText} 계열 책에 관심 있는 독자라면 살펴볼 만합니다.`)).trim());
+    const pointText = localizeDomainText(String(overview['읽기 포인트']
+        || '상세한 추천 코멘트와 독자 반응을 함께 보면서 이 책의 결이 나와 맞는지 판단해보면 좋습니다.').trim());
     const coreItems = [
         ['핵심 주제', topicText],
         ['책 분위기', moodText],
@@ -563,9 +602,8 @@ function renderBookData(book) {
     if (authorNotice)
         authorNotice.textContent = '';
     const activeTab = document.querySelector('.tab-btn.active')?.getAttribute('data-tab');
-    if (activeTab !== 'description' && activeTab !== 'author' && activeTab !== 'reviews') {
+    if (activeTab !== 'description' && activeTab !== 'author' && activeTab !== 'reviews')
         activateTab('description');
-    }
     // 페이지 타이틀
     document.title = `${book.title} - ChaekMate`;
     // 강제 새로고침 직후에도 상태가 유지되도록 캐시 상태를 먼저 반영
@@ -613,7 +651,6 @@ function promptWishlistNavigation(message) {
     }
 }
 async function addCurrentBookToWishlist() {
-    var _a, _b;
     if (!checkLoginStatus()) {
         redirectToLoginWithMessage();
         return false;
@@ -638,7 +675,7 @@ async function addCurrentBookToWishlist() {
         });
         if (response.ok) {
             const result = await response.json();
-            currentWishlistItemId = (_b = (_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
+            currentWishlistItemId = result?.data?.id ?? null;
             setWishlistUIState(true);
             setCachedWishlistState(currentBook.id, true);
             promptWishlistNavigation(`"${currentBook.title}"이(가) 위시리스트에 추가되었습니다.`);
@@ -665,7 +702,6 @@ async function addCurrentBookToWishlist() {
     }
 }
 async function fetchWishlistItemIdByBookId(bookId, token) {
-    var _a;
     try {
         const response = await fetch(`${BOOK_DETAIL_API_BASE_URL}/wishlist`, {
             headers: {
@@ -677,9 +713,9 @@ async function fetchWishlistItemIdByBookId(bookId, token) {
             return null;
         }
         const result = await response.json();
-        const items = Array.isArray(result === null || result === void 0 ? void 0 : result.items) ? result.items : [];
+        const items = Array.isArray(result?.items) ? result.items : [];
         const found = items.find((item) => item.book_id === bookId);
-        return (_a = found === null || found === void 0 ? void 0 : found.id) !== null && _a !== void 0 ? _a : null;
+        return found?.id ?? null;
     }
     catch (error) {
         console.error('위시리스트 ID 조회 실패:', error);
@@ -787,7 +823,7 @@ function initTabs() {
 function initWishlist() {
     const wishlistBtn = document.getElementById('wishlistBtn');
     let isSubmitting = false;
-    wishlistBtn === null || wishlistBtn === void 0 ? void 0 : wishlistBtn.addEventListener('click', async () => {
+    wishlistBtn?.addEventListener('click', async () => {
         if (isSubmitting)
             return;
         isSubmitting = true;
@@ -808,7 +844,7 @@ function initWishlist() {
 // 문장 등록 버튼 초기화
 function initSentenceRegisterButton() {
     const sentenceRegisterBtn = document.getElementById('sentenceRegisterBtn');
-    sentenceRegisterBtn === null || sentenceRegisterBtn === void 0 ? void 0 : sentenceRegisterBtn.addEventListener('click', () => {
+    sentenceRegisterBtn?.addEventListener('click', () => {
         if (!checkLoginStatus()) {
             redirectToLoginWithMessage('로그인이 필요한 서비스입니다.');
             return;
@@ -826,21 +862,17 @@ function initBottomActionBar() {
     const bottomReviewBtn = document.getElementById('bottomReviewBtn');
     const bottomSentenceBtn = document.getElementById('bottomSentenceBtn');
     const bottomCompareBtn = document.getElementById('bottomCompareBtn');
-    bottomPurchaseBtn === null || bottomPurchaseBtn === void 0 ? void 0 : bottomPurchaseBtn.addEventListener('click', () => {
-        var _a;
-        (_a = document.getElementById('purchaseBtn')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new Event('click'));
+    bottomPurchaseBtn?.addEventListener('click', () => {
+        document.getElementById('purchaseBtn')?.dispatchEvent(new Event('click'));
     });
-    bottomReviewBtn === null || bottomReviewBtn === void 0 ? void 0 : bottomReviewBtn.addEventListener('click', () => {
-        var _a;
-        (_a = document.getElementById('quickReviewBtn')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new Event('click'));
+    bottomReviewBtn?.addEventListener('click', () => {
+        document.getElementById('quickReviewBtn')?.dispatchEvent(new Event('click'));
     });
-    bottomSentenceBtn === null || bottomSentenceBtn === void 0 ? void 0 : bottomSentenceBtn.addEventListener('click', () => {
-        var _a;
-        (_a = document.getElementById('sentenceRegisterBtn')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new Event('click'));
+    bottomSentenceBtn?.addEventListener('click', () => {
+        document.getElementById('sentenceRegisterBtn')?.dispatchEvent(new Event('click'));
     });
-    bottomCompareBtn === null || bottomCompareBtn === void 0 ? void 0 : bottomCompareBtn.addEventListener('click', () => {
-        var _a;
-        (_a = document.getElementById('compareBtn')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new Event('click'));
+    bottomCompareBtn?.addEventListener('click', () => {
+        document.getElementById('compareBtn')?.dispatchEvent(new Event('click'));
     });
 }
 /// ✨ 구매 모달 초기화
@@ -851,35 +883,34 @@ function initPurchaseModal() {
     const modalCloseBtn = document.getElementById('modalCloseBtn');
     const storeItems = document.querySelectorAll('.store-item');
     // 모달 열기
-    purchaseBtn === null || purchaseBtn === void 0 ? void 0 : purchaseBtn.addEventListener('click', () => {
+    purchaseBtn?.addEventListener('click', () => {
         if (!currentBook) {
             alert('도서 정보를 불러오는 중입니다.');
             return;
         }
-        modal === null || modal === void 0 ? void 0 : modal.classList.add('active');
+        modal?.classList.add('active');
         document.body.style.overflow = 'hidden'; // 스크롤 방지
     });
     // 모달 닫기
     const closeModal = () => {
-        modal === null || modal === void 0 ? void 0 : modal.classList.remove('active');
+        modal?.classList.remove('active');
         document.body.style.overflow = ''; // 스크롤 복원
     };
-    modalOverlay === null || modalOverlay === void 0 ? void 0 : modalOverlay.addEventListener('click', closeModal);
-    modalCloseBtn === null || modalCloseBtn === void 0 ? void 0 : modalCloseBtn.addEventListener('click', closeModal);
+    modalOverlay?.addEventListener('click', closeModal);
+    modalCloseBtn?.addEventListener('click', closeModal);
     // ESC 키로 모달 닫기
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && (modal === null || modal === void 0 ? void 0 : modal.classList.contains('active'))) {
+        if (e.key === 'Escape' && modal?.classList.contains('active')) {
             closeModal();
         }
     });
     // 서점 선택
     storeItems.forEach(item => {
         item.addEventListener('click', async () => {
-            var _a;
             const store = item.getAttribute('data-store');
             if (!store || !currentBook)
                 return;
-            const storeName = ((_a = item.querySelector('.store-name')) === null || _a === void 0 ? void 0 : _a.textContent) || store;
+            const storeName = item.querySelector('.store-name')?.textContent || store;
             // ✨ 클릭 추적 API 호출
             try {
                 await fetch(`${BOOK_DETAIL_API_BASE_URL}/books/${currentBook.id}/track-click`, {
@@ -899,16 +930,16 @@ function initPurchaseModal() {
             let targetUrl;
             switch (store) {
                 case 'coupang':
-                    targetUrl = purchaseLinks === null || purchaseLinks === void 0 ? void 0 : purchaseLinks.coupang;
+                    targetUrl = purchaseLinks?.coupang;
                     break;
                 case 'aladin':
-                    targetUrl = purchaseLinks === null || purchaseLinks === void 0 ? void 0 : purchaseLinks.aladin;
+                    targetUrl = purchaseLinks?.aladin;
                     break;
                 case 'yes24':
-                    targetUrl = purchaseLinks === null || purchaseLinks === void 0 ? void 0 : purchaseLinks.yes24;
+                    targetUrl = purchaseLinks?.yes24;
                     break;
                 case 'kyobo':
-                    targetUrl = purchaseLinks === null || purchaseLinks === void 0 ? void 0 : purchaseLinks.kyobo;
+                    targetUrl = purchaseLinks?.kyobo;
                     break;
             }
             if (targetUrl) {
@@ -930,21 +961,21 @@ function initAIDropdown() {
     const compareBtn = document.getElementById('compareBtn');
     const discussBtn = document.getElementById('discussBtn');
     // 드롭다운 토글
-    aiDropdownBtn === null || aiDropdownBtn === void 0 ? void 0 : aiDropdownBtn.addEventListener('click', (e) => {
+    aiDropdownBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        aiDropdownMenu === null || aiDropdownMenu === void 0 ? void 0 : aiDropdownMenu.classList.toggle('active');
+        aiDropdownMenu?.classList.toggle('active');
         aiDropdownBtn.classList.toggle('active');
     });
     // 외부 클릭 시 드롭다운 닫기
     document.addEventListener('click', (e) => {
         const target = e.target;
         if (!target.closest('.ai-dropdown')) {
-            aiDropdownMenu === null || aiDropdownMenu === void 0 ? void 0 : aiDropdownMenu.classList.remove('active');
-            aiDropdownBtn === null || aiDropdownBtn === void 0 ? void 0 : aiDropdownBtn.classList.remove('active');
+            aiDropdownMenu?.classList.remove('active');
+            aiDropdownBtn?.classList.remove('active');
         }
     });
     // 도서 비교 버튼
-    compareBtn === null || compareBtn === void 0 ? void 0 : compareBtn.addEventListener('click', () => {
+    compareBtn?.addEventListener('click', () => {
         if (!currentBook) {
             alert('도서 정보를 불러오는 중입니다.');
             return;
@@ -961,7 +992,7 @@ function initAIDropdown() {
         window.location.href = `/compare.html?ids=${currentBook.id}&book=${bookData}`;
     });
     // AI 책토론 버튼
-    discussBtn === null || discussBtn === void 0 ? void 0 : discussBtn.addEventListener('click', () => {
+    discussBtn?.addEventListener('click', () => {
         if (!currentBook) {
             alert('도서 정보를 불러오는 중입니다.');
             return;
@@ -988,7 +1019,7 @@ function initWriteReview() {
         document.getElementById('quickReviewBtn')
     ];
     writeReviewBtns.forEach((btn) => {
-        btn === null || btn === void 0 ? void 0 : btn.addEventListener('click', (e) => {
+        btn?.addEventListener('click', (e) => {
             e.preventDefault();
             if (!checkLoginStatus()) {
                 redirectToLoginWithMessage('로그인이 필요한 서비스입니다.');
@@ -1005,13 +1036,13 @@ function initDetailSearch() {
     const searchBtn = document.querySelector('.search-btn');
     const searchInput = document.getElementById('searchInput');
     const handleSearch = () => {
-        const keyword = searchInput === null || searchInput === void 0 ? void 0 : searchInput.value.trim();
+        const keyword = searchInput?.value.trim();
         if (keyword) {
             window.location.href = `/search.html?q=${encodeURIComponent(keyword)}`;
         }
     };
-    searchBtn === null || searchBtn === void 0 ? void 0 : searchBtn.addEventListener('click', handleSearch);
-    searchInput === null || searchInput === void 0 ? void 0 : searchInput.addEventListener('keypress', (e) => {
+    searchBtn?.addEventListener('click', handleSearch);
+    searchInput?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter')
             handleSearch();
     });
