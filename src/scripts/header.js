@@ -13,6 +13,7 @@ const NOTIFICATION_POLL_INTERVAL_MS = 30 * 1000;
 const PERSONALIZATION_CONSENT_SETUP_PATH = '/taste-profile-setup.html';
 const MARKETING_CONSENT_PATH = '/marketing-consent.html';
 const PROFILE_REQUIRED_PATH = '/profile-required.html';
+const BETA_ENTRY_PATH = '/chaekmate.html';
 const CSRF_COOKIE_NAME = 'chaekmate_csrf';
 const CSRF_HEADER_NAME = 'X-CSRF-Token';
 const CONSENT_GATE_EXEMPT_PATHS = new Set([
@@ -21,6 +22,14 @@ const CONSENT_GATE_EXEMPT_PATHS = new Set([
     '/social-complete.html',
     PROFILE_REQUIRED_PATH,
     MARKETING_CONSENT_PATH,
+]);
+const BETA_GATE_EXEMPT_PATHS = new Set([
+    '/login.html',
+    '/auth-callback.html',
+    '/social-complete.html',
+    PROFILE_REQUIRED_PATH,
+    MARKETING_CONSENT_PATH,
+    BETA_ENTRY_PATH,
 ]);
 let sessionMonitorTimer = null;
 let lastActivityWriteAt = 0;
@@ -345,6 +354,9 @@ function isAuthenticated() {
 function isConsentGateExemptPath(path = window.location.pathname) {
     return CONSENT_GATE_EXEMPT_PATHS.has(path);
 }
+function isBetaGateExemptPath(path = window.location.pathname) {
+    return BETA_GATE_EXEMPT_PATHS.has(path);
+}
 function redirectToMarketingConsentPage() {
     if (window.location.pathname === MARKETING_CONSENT_PATH)
         return;
@@ -356,6 +368,11 @@ function redirectToRequiredProfilePage() {
         return;
     const redirect = encodeURIComponent(getCurrentPathWithQuery());
     window.location.href = `${PROFILE_REQUIRED_PATH}?redirect=${redirect}`;
+}
+function redirectToBetaEntryPage() {
+    if (window.location.pathname === BETA_ENTRY_PATH)
+        return;
+    window.location.replace(`${BETA_ENTRY_PATH}?beta_required=1`);
 }
 async function fetchConsentGateStatus() {
     const token = getValidAccessToken();
@@ -381,6 +398,29 @@ async function fetchConsentGateStatus() {
             marketingAgreed: result.data.settings?.marketing_notice === true,
             personalizationAgreed: result.data.personalization_consent?.status === 'agreed',
         };
+    }
+    catch {
+        return null;
+    }
+}
+async function fetchBetaAccessGateStatus() {
+    const token = getValidAccessToken();
+    if (!token)
+        return null;
+    try {
+        const response = await fetch(`${HEADER_API_BASE_URL}/beta-access/status`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.status === 401) {
+            clearAuthStorage();
+            removePersonalizationConsentModal();
+            return null;
+        }
+        if (!response.ok)
+            return null;
+        const result = await response.json();
+        return result?.has_beta_access === true;
     }
     catch {
         return null;
@@ -518,6 +558,19 @@ async function initPersonalizationConsentGate() {
         return;
     }
     removePersonalizationConsentModal();
+}
+async function initBetaAccessGate() {
+    if (!isAuthenticated()) {
+        return;
+    }
+    if (isBetaGateExemptPath()) {
+        return;
+    }
+    const hasBetaAccess = await fetchBetaAccessGateStatus();
+    if (hasBetaAccess === null || hasBetaAccess === true) {
+        return;
+    }
+    redirectToBetaEntryPage();
 }
 function escapeHtml(value) {
     return value
@@ -1021,6 +1074,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cacheCurrentPageForPostLogin();
     await bootstrapSession();
     await updateHeader();
+    await initBetaAccessGate();
     await initPersonalizationConsentGate();
     attachTopNavDiscussLink();
     const searchBtn = document.getElementById('searchBtn');

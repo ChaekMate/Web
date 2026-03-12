@@ -16,6 +16,7 @@ const HOME_CURATOR_CACHE_KEY = 'chaekmate_home_curator_cache';
 const HERO_ROTATE_MS = 6000;
 let heroRotateTimer = null;
 const HOME_BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
+const HOME_BETA_WELCOME_DISMISS_DATE_KEY = 'chaekmate_beta_welcome_dismiss_date';
 const HOME_TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
 const HOME_TASTE_SETUP_URL = '/taste-profile-setup.html';
 const HOME_PERSONALIZATION_CONSENT_API_PATH = '/recommendations/personalization-consent/me';
@@ -647,20 +648,19 @@ const updateHomeSidebarPosition = () => {
     sidebar.style.maxHeight = `calc(100vh - ${clampedTop + 8}px)`;
     sidebar.style.top = `${clampedTop}px`;
 };
+const getTodayDismissStamp = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = `${now.getMonth() + 1}`.padStart(2, '0');
+    const day = `${now.getDate()}`.padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
 const initBetaWelcomeNotice = () => {
-    const rawData = sessionStorage.getItem(HOME_BETA_WELCOME_STORAGE_KEY);
-    if (!rawData)
+    if (!isLoggedInUser())
         return;
     sessionStorage.removeItem(HOME_BETA_WELCOME_STORAGE_KEY);
-    try {
-        const parsed = JSON.parse(rawData);
-        const createdAt = parsed?.createdAt ?? 0;
-        if (createdAt > 0 && Date.now() - createdAt > 1000 * 60 * 15) {
-            return;
-        }
-    }
-    catch (error) {
-        console.warn('베타 환영 상태 파싱 실패:', error);
+    if (localStorage.getItem(HOME_BETA_WELCOME_DISMISS_DATE_KEY) === getTodayDismissStamp()) {
+        return;
     }
     const overlay = document.createElement('div');
     overlay.className = 'home-beta-welcome-overlay';
@@ -673,16 +673,26 @@ const initBetaWelcomeNotice = () => {
         <p class="home-beta-welcome-desc">사용 중 불편한 점이나 개선 아이디어가 있다면 언제든지 자유롭게 의견을 전달해주세요.<br>여러분의 경험이 곧 서비스의 방향이 됩니다.</p>
         <p class="home-beta-welcome-desc">앞으로의 여정에 함께해주셔서 감사합니다. 좋은 경험을 드릴 수 있도록 최선을 다하겠습니다.</p>
         <p class="home-beta-welcome-desc home-beta-welcome-desc--note">여러분들의 의견과 서비스 개선 사항들은 아래 경로에서 남기실 수 있습니다.</p>
-        <p class="home-beta-welcome-highlight">로그인 → 내 프로필 클릭 → 베타테스트</p>
+        <p class="home-beta-welcome-highlight">로그인 → 내 프로필 클릭 → 베타 허브</p>
       </div>
-      <button type="button" class="home-beta-welcome-btn">확인</button>
+      <div class="home-beta-welcome-footer">
+        <button type="button" class="home-beta-welcome-btn">확인</button>
+        <label class="home-beta-welcome-dismiss">
+          <input type="checkbox" class="home-beta-welcome-dismiss-checkbox">
+          <span>오늘 그만보기</span>
+        </label>
+      </div>
     </article>
   `;
     document.body.appendChild(overlay);
     document.body.classList.add('home-beta-welcome-open');
     requestAnimationFrame(() => overlay.classList.add('is-visible'));
     const closeButton = overlay.querySelector('.home-beta-welcome-btn');
+    const dismissCheckbox = overlay.querySelector('.home-beta-welcome-dismiss-checkbox');
     const closeWelcome = () => {
+        if (dismissCheckbox?.checked) {
+            localStorage.setItem(HOME_BETA_WELCOME_DISMISS_DATE_KEY, getTodayDismissStamp());
+        }
         overlay.classList.remove('is-visible');
         document.body.classList.remove('home-beta-welcome-open');
         document.removeEventListener('keydown', handleEscClose);

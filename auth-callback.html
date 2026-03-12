@@ -3,60 +3,83 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>로그인 처리중 - ChaekMate</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            font-family: 'IBM Plex Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            background: #f5f5f5;
+            padding: 20px;
+            background: #ffffff;
+            color: #111111;
         }
         .callback-container {
-            text-align: center;
-            background: white;
-            padding: 60px 40px;
-            border: 3px solid #000;
-            max-width: 500px;
-            width: 90%;
+            display: none;
+            width: min(420px, 100%);
+            padding: 34px 28px 28px;
+            border: 1px solid #111111;
+            background: #ffffff;
         }
-        .spinner {
-            width: 60px;
-            height: 60px;
-            border: 6px solid #f3f3f3;
-            border-top: 6px solid #000;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 30px;
+        body.error-state .callback-container {
+            display: block;
         }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        h2 {
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1.15;
+            letter-spacing: -0.04em;
+            margin-bottom: 10px;
         }
-        h2 { font-size: 28px; font-weight: 900; margin-bottom: 15px; }
-        p { font-size: 16px; color: #666; line-height: 1.6; }
-        .error { color: #d32f2f; margin-top: 20px; }
+        p {
+            font-size: 15px;
+            color: #555555;
+            line-height: 1.7;
+            word-break: keep-all;
+        }
+        .error {
+            color: #111111;
+        }
         .retry-btn {
-            margin-top: 30px;
-            padding: 14px 30px;
-            background: #000;
-            color: #fff;
-            border: 3px solid #000;
-            font-size: 16px;
+            margin-top: 24px;
+            min-width: 180px;
+            height: 46px;
+            padding: 0 26px;
+            background: #ffffff;
+            color: #111111;
+            border: 1px solid #ffffff;
+            border-radius: 0;
+            font-size: 15px;
             font-weight: 700;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: background 0.2s ease, color 0.2s ease;
         }
-        .retry-btn:hover { background: #fff; color: #000; }
+        .retry-btn:hover {
+            background: transparent;
+            color: #ffffff;
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 16px;
+            }
+            .callback-container {
+                padding: 28px 22px 22px;
+            }
+            h2 {
+                font-size: 24px;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="callback-container">
-        <div class="spinner"></div>
-        <h2>로그인 처리중...</h2>
-        <p id="status-message">잠시만 기다려주세요.</p>
+        <h2>로그인을 완료하지 못했습니다</h2>
+        <p id="status-message">다시 시도해주세요.</p>
         <button id="retry-btn" class="retry-btn" style="display: none;">로그인 페이지로 돌아가기</button>
     </div>
 
@@ -144,7 +167,20 @@
             return profile?.profile_completed === true;
         }
 
+        async function fetchBetaAccessStatus(accessToken) {
+            const response = await fetch(`${API_BASE_URL}/beta-access/status`, {
+                cache: 'no-store',
+                headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (!response.ok) {
+                throw new Error('베타 권한 조회 실패');
+            }
+            const data = await response.json();
+            return data?.has_beta_access === true;
+        }
+
         function showRetry(message) {
+            document.body.classList.add('error-state');
             statusMessage.innerHTML = `<span class="error">${message}</span>`;
             retryBtn.style.display = 'inline-block';
             retryBtn.addEventListener('click', () => {
@@ -164,19 +200,27 @@
             showRetry('로그인 정보를 받지 못했습니다.<br>다시 시도해주세요.');
         } else {
             bootstrapSessionFromCookie()
-                .then((accessToken) => fetchProfile(accessToken))
-                .then((profileCompleted) => {
+                .then(async (accessToken) => {
+                    const profileCompleted = await fetchProfile(accessToken);
+                    const hasBetaAccess = await fetchBetaAccessStatus(accessToken);
+                    return { profileCompleted, hasBetaAccess };
+                })
+                .then(({ profileCompleted, hasBetaAccess }) => {
                     sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
                     const redirectPath = resolveRedirectPath();
                     statusMessage.textContent = isNewUser || !profileCompleted
                         ? '로그인 성공! 정보 입력 페이지로 이동합니다...'
+                        : !hasBetaAccess && redirectPath !== '/chaekmate.html'
+                            ? '로그인 성공! 베타 코드 확인 페이지로 이동합니다...'
                         : '로그인 성공! 이전 페이지로 이동합니다...';
                     setTimeout(() => {
                         const nextPath = isNewUser || !profileCompleted
                             ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
+                            : !hasBetaAccess && redirectPath !== '/chaekmate.html'
+                                ? '/chaekmate.html?beta_required=1'
                             : redirectPath;
-                        window.location.href = nextPath;
-                    }, 800);
+                        window.location.replace(nextPath);
+                    }, 10);
                 })
                 .catch(() => {
                     showRetry('로그인 세션을 복원하지 못했습니다.<br>다시 시도해주세요.');

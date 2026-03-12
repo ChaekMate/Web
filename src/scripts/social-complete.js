@@ -90,6 +90,20 @@ async function fetchHeaderUserInfo(token) {
         profileCompleted: false,
     };
 }
+async function fetchBetaAccessStatus(token) {
+    if (!token) {
+        return false;
+    }
+    const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/beta-access/status`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) {
+        throw new Error('베타 권한 조회 실패');
+    }
+    const data = await response.json();
+    return data?.has_beta_access === true;
+}
 async function submitSocialComplete(email, pendingToken) {
     const response = await fetch(`${SOCIAL_COMPLETE_API_BASE_URL}/auth/social/complete`, {
         method: 'POST',
@@ -151,14 +165,19 @@ function initSocialComplete() {
             sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
             const userInfo = await fetchHeaderUserInfo(data.access_token || '');
             localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            const hasBetaAccess = await fetchBetaAccessStatus(data.access_token || '');
             const redirectPath = resolvePostLoginRedirectPath();
             if (noticeText) {
                 noticeText.textContent = data.is_new_user || !userInfo.profileCompleted
                     ? '로그인 완료! 정보 입력 페이지로 이동합니다.'
+                    : !hasBetaAccess && redirectPath !== '/chaekmate.html'
+                        ? '로그인 완료! 베타 코드 확인 페이지로 이동합니다.'
                     : '로그인 완료! 이동 중입니다.';
             }
             window.location.href = data.is_new_user || !userInfo.profileCompleted
                 ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
+                : !hasBetaAccess && redirectPath !== '/chaekmate.html'
+                    ? '/chaekmate.html?beta_required=1'
                 : redirectPath;
         }
         catch (error) {
