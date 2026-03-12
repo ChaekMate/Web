@@ -12,6 +12,7 @@ const erpState = {
     selectedUserActivities: [],
     selectedUserActivityTotal: 0,
     selectedUserRecentInquiries: [],
+    selectedUserBetaSurveys: [],
     inquirySearch: '',
     inquiryStatus: 'all',
     inquiryPage: 1,
@@ -139,6 +140,225 @@ function getUsageLevelLabel(level) {
     };
     return map[level] || level;
 }
+const BETA_SURVEY_PREVIEW_QUESTIONS = [
+    {
+        key: 'usageLevel',
+        answerLabel: '사용 빈도',
+        number: '01',
+        title: 'ChaekMate를 얼마나 자주 사용하셨나요?',
+        description: '현재 베타 이용 밀도를 확인하는 질문입니다.',
+        options: ['매일 또는 거의 매일', '주간 3회 이상', '이번이 사실상 첫 사용'],
+    },
+    {
+        key: 'mainPurpose',
+        answerLabel: '주 사용 목적',
+        number: '02',
+        title: '가장 자주 사용한 목적은 무엇이었나요?',
+        description: '해당되는 항목을 모두 골라주세요.',
+        options: ['도서 검색', 'AI 추천', '도서 상세 확인', '리뷰/문장 SNS', '추천 탐색', '가볍게 둘러보기'],
+        multiple: true,
+    },
+    {
+        key: 'mainFeature',
+        answerLabel: '가장 자주 사용한 기능',
+        number: '03',
+        title: '가장 자주 사용한 페이지 또는 기능은 무엇이었나요?',
+        description: '대표 동선을 한 가지 기준으로 확인하는 문항입니다.',
+        options: ['홈 화면', '검색', '추천 페이지', '도서 상세', '리뷰/문장 SNS', '도서 비교/토론'],
+    },
+    {
+        key: 'aiMatch',
+        answerLabel: 'AI 추천 적합도',
+        number: '04',
+        title: 'AI 추천 도서는 취향과 얼마나 잘 맞았나요?',
+        description: '개인화 추천의 체감 정확도를 확인합니다.',
+        options: ['매우 잘 맞았다', '대체로 잘 맞았다', '보통이었다', '잘 맞지 않았다', '전혀 맞지 않았다'],
+    },
+    {
+        key: 'searchEase',
+        answerLabel: '검색 편의성',
+        number: '05',
+        title: '검색 기능은 원하는 책을 찾기에 충분히 편리했나요?',
+        description: '검색 정확도와 필터 사용성을 함께 봅니다.',
+        options: ['매우 편리했다', '편리했다', '보통이었다', '불편했다', '매우 불편했다'],
+    },
+    {
+        key: 'detailValue',
+        answerLabel: '도서 상세 정보 도움도',
+        number: '06',
+        title: '도서 상세 페이지 정보는 책을 이해하는 데 도움이 되었나요?',
+        description: '상세 페이지의 정보 밀도와 설명 구조를 평가합니다.',
+        options: ['매우 도움이 됐다', '도움이 됐다', '보통이었다', '도움이 부족했다', '거의 도움되지 않았다'],
+    },
+    {
+        key: 'speedStability',
+        answerLabel: '속도와 안정성',
+        number: '07',
+        title: '페이지 속도와 전반적인 안정성은 어땠나요?',
+        description: '로딩 체감과 사용 중 끊김을 확인합니다.',
+        options: ['매우 안정적이었다', '대체로 괜찮았다', '보통이었다', '불안정했다', '매우 느리거나 불안정했다'],
+    },
+    {
+        key: 'uiReadability',
+        answerLabel: 'UI와 가독성',
+        number: '08',
+        title: '전반적인 UI와 텍스트 가독성은 어땠나요?',
+        description: '구성, 여백, 텍스트 읽기 편의성을 기준으로 평가해 주세요.',
+        options: ['매우 좋았다', '좋았다', '보통이었다', '아쉬웠다', '매우 아쉬웠다'],
+    },
+    {
+        key: 'overallSatisfaction',
+        answerLabel: '전반 만족도',
+        number: '09',
+        title: '전반적인 만족도는 어느 정도인가요?',
+        description: '이 문항이 저장용 만족도 점수로 사용됩니다.',
+        options: ['5점 · 매우 만족', '4점 · 만족', '3점 · 보통', '2점 · 아쉬움', '1점 · 많이 아쉬움'],
+    },
+    {
+        key: 'painPoints',
+        answerLabel: '아쉬웠던 점',
+        number: '10',
+        title: '아쉬웠던 점은 무엇이었나요?',
+        description: '해당되는 항목을 모두 골라주세요.',
+        options: ['AI 추천 정확도', '검색 정확도', '도서 정보 품질', '속도와 성능', 'UI와 가독성', '커뮤니티 기능', '로그인/계정 흐름', '특별히 없음'],
+        multiple: true,
+    },
+    {
+        key: 'launchIntent',
+        answerLabel: '정식 출시 후 사용 의향',
+        number: '11',
+        title: 'AI 모델 고도화 및 일부 기능 개선이 반영된 뒤 정식 출시된다면, ChaekMate를 계속 사용할 의향이 있나요?',
+        description: '개선 이후 기준의 재사용 의향을 확인하는 문항입니다.',
+        options: ['반드시 사용할 것 같다', '사용할 것 같다', '보통이다', '잘 모르겠다', '사용하지 않을 것 같다'],
+    },
+    {
+        key: 'coinAcceptance',
+        answerLabel: '코인 시스템 수용도',
+        number: '12',
+        title: 'AI 기능을 위해 코인 시스템이 도입된다면 어느 정도까지는 수용 가능하신가요?',
+        description: '유료화 구조에 대한 기본 수용도를 확인합니다.',
+        options: ['충분히 수용 가능하다', '조건부로 수용 가능하다', '보통이다', '부담된다', '사용하지 않을 것 같다'],
+    },
+    {
+        key: 'coinPrice',
+        answerLabel: '코인 10개 적정 가격',
+        number: '13',
+        title: '코인 10개 기준 가장 적절하다고 느끼는 가격대는 무엇인가요?',
+        description: '초기 가격대 설정을 위한 문항입니다.',
+        options: ['1,000원', '1,500원', '2,000원', '2,500원', '3,000원'],
+    },
+];
+function getParsedSurveySelections(question, parsed) {
+    const answer = parsed.answers[question.answerLabel] || '';
+    if (!answer)
+        return [];
+    const isMultiple = 'multiple' in question && Boolean(question.multiple);
+    if (!isMultiple) {
+        return [answer.trim()].filter(Boolean);
+    }
+    return answer
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+}
+function parseStructuredBetaSurvey(item) {
+    const answers = {
+        '사용 빈도': {
+            daily: '매일 또는 거의 매일',
+            weekly: '주간 3회 이상',
+            first: '이번이 사실상 첫 사용',
+        }[item.usage_level] || item.usage_level,
+        '전반 만족도': `${Math.max(1, Math.min(5, Number(item.satisfaction) || 0))}점`,
+    };
+    const lines = String(item.opinion || '').split('\n');
+    let isAdditionalSection = false;
+    const additionalLines = [];
+    lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        if (!line) {
+            if (isAdditionalSection)
+                additionalLines.push('');
+            return;
+        }
+        if (line === '[추가 의견]') {
+            isAdditionalSection = true;
+            return;
+        }
+        if (line.startsWith('['))
+            return;
+        if (isAdditionalSection) {
+            additionalLines.push(line);
+            return;
+        }
+        const matched = line.match(/^- (.+?): (.+)$/);
+        if (!matched)
+            return;
+        answers[matched[1].trim()] = matched[2].trim();
+    });
+    const satisfactionLabel = `${Math.max(1, Math.min(5, Number(item.satisfaction) || 0))}점`;
+    if (!answers['전반 만족도'] || answers['전반 만족도'] === satisfactionLabel) {
+        const satisfactionMap = {
+            5: '5점 · 매우 만족',
+            4: '4점 · 만족',
+            3: '3점 · 보통',
+            2: '2점 · 아쉬움',
+            1: '1점 · 많이 아쉬움',
+        };
+        answers['전반 만족도'] = satisfactionMap[Math.max(1, Math.min(5, Number(item.satisfaction) || 0))] || satisfactionLabel;
+    }
+    return {
+        answers,
+        additionalOpinion: additionalLines.join('\n').trim() || '없음',
+    };
+}
+function renderBetaSurveyPreview(item, user) {
+    const parsed = parseStructuredBetaSurvey(item);
+    return `
+    <article class="erp-survey-preview">
+      <div class="erp-item-top">
+        <h5 class="erp-item-title">${escapeHtml(item.nickname || user.nickname || user.name || '사용자')}</h5>
+        <span class="erp-badge completed">만족도 ${Math.max(1, Math.min(5, Number(item.satisfaction) || 0))}/5</span>
+      </div>
+      <div class="erp-fact-row" style="margin-bottom:14px;">
+        ${renderFact('사용 빈도', getUsageLevelLabel(item.usage_level))}
+        ${renderFact('작성일', formatDate(item.created_at))}
+      </div>
+      <div class="erp-survey-preview-body">
+        ${BETA_SURVEY_PREVIEW_QUESTIONS.map((question) => {
+        const selectedAnswers = getParsedSurveySelections(question, parsed);
+        return `
+            <section class="erp-survey-question">
+              <div class="erp-survey-question-head">
+                <span class="erp-survey-question-number">${question.number}</span>
+                <div>
+                  <h6>${escapeHtml(question.title)}</h6>
+                  <p>${escapeHtml(question.description)}</p>
+                </div>
+              </div>
+              <div class="erp-survey-options">
+                ${question.options.map((option) => `
+                  <span class="erp-survey-option ${selectedAnswers.includes(option) ? 'is-selected' : ''}">
+                    ${escapeHtml(option)}
+                  </span>
+                `).join('')}
+              </div>
+            </section>
+          `;
+    }).join('')}
+        <section class="erp-survey-question">
+          <div class="erp-survey-question-head">
+            <span class="erp-survey-question-number">14</span>
+            <div>
+              <h6>추가 의견</h6>
+              <p>선택적으로 남긴 자유 의견입니다.</p>
+            </div>
+          </div>
+          <div class="erp-survey-opinion">${escapeHtml(parsed.additionalOpinion || '없음').replace(/\n/g, '<br>')}</div>
+        </section>
+      </div>
+    </article>
+  `;
+}
 function getActivityGroupMeta(kind) {
     const normalized = String(kind || '').toLowerCase();
     if (normalized === 'sentence_post') {
@@ -187,11 +407,10 @@ function renderActivityTimelineGroups(items, counts) {
     return order
         .filter((key) => grouped.has(key))
         .map((key, index) => {
-        var _a;
         const group = grouped.get(key);
         if (!group)
             return '';
-        const totalCount = (_a = totalCountByGroup[key]) !== null && _a !== void 0 ? _a : group.items.length;
+        const totalCount = totalCountByGroup[key] ?? group.items.length;
         const countLabel = totalCount !== group.items.length ? `총 ${totalCount}건 / 최근 ${group.items.length}건` : `총 ${totalCount}건`;
         return `
         <section class="erp-timeline-group ${index === 0 ? 'is-open' : ''}">
@@ -298,7 +517,6 @@ async function loadSummary() {
         : '<div class="erp-empty-state">최근 문의가 없습니다.</div>';
     recentEl.querySelectorAll('[data-recent-inquiry-id]').forEach((card) => {
         card.addEventListener('click', async () => {
-            var _a;
             const id = Number(card.dataset.recentInquiryId);
             const panel = card.dataset.recentInquiryType || 'general';
             if (!id)
@@ -312,7 +530,7 @@ async function loadSummary() {
                 erpState.selectedInquiryId = id;
             }
             await loadInquiries(panel);
-            (_a = document.getElementById(panel === 'partnership' ? 'erpPartnershipsSection' : 'erpInquiriesSection')) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById(panel === 'partnership' ? 'erpPartnershipsSection' : 'erpInquiriesSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
 }
@@ -423,7 +641,6 @@ async function loadAdminNotes() {
     renderAdminNotes();
 }
 async function loadUsers() {
-    var _a, _b;
     const params = new URLSearchParams({
         skip: String((erpState.userPage - 1) * ERP_USER_PAGE_SIZE),
         limit: String(ERP_USER_PAGE_SIZE),
@@ -439,7 +656,7 @@ async function loadUsers() {
     erpState.users = data.users;
     erpState.userTotal = data.total;
     if (!erpState.selectedUserId || !data.users.some((user) => user.id === erpState.selectedUserId)) {
-        erpState.selectedUserId = (_b = (_a = data.users[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
+        erpState.selectedUserId = data.users[0]?.id ?? null;
     }
     renderUserList();
     renderUserPagination();
@@ -521,7 +738,6 @@ function renderUserPagination() {
     });
 }
 function renderUserDetail() {
-    var _a;
     const detailEl = document.getElementById('erpUserDetail');
     if (!detailEl)
         return;
@@ -628,7 +844,7 @@ function renderUserDetail() {
             group.classList.toggle('is-open');
         });
     });
-    (_a = detailEl.querySelector('#erpActivityMoreButton')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
+    detailEl.querySelector('#erpActivityMoreButton')?.addEventListener('click', () => {
         if (!erpState.selectedUserId)
             return;
         void loadUserDetail(erpState.selectedUserId, true);
@@ -645,11 +861,11 @@ async function loadUserDetail(userId, append = false) {
     erpState.selectedUserDetail = data.user;
     erpState.selectedUserActivityTotal = data.activity_total;
     erpState.selectedUserRecentInquiries = data.recent_inquiries;
+    erpState.selectedUserBetaSurveys = data.beta_surveys;
     erpState.selectedUserActivities = append ? [...erpState.selectedUserActivities, ...data.activities] : data.activities;
     renderUserDetail();
 }
 async function loadInquiries(panel = 'general') {
-    var _a, _b, _c, _d;
     const isPartnership = panel === 'partnership';
     const params = new URLSearchParams({
         skip: String(((isPartnership ? erpState.partnershipPage : erpState.inquiryPage) - 1) * ERP_INQUIRY_PAGE_SIZE),
@@ -670,14 +886,14 @@ async function loadInquiries(panel = 'general') {
         erpState.partnerships = data.inquiries;
         erpState.partnershipTotal = data.total;
         if (!erpState.selectedPartnershipId || !data.inquiries.some((item) => item.id === erpState.selectedPartnershipId)) {
-            erpState.selectedPartnershipId = (_b = (_a = data.inquiries[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
+            erpState.selectedPartnershipId = data.inquiries[0]?.id ?? null;
         }
     }
     else {
         erpState.inquiries = data.inquiries;
         erpState.inquiryTotal = data.total;
         if (!erpState.selectedInquiryId || !data.inquiries.some((item) => item.id === erpState.selectedInquiryId)) {
-            erpState.selectedInquiryId = (_d = (_c = data.inquiries[0]) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : null;
+            erpState.selectedInquiryId = data.inquiries[0]?.id ?? null;
         }
     }
     renderInquiryList(panel);
@@ -685,7 +901,6 @@ async function loadInquiries(panel = 'general') {
     renderInquiryDetail(panel);
 }
 async function loadBetaSurveys() {
-    var _a, _b;
     let data;
     if (erpState.betaSearch) {
         const response = await fetch(`${ERP_API_BASE_URL}/api/v1/beta-surveys/admin?skip=0&limit=100`, {
@@ -695,17 +910,14 @@ async function loadBetaSurveys() {
             throw new Error('베타 설문 목록을 불러오지 못했습니다.');
         const raw = (await response.json());
         const keyword = erpState.betaSearch.toLowerCase();
-        const filtered = (raw.surveys || []).filter((item) => {
-            var _a, _b, _c, _d, _e, _f, _g;
-            return ((_a = item.nickname) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes(keyword)) ||
-                ((_b = item.user_name) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes(keyword)) ||
-                ((_c = item.user_nickname) === null || _c === void 0 ? void 0 : _c.toLowerCase().includes(keyword)) ||
-                ((_d = item.opinion) === null || _d === void 0 ? void 0 : _d.toLowerCase().includes(keyword)) ||
-                ((_e = item.user_email) === null || _e === void 0 ? void 0 : _e.toLowerCase().includes(keyword)) ||
-                ((_f = item.user_phone_number) === null || _f === void 0 ? void 0 : _f.toLowerCase().includes(keyword)) ||
-                ((_g = item.user_birth_date) === null || _g === void 0 ? void 0 : _g.toLowerCase().includes(keyword)) ||
-                getGenderLabel(item.user_gender_label || item.user_gender).toLowerCase().includes(keyword);
-        });
+        const filtered = (raw.surveys || []).filter((item) => item.nickname?.toLowerCase().includes(keyword) ||
+            item.user_name?.toLowerCase().includes(keyword) ||
+            item.user_nickname?.toLowerCase().includes(keyword) ||
+            item.opinion?.toLowerCase().includes(keyword) ||
+            item.user_email?.toLowerCase().includes(keyword) ||
+            item.user_phone_number?.toLowerCase().includes(keyword) ||
+            item.user_birth_date?.toLowerCase().includes(keyword) ||
+            getGenderLabel(item.user_gender_label || item.user_gender).toLowerCase().includes(keyword));
         const start = (erpState.betaPage - 1) * ERP_INQUIRY_PAGE_SIZE;
         data = {
             total: filtered.length,
@@ -733,7 +945,7 @@ async function loadBetaSurveys() {
     erpState.betaSurveys = data.surveys;
     erpState.betaTotal = data.total;
     if (!erpState.selectedBetaSurveyId || !data.surveys.some((item) => item.id === erpState.selectedBetaSurveyId)) {
-        erpState.selectedBetaSurveyId = (_b = (_a = data.surveys[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
+        erpState.selectedBetaSurveyId = data.surveys[0]?.id ?? null;
     }
     renderBetaSurveySummary(stats);
     renderBetaSurveyList();
@@ -746,7 +958,7 @@ async function loadBetaAccessCodes() {
     });
     if (!response.ok)
         throw new Error('베타 코드 목록을 불러오지 못했습니다.');
-    const data = await response.json();
+    const data = (await response.json());
     erpState.betaAccessCodes = data.codes || [];
     renderBetaAccessCodes();
 }
@@ -828,7 +1040,7 @@ async function createBetaAccessCode() {
         codeInput?.focus();
         return;
     }
-    const maxUsesRaw = (maxUsesInput?.value.trim()) || '';
+    const maxUsesRaw = maxUsesInput?.value.trim() || '';
     const maxUses = maxUsesRaw ? Number(maxUsesRaw) : null;
     if (maxUsesRaw && (!Number.isFinite(maxUses) || maxUses <= 0)) {
         setStatus('최대 사용 횟수는 1 이상의 숫자로 입력하세요.', true);
@@ -841,8 +1053,8 @@ async function createBetaAccessCode() {
         body: JSON.stringify({
             code,
             max_uses: maxUses,
-            expires_at: (expiresAtInput?.value.trim()) || null,
-            description: (descriptionInput?.value.trim()) || null,
+            expires_at: expiresAtInput?.value.trim() || null,
+            description: descriptionInput?.value.trim() || null,
         }),
     });
     const payload = await response.json().catch(() => null);
@@ -1021,7 +1233,7 @@ function renderInquiryDetail(panel = 'general') {
   `;
     if (item.status !== 'completed') {
         const submitBtn = document.getElementById(isPartnership ? 'erpPartnershipReplySubmitBtn' : 'erpReplySubmitBtn');
-        submitBtn === null || submitBtn === void 0 ? void 0 : submitBtn.addEventListener('click', () => {
+        submitBtn?.addEventListener('click', () => {
             void submitInquiryReply(item.id, panel);
         });
     }
@@ -1117,40 +1329,72 @@ function renderBetaSurveyDetail() {
     detailEl.innerHTML = `
     <div class="erp-detail-stack">
       <section class="erp-detail-card">
-        <h5>응답 기본 정보</h5>
+        <h5>응답자 정보</h5>
         <dl>
           <div class="erp-key-value"><dt>설문 번호</dt><dd>#${item.id}</dd></div>
           <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.nickname)}</dd></div>
           <div class="erp-key-value"><dt>실명</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
           <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
+          <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(item.user_phone_number || '-')}</dd></div>
+          <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(item.user_birth_date))}</dd></div>
+          <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(item.user_gender_label || item.user_gender))}</dd></div>
           <div class="erp-key-value"><dt>사용 빈도</dt><dd>${escapeHtml(getUsageLevelLabel(item.usage_level))}</dd></div>
           <div class="erp-key-value"><dt>만족도</dt><dd>${item.satisfaction}/5</dd></div>
           <div class="erp-key-value"><dt>제출일</dt><dd>${formatDate(item.created_at)}</dd></div>
         </dl>
       </section>
       <section class="erp-detail-card">
-        <h5>작성자 정보</h5>
-        <dl>
-          <div class="erp-key-value"><dt>이름</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
-          <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.user_nickname || item.nickname || '-')}</dd></div>
-          <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
-          <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(item.user_phone_number || '-')}</dd></div>
-          <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(item.user_birth_date))}</dd></div>
-          <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(item.user_gender_label || item.user_gender))}</dd></div>
-        </dl>
-      </section>
-      <section class="erp-detail-card">
-        <h5>자유 의견</h5>
-        <div class="erp-fact-row">
-          ${renderFact('의견', item.opinion)}
-        </div>
+        <h5>설문 응답 미리보기</h5>
+        ${renderBetaSurveyPreview(item, {
+        id: 0,
+        name: item.user_name || '사용자',
+        nickname: item.user_nickname || item.nickname || null,
+        email: item.user_email || '',
+        phone_number: item.user_phone_number || null,
+        birth_date: item.user_birth_date || null,
+        gender: item.user_gender || null,
+        gender_label: item.user_gender_label || null,
+        profile_image: null,
+        oauth_provider: 'local',
+        is_admin: false,
+        is_active: true,
+        created_at: null,
+        updated_at: null,
+        last_activity_at: null,
+        consents: {
+            email_notice: false,
+            sms_notice: false,
+            marketing_notice: false,
+            personalization_status: '-',
+        },
+        taste_profile: {
+            ready: false,
+            summary: null,
+            confidence_score: 0,
+            updated_at: null,
+        },
+        activity_counts: {
+            inquiries: 0,
+            recommendations: 0,
+            discussions: 0,
+            sentence_posts: 0,
+            sentence_comments: 0,
+            sentence_actions: 0,
+        },
+        ai_token_usage: {
+            estimated_total: 0,
+            estimated_30d: 0,
+            estimated_total_cost_krw: 0,
+            estimated_30d_cost_krw: 0,
+        },
+    })}
       </section>
     </div>
   `;
 }
 async function submitInquiryReply(inquiryId, panel = 'general') {
     const textarea = document.getElementById(panel === 'partnership' ? 'erpPartnershipReplyTextarea' : 'erpReplyTextarea');
-    const reply = (textarea === null || textarea === void 0 ? void 0 : textarea.value.trim()) || '';
+    const reply = textarea?.value.trim() || '';
     if (!reply) {
         setStatus('답변 내용을 입력해주세요.', true);
         return;
@@ -1162,14 +1406,14 @@ async function submitInquiryReply(inquiryId, panel = 'general') {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '답변 저장에 실패했습니다.');
+        throw new Error(payload?.detail || '답변 저장에 실패했습니다.');
     }
     setStatus(`문의 #${inquiryId} 답변을 저장했습니다.`);
     await Promise.all([loadSummary(), loadInquiries('general'), loadInquiries('partnership')]);
 }
 async function submitAdminNote() {
     const textarea = document.getElementById('erpNoteTextarea');
-    const content = (textarea === null || textarea === void 0 ? void 0 : textarea.value.trim()) || '';
+    const content = textarea?.value.trim() || '';
     if (!content) {
         setStatus('메모 내용을 입력해주세요.', true);
         return;
@@ -1181,7 +1425,7 @@ async function submitAdminNote() {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 등록에 실패했습니다.');
+        throw new Error(payload?.detail || '운영 메모 등록에 실패했습니다.');
     }
     if (textarea)
         textarea.value = '';
@@ -1190,7 +1434,7 @@ async function submitAdminNote() {
 }
 async function submitAdminNoteComment(noteId) {
     const textarea = document.querySelector(`[data-note-comment-id="${noteId}"]`);
-    const content = (textarea === null || textarea === void 0 ? void 0 : textarea.value.trim()) || '';
+    const content = textarea?.value.trim() || '';
     if (!content) {
         setStatus('댓글 내용을 입력해주세요.', true);
         return;
@@ -1202,17 +1446,16 @@ async function submitAdminNoteComment(noteId) {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 댓글 등록에 실패했습니다.');
+        throw new Error(payload?.detail || '운영 메모 댓글 등록에 실패했습니다.');
     }
     setStatus(`운영 메모 #${noteId} 댓글을 등록했습니다.`);
     await loadAdminNotes();
 }
 async function updateAdminNote(noteId) {
-    var _a;
     const note = erpState.notes.find((entry) => entry.id === noteId);
     if (!note)
         return;
-    const content = ((_a = window.prompt('메모 내용을 수정하세요.', note.content)) === null || _a === void 0 ? void 0 : _a.trim()) || '';
+    const content = window.prompt('메모 내용을 수정하세요.', note.content)?.trim() || '';
     if (!content)
         return;
     const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/${noteId}`, {
@@ -1222,7 +1465,7 @@ async function updateAdminNote(noteId) {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 수정에 실패했습니다.');
+        throw new Error(payload?.detail || '운영 메모 수정에 실패했습니다.');
     }
     setStatus(`운영 메모 #${noteId} 수정이 완료되었습니다.`);
     await loadAdminNotes();
@@ -1236,17 +1479,16 @@ async function deleteAdminNote(noteId) {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 삭제에 실패했습니다.');
+        throw new Error(payload?.detail || '운영 메모 삭제에 실패했습니다.');
     }
     setStatus(`운영 메모 #${noteId} 삭제가 완료되었습니다.`);
     await loadAdminNotes();
 }
 async function updateAdminNoteComment(commentId) {
-    var _a;
     const comment = erpState.notes.flatMap((note) => note.comments).find((entry) => entry.id === commentId);
     if (!comment)
         return;
-    const content = ((_a = window.prompt('댓글 내용을 수정하세요.', comment.content)) === null || _a === void 0 ? void 0 : _a.trim()) || '';
+    const content = window.prompt('댓글 내용을 수정하세요.', comment.content)?.trim() || '';
     if (!content)
         return;
     const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/notes/comments/${commentId}`, {
@@ -1256,7 +1498,7 @@ async function updateAdminNoteComment(commentId) {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 댓글 수정에 실패했습니다.');
+        throw new Error(payload?.detail || '운영 메모 댓글 수정에 실패했습니다.');
     }
     setStatus(`운영 메모 댓글 #${commentId} 수정이 완료되었습니다.`);
     await loadAdminNotes();
@@ -1270,49 +1512,47 @@ async function deleteAdminNoteComment(commentId) {
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error((payload === null || payload === void 0 ? void 0 : payload.detail) || '운영 메모 댓글 삭제에 실패했습니다.');
+        throw new Error(payload?.detail || '운영 메모 댓글 삭제에 실패했습니다.');
     }
     setStatus(`운영 메모 댓글 #${commentId} 삭제가 완료되었습니다.`);
     await loadAdminNotes();
 }
 function bindEvents() {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
     document.querySelectorAll('[data-scroll-target]').forEach((button) => {
         button.addEventListener('click', () => {
-            var _a;
             const targetId = button.dataset.scrollTarget;
             if (!targetId)
                 return;
-            (_a = document.getElementById(targetId)) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
-    (_a = document.getElementById('erpRefreshBtn')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', () => {
+    document.getElementById('erpRefreshBtn')?.addEventListener('click', () => {
         void initializeData();
     });
-    (_b = document.getElementById('erpNoteSubmitBtn')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', () => {
+    document.getElementById('erpNoteSubmitBtn')?.addEventListener('click', () => {
         void submitAdminNote();
     });
-    (_c = document.getElementById('erpUserSearchBtn')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', () => {
+    document.getElementById('erpUserSearchBtn')?.addEventListener('click', () => {
         const input = document.getElementById('erpUserSearchInput');
-        erpState.userSearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.userSearch = input?.value.trim() || '';
         erpState.userPage = 1;
         void loadUsers();
     });
-    (_d = document.getElementById('erpInquirySearchBtn')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', () => {
+    document.getElementById('erpInquirySearchBtn')?.addEventListener('click', () => {
         const input = document.getElementById('erpInquirySearchInput');
-        erpState.inquirySearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.inquirySearch = input?.value.trim() || '';
         erpState.inquiryPage = 1;
         void loadInquiries('general');
     });
-    (_e = document.getElementById('erpPartnershipSearchBtn')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', () => {
+    document.getElementById('erpPartnershipSearchBtn')?.addEventListener('click', () => {
         const input = document.getElementById('erpPartnershipSearchInput');
-        erpState.partnershipSearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.partnershipSearch = input?.value.trim() || '';
         erpState.partnershipPage = 1;
         void loadInquiries('partnership');
     });
-    (_f = document.getElementById('erpBetaSearchBtn')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', () => {
+    document.getElementById('erpBetaSearchBtn')?.addEventListener('click', () => {
         const input = document.getElementById('erpBetaSearchInput');
-        erpState.betaSearch = (input === null || input === void 0 ? void 0 : input.value.trim()) || '';
+        erpState.betaSearch = input?.value.trim() || '';
         erpState.betaPage = 1;
         void loadBetaSurveys();
     });
@@ -1322,12 +1562,12 @@ function bindEvents() {
             setStatus(error instanceof Error ? error.message : '베타 코드 생성에 실패했습니다.', true);
         });
     });
-    (_g = document.getElementById('erpInquiryStatusFilter')) === null || _g === void 0 ? void 0 : _g.addEventListener('change', (event) => {
+    document.getElementById('erpInquiryStatusFilter')?.addEventListener('change', (event) => {
         erpState.inquiryStatus = event.target.value;
         erpState.inquiryPage = 1;
         void loadInquiries('general');
     });
-    (_h = document.getElementById('erpPartnershipStatusFilter')) === null || _h === void 0 ? void 0 : _h.addEventListener('change', (event) => {
+    document.getElementById('erpPartnershipStatusFilter')?.addEventListener('change', (event) => {
         erpState.partnershipStatus = event.target.value;
         erpState.partnershipPage = 1;
         void loadInquiries('partnership');

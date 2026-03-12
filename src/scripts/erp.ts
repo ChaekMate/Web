@@ -139,6 +139,7 @@ type UserDetailResponse = {
     created_at?: string | null;
     updated_at?: string | null;
   }>;
+  beta_surveys: BetaSurveyItem[];
 };
 
 type InquiryItem = {
@@ -229,6 +230,7 @@ const erpState = {
   selectedUserActivities: [] as UserDetailResponse['activities'],
   selectedUserActivityTotal: 0,
   selectedUserRecentInquiries: [] as UserDetailResponse['recent_inquiries'],
+  selectedUserBetaSurveys: [] as UserDetailResponse['beta_surveys'],
   inquirySearch: '',
   inquiryStatus: 'all',
   inquiryPage: 1,
@@ -360,6 +362,238 @@ function getUsageLevelLabel(level: string): string {
     first: '처음 사용',
   };
   return map[level] || level;
+}
+
+const BETA_SURVEY_PREVIEW_QUESTIONS = [
+  {
+    key: 'usageLevel',
+    answerLabel: '사용 빈도',
+    number: '01',
+    title: 'ChaekMate를 얼마나 자주 사용하셨나요?',
+    description: '현재 베타 이용 밀도를 확인하는 질문입니다.',
+    options: ['매일 또는 거의 매일', '주간 3회 이상', '이번이 사실상 첫 사용'],
+  },
+  {
+    key: 'mainPurpose',
+    answerLabel: '주 사용 목적',
+    number: '02',
+    title: '가장 자주 사용한 목적은 무엇이었나요?',
+    description: '해당되는 항목을 모두 골라주세요.',
+    options: ['도서 검색', 'AI 추천', '도서 상세 확인', '리뷰/문장 SNS', '추천 탐색', '가볍게 둘러보기'],
+    multiple: true,
+  },
+  {
+    key: 'mainFeature',
+    answerLabel: '가장 자주 사용한 기능',
+    number: '03',
+    title: '가장 자주 사용한 페이지 또는 기능은 무엇이었나요?',
+    description: '대표 동선을 한 가지 기준으로 확인하는 문항입니다.',
+    options: ['홈 화면', '검색', '추천 페이지', '도서 상세', '리뷰/문장 SNS', '도서 비교/토론'],
+  },
+  {
+    key: 'aiMatch',
+    answerLabel: 'AI 추천 적합도',
+    number: '04',
+    title: 'AI 추천 도서는 취향과 얼마나 잘 맞았나요?',
+    description: '개인화 추천의 체감 정확도를 확인합니다.',
+    options: ['매우 잘 맞았다', '대체로 잘 맞았다', '보통이었다', '잘 맞지 않았다', '전혀 맞지 않았다'],
+  },
+  {
+    key: 'searchEase',
+    answerLabel: '검색 편의성',
+    number: '05',
+    title: '검색 기능은 원하는 책을 찾기에 충분히 편리했나요?',
+    description: '검색 정확도와 필터 사용성을 함께 봅니다.',
+    options: ['매우 편리했다', '편리했다', '보통이었다', '불편했다', '매우 불편했다'],
+  },
+  {
+    key: 'detailValue',
+    answerLabel: '도서 상세 정보 도움도',
+    number: '06',
+    title: '도서 상세 페이지 정보는 책을 이해하는 데 도움이 되었나요?',
+    description: '상세 페이지의 정보 밀도와 설명 구조를 평가합니다.',
+    options: ['매우 도움이 됐다', '도움이 됐다', '보통이었다', '도움이 부족했다', '거의 도움되지 않았다'],
+  },
+  {
+    key: 'speedStability',
+    answerLabel: '속도와 안정성',
+    number: '07',
+    title: '페이지 속도와 전반적인 안정성은 어땠나요?',
+    description: '로딩 체감과 사용 중 끊김을 확인합니다.',
+    options: ['매우 안정적이었다', '대체로 괜찮았다', '보통이었다', '불안정했다', '매우 느리거나 불안정했다'],
+  },
+  {
+    key: 'uiReadability',
+    answerLabel: 'UI와 가독성',
+    number: '08',
+    title: '전반적인 UI와 텍스트 가독성은 어땠나요?',
+    description: '구성, 여백, 텍스트 읽기 편의성을 기준으로 평가해 주세요.',
+    options: ['매우 좋았다', '좋았다', '보통이었다', '아쉬웠다', '매우 아쉬웠다'],
+  },
+  {
+    key: 'overallSatisfaction',
+    answerLabel: '전반 만족도',
+    number: '09',
+    title: '전반적인 만족도는 어느 정도인가요?',
+    description: '이 문항이 저장용 만족도 점수로 사용됩니다.',
+    options: ['5점 · 매우 만족', '4점 · 만족', '3점 · 보통', '2점 · 아쉬움', '1점 · 많이 아쉬움'],
+  },
+  {
+    key: 'painPoints',
+    answerLabel: '아쉬웠던 점',
+    number: '10',
+    title: '아쉬웠던 점은 무엇이었나요?',
+    description: '해당되는 항목을 모두 골라주세요.',
+    options: ['AI 추천 정확도', '검색 정확도', '도서 정보 품질', '속도와 성능', 'UI와 가독성', '커뮤니티 기능', '로그인/계정 흐름', '특별히 없음'],
+    multiple: true,
+  },
+  {
+    key: 'launchIntent',
+    answerLabel: '정식 출시 후 사용 의향',
+    number: '11',
+    title: 'AI 모델 고도화 및 일부 기능 개선이 반영된 뒤 정식 출시된다면, ChaekMate를 계속 사용할 의향이 있나요?',
+    description: '개선 이후 기준의 재사용 의향을 확인하는 문항입니다.',
+    options: ['반드시 사용할 것 같다', '사용할 것 같다', '보통이다', '잘 모르겠다', '사용하지 않을 것 같다'],
+  },
+  {
+    key: 'coinAcceptance',
+    answerLabel: '코인 시스템 수용도',
+    number: '12',
+    title: 'AI 기능을 위해 코인 시스템이 도입된다면 어느 정도까지는 수용 가능하신가요?',
+    description: '유료화 구조에 대한 기본 수용도를 확인합니다.',
+    options: ['충분히 수용 가능하다', '조건부로 수용 가능하다', '보통이다', '부담된다', '사용하지 않을 것 같다'],
+  },
+  {
+    key: 'coinPrice',
+    answerLabel: '코인 10개 적정 가격',
+    number: '13',
+    title: '코인 10개 기준 가장 적절하다고 느끼는 가격대는 무엇인가요?',
+    description: '초기 가격대 설정을 위한 문항입니다.',
+    options: ['1,000원', '1,500원', '2,000원', '2,500원', '3,000원'],
+  },
+] as const;
+
+type ParsedBetaSurveyPreview = {
+  answers: Record<string, string>;
+  additionalOpinion: string;
+};
+
+function getParsedSurveySelections(
+  question: (typeof BETA_SURVEY_PREVIEW_QUESTIONS)[number],
+  parsed: ParsedBetaSurveyPreview,
+): string[] {
+  const answer = parsed.answers[question.answerLabel] || '';
+  if (!answer) return [];
+  const isMultiple = 'multiple' in question && Boolean((question as { multiple?: boolean }).multiple);
+
+  if (!isMultiple) {
+    return [answer.trim()].filter(Boolean);
+  }
+
+  return answer
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function parseStructuredBetaSurvey(item: BetaSurveyItem): ParsedBetaSurveyPreview {
+  const answers: Record<string, string> = {
+    '사용 빈도': ({
+      daily: '매일 또는 거의 매일',
+      weekly: '주간 3회 이상',
+      first: '이번이 사실상 첫 사용',
+    } as Record<string, string>)[item.usage_level] || item.usage_level,
+    '전반 만족도': `${Math.max(1, Math.min(5, Number(item.satisfaction) || 0))}점`,
+  };
+  const lines = String(item.opinion || '').split('\n');
+  let isAdditionalSection = false;
+  const additionalLines: string[] = [];
+
+  lines.forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) {
+      if (isAdditionalSection) additionalLines.push('');
+      return;
+    }
+    if (line === '[추가 의견]') {
+      isAdditionalSection = true;
+      return;
+    }
+    if (line.startsWith('[')) return;
+    if (isAdditionalSection) {
+      additionalLines.push(line);
+      return;
+    }
+    const matched = line.match(/^- (.+?): (.+)$/);
+    if (!matched) return;
+    answers[matched[1].trim()] = matched[2].trim();
+  });
+
+  const satisfactionLabel = `${Math.max(1, Math.min(5, Number(item.satisfaction) || 0))}점`;
+  if (!answers['전반 만족도'] || answers['전반 만족도'] === satisfactionLabel) {
+    const satisfactionMap: Record<number, string> = {
+      5: '5점 · 매우 만족',
+      4: '4점 · 만족',
+      3: '3점 · 보통',
+      2: '2점 · 아쉬움',
+      1: '1점 · 많이 아쉬움',
+    };
+    answers['전반 만족도'] = satisfactionMap[Math.max(1, Math.min(5, Number(item.satisfaction) || 0))] || satisfactionLabel;
+  }
+
+  return {
+    answers,
+    additionalOpinion: additionalLines.join('\n').trim() || '없음',
+  };
+}
+
+function renderBetaSurveyPreview(item: BetaSurveyItem, user: UserSummary): string {
+  const parsed = parseStructuredBetaSurvey(item);
+  return `
+    <article class="erp-survey-preview">
+      <div class="erp-item-top">
+        <h5 class="erp-item-title">${escapeHtml(item.nickname || user.nickname || user.name || '사용자')}</h5>
+        <span class="erp-badge completed">만족도 ${Math.max(1, Math.min(5, Number(item.satisfaction) || 0))}/5</span>
+      </div>
+      <div class="erp-fact-row" style="margin-bottom:14px;">
+        ${renderFact('사용 빈도', getUsageLevelLabel(item.usage_level))}
+        ${renderFact('작성일', formatDate(item.created_at))}
+      </div>
+      <div class="erp-survey-preview-body">
+        ${BETA_SURVEY_PREVIEW_QUESTIONS.map((question) => {
+          const selectedAnswers = getParsedSurveySelections(question, parsed);
+          return `
+            <section class="erp-survey-question">
+              <div class="erp-survey-question-head">
+                <span class="erp-survey-question-number">${question.number}</span>
+                <div>
+                  <h6>${escapeHtml(question.title)}</h6>
+                  <p>${escapeHtml(question.description)}</p>
+                </div>
+              </div>
+              <div class="erp-survey-options">
+                ${question.options.map((option) => `
+                  <span class="erp-survey-option ${selectedAnswers.includes(option) ? 'is-selected' : ''}">
+                    ${escapeHtml(option)}
+                  </span>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        }).join('')}
+        <section class="erp-survey-question">
+          <div class="erp-survey-question-head">
+            <span class="erp-survey-question-number">14</span>
+            <div>
+              <h6>추가 의견</h6>
+              <p>선택적으로 남긴 자유 의견입니다.</p>
+            </div>
+          </div>
+          <div class="erp-survey-opinion">${escapeHtml(parsed.additionalOpinion || '없음').replace(/\n/g, '<br>')}</div>
+        </section>
+      </div>
+    </article>
+  `;
 }
 
 function getActivityGroupMeta(kind: string): { key: string; title: string; icon: string } {
@@ -872,6 +1106,7 @@ async function loadUserDetail(userId: number, append = false): Promise<void> {
   erpState.selectedUserDetail = data.user;
   erpState.selectedUserActivityTotal = data.activity_total;
   erpState.selectedUserRecentInquiries = data.recent_inquiries;
+  erpState.selectedUserBetaSurveys = data.beta_surveys;
   erpState.selectedUserActivities = append ? [...erpState.selectedUserActivities, ...data.activities] : data.activities;
   renderUserDetail();
 }
@@ -1357,33 +1592,65 @@ function renderBetaSurveyDetail(): void {
   detailEl.innerHTML = `
     <div class="erp-detail-stack">
       <section class="erp-detail-card">
-        <h5>응답 기본 정보</h5>
+        <h5>응답자 정보</h5>
         <dl>
           <div class="erp-key-value"><dt>설문 번호</dt><dd>#${item.id}</dd></div>
           <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.nickname)}</dd></div>
           <div class="erp-key-value"><dt>실명</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
           <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
+          <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(item.user_phone_number || '-')}</dd></div>
+          <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(item.user_birth_date))}</dd></div>
+          <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(item.user_gender_label || item.user_gender))}</dd></div>
           <div class="erp-key-value"><dt>사용 빈도</dt><dd>${escapeHtml(getUsageLevelLabel(item.usage_level))}</dd></div>
           <div class="erp-key-value"><dt>만족도</dt><dd>${item.satisfaction}/5</dd></div>
           <div class="erp-key-value"><dt>제출일</dt><dd>${formatDate(item.created_at)}</dd></div>
         </dl>
       </section>
       <section class="erp-detail-card">
-        <h5>작성자 정보</h5>
-        <dl>
-          <div class="erp-key-value"><dt>이름</dt><dd>${escapeHtml(item.user_name || '-')}</dd></div>
-          <div class="erp-key-value"><dt>닉네임</dt><dd>${escapeHtml(item.user_nickname || item.nickname || '-')}</dd></div>
-          <div class="erp-key-value"><dt>이메일</dt><dd>${escapeHtml(item.user_email || '-')}</dd></div>
-          <div class="erp-key-value"><dt>전화번호</dt><dd>${escapeHtml(item.user_phone_number || '-')}</dd></div>
-          <div class="erp-key-value"><dt>생년월일</dt><dd>${escapeHtml(formatDateOnly(item.user_birth_date))}</dd></div>
-          <div class="erp-key-value"><dt>성별</dt><dd>${escapeHtml(getGenderLabel(item.user_gender_label || item.user_gender))}</dd></div>
-        </dl>
-      </section>
-      <section class="erp-detail-card">
-        <h5>자유 의견</h5>
-        <div class="erp-fact-row">
-          ${renderFact('의견', item.opinion)}
-        </div>
+        <h5>설문 응답 미리보기</h5>
+        ${renderBetaSurveyPreview(item, {
+          id: 0,
+          name: item.user_name || '사용자',
+          nickname: item.user_nickname || item.nickname || null,
+          email: item.user_email || '',
+          phone_number: item.user_phone_number || null,
+          birth_date: item.user_birth_date || null,
+          gender: item.user_gender || null,
+          gender_label: item.user_gender_label || null,
+          profile_image: null,
+          oauth_provider: 'local',
+          is_admin: false,
+          is_active: true,
+          created_at: null,
+          updated_at: null,
+          last_activity_at: null,
+          consents: {
+            email_notice: false,
+            sms_notice: false,
+            marketing_notice: false,
+            personalization_status: '-',
+          },
+          taste_profile: {
+            ready: false,
+            summary: null,
+            confidence_score: 0,
+            updated_at: null,
+          },
+          activity_counts: {
+            inquiries: 0,
+            recommendations: 0,
+            discussions: 0,
+            sentence_posts: 0,
+            sentence_comments: 0,
+            sentence_actions: 0,
+          },
+          ai_token_usage: {
+            estimated_total: 0,
+            estimated_30d: 0,
+            estimated_total_cost_krw: 0,
+            estimated_30d_cost_krw: 0,
+          },
+        })}
       </section>
     </div>
   `;
