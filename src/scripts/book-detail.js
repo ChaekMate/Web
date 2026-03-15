@@ -8,6 +8,7 @@ let currentWishlistItemId = null;
 let isWishlistActive = false;
 let revealedSpoilerReviewIds = new Set();
 let currentBookReviews = [];
+let pendingReviewFocusId = null;
 function revealSpoilerReview(reviewId) {
     if (!reviewId)
         return;
@@ -111,8 +112,15 @@ async function fetchAndRenderBookReviews(bookId) {
         }
         const items = Array.isArray(result.data?.items) ? result.data?.items : [];
         currentBookReviews = items.map(mapServerReviewToStored);
+        if (pendingReviewFocusId) {
+            const targetReview = currentBookReviews.find((item) => String(item.id) === pendingReviewFocusId);
+            if (targetReview?.hasSpoiler) {
+                revealedSpoilerReviewIds.add(pendingReviewFocusId);
+            }
+        }
         renderLocalReviewSummary(currentBookReviews);
         renderLocalReviewList(currentBookReviews);
+        focusTargetReviewIfNeeded();
         const average = Number(result.data?.summary?.average_rating || 0);
         const count = Number(result.data?.summary?.review_count || 0);
         setBookRatingUI(Number.isFinite(average) ? average : 0, Number.isFinite(count) ? Math.max(0, count) : 0);
@@ -339,6 +347,32 @@ function renderLocalReviews(book) {
 function getBookIdFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('id');
+}
+function getRequestedTabFromUrl() {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'description' || tab === 'author' || tab === 'reviews')
+        return tab;
+    return null;
+}
+function getTargetReviewIdFromUrl() {
+    const reviewId = new URLSearchParams(window.location.search).get('targetReviewId');
+    if (!reviewId)
+        return null;
+    const normalized = reviewId.trim();
+    return normalized.length > 0 ? normalized : null;
+}
+function focusTargetReviewIfNeeded() {
+    if (!pendingReviewFocusId)
+        return;
+    const targetReview = document.querySelector(`.review-item[data-review-id="${pendingReviewFocusId}"]`);
+    if (!targetReview)
+        return;
+    targetReview.classList.add('review-item-highlight');
+    targetReview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => {
+        targetReview.classList.remove('review-item-highlight');
+    }, 2200);
+    pendingReviewFocusId = null;
 }
 // 책 데이터 로드 및 렌더링
 async function loadBookData() {
@@ -601,8 +635,13 @@ function renderBookData(book) {
     const authorNotice = document.getElementById('authorNotice');
     if (authorNotice)
         authorNotice.textContent = '';
+    pendingReviewFocusId = getTargetReviewIdFromUrl();
+    const requestedTab = getRequestedTabFromUrl();
     const activeTab = document.querySelector('.tab-btn.active')?.getAttribute('data-tab');
-    if (activeTab !== 'description' && activeTab !== 'author' && activeTab !== 'reviews')
+    if (requestedTab) {
+        activateTab(requestedTab);
+    }
+    else if (activeTab !== 'description' && activeTab !== 'author' && activeTab !== 'reviews')
         activateTab('description');
     // 페이지 타이틀
     document.title = `${book.title} - ChaekMate`;

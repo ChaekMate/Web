@@ -288,11 +288,14 @@ function renderReviews(items: ReviewsPageResponse['data']['items']): void {
             const rating = Number(review.rating || 0);
             const badgeText = rating > 0 ? `별점 ${rating}점` : escapeHtml(review.theme || '리뷰');
             const bookId = Number(review.book?.id || 0);
-            const ctaText = bookId > 0 ? '상세보기' : '-';
-            const ctaDisabled = bookId > 0 ? '' : 'disabled';
+            const reviewId = Number(review.id || 0);
+            const clickableClass = bookId > 0 ? ' is-clickable' : '';
+            const interactionAttrs = bookId > 0
+                ? `data-book-id="${bookId}" data-review-id="${reviewId}" tabindex="0" role="button" aria-label="${bookTitle} 리뷰 보기"`
+                : '';
 
             return `
-                <article class="review-card" data-review-id="${review.id}">
+                <article class="review-card${clickableClass}" data-review-id="${review.id}" ${interactionAttrs}>
                     <div class="review-head">
                         <span class="review-date">${formatDate(review.created_at)}</span>
                         <span class="review-stars">${badgeText}</span>
@@ -305,23 +308,29 @@ function renderReviews(items: ReviewsPageResponse['data']['items']): void {
                         </div>
                     </div>
                     <p class="review-body">${summary}</p>
-                    <div class="review-foot">
-                        <div class="icon-row">
-                            <i class="fa-regular fa-heart"></i>
-                            <i class="fa-regular fa-comment"></i>
-                        </div>
-                        <button class="link-btn" type="button" data-book-id="${bookId}" ${ctaDisabled}>${ctaText}</button>
-                    </div>
                 </article>
             `;
         })
         .join('');
 
-    reviewsGrid.querySelectorAll('.link-btn[data-book-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const bookId = Number((btn as HTMLElement).getAttribute('data-book-id') || 0);
-            if (!bookId) return;
-            window.location.href = `/book-detail.html?id=${bookId}`;
+    const navigateToReview = (target: HTMLElement): void => {
+        const bookId = Number(target.getAttribute('data-book-id') || 0);
+        const reviewId = Number(target.getAttribute('data-review-id') || 0);
+        if (!bookId) return;
+        const reviewQuery = reviewId > 0 ? `&targetReviewId=${reviewId}` : '';
+        window.location.href = `/book-detail.html?id=${bookId}&tab=reviews${reviewQuery}`;
+    };
+
+    reviewsGrid.querySelectorAll('.review-card[data-book-id]').forEach((card) => {
+        card.addEventListener('click', () => {
+            navigateToReview(card as HTMLElement);
+        });
+
+        card.addEventListener('keydown', (event: Event) => {
+            const keyEvent = event as KeyboardEvent;
+            if (keyEvent.key !== 'Enter' && keyEvent.key !== ' ') return;
+            keyEvent.preventDefault();
+            navigateToReview(card as HTMLElement);
         });
     });
 }
@@ -953,11 +962,29 @@ function getInitialTabFromHash(): MyPageTabName {
     return 'reviews';
 }
 
+function initFollowStatLinks(): void {
+    document.querySelectorAll<HTMLElement>('.stat-link[data-follow-tab]').forEach((item) => {
+        const move = (): void => {
+            const tab = item.dataset.followTab;
+            if (tab !== 'followers' && tab !== 'following') return;
+            window.location.href = `/follow-list.html?tab=${tab}`;
+        };
+
+        item.addEventListener('click', move);
+        item.addEventListener('keydown', (event: KeyboardEvent) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            move();
+        });
+    });
+}
+
 async function initMyPage(): Promise<void> {
     if (!ensureLogin()) return;
 
     initTabs();
     initSearch();
+    initFollowStatLinks();
     initActions();
     initSettingsActions();
     initPaginationActions();

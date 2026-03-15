@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- 페이지별 CSS -->
-    <link rel="stylesheet" href="/src/styles/compare.css?v=20260228k">
+    <link rel="stylesheet" href="/src/styles/compare.css?v=20260314a">
     <link rel="stylesheet" href="/src/styles/header.css">
     <link rel="stylesheet" href="/src/styles/footer.css">
 </head>
@@ -90,7 +90,37 @@
 
             <!-- 로딩 상태 -->
             <div class="loading-state" id="loadingState" style="display: none;">
-                <p>도서 정보를 불러오는 중...</p>
+                <div class="compare-loading-panel">
+                    <span class="compare-loading-badge">비교 준비 중</span>
+                    <h2 class="compare-loading-title">선택한 도서를 분석하고 있습니다</h2>
+                    <p class="compare-loading-description">가격, 평점, 적합도와 AI 코멘트를 차례대로 정리하고 있습니다. 잠시만 기다려주세요.</p>
+                    <div class="compare-loading-progress" aria-hidden="true">
+                        <span class="compare-loading-progress-bar"></span>
+                    </div>
+                    <div class="compare-loading-grid" aria-hidden="true">
+                        <div class="compare-loading-card">
+                            <div class="compare-loading-cover"></div>
+                            <div class="compare-loading-line compare-loading-line-title"></div>
+                            <div class="compare-loading-line"></div>
+                            <div class="compare-loading-line"></div>
+                            <div class="compare-loading-line compare-loading-line-short"></div>
+                        </div>
+                        <div class="compare-loading-card">
+                            <div class="compare-loading-cover"></div>
+                            <div class="compare-loading-line compare-loading-line-title"></div>
+                            <div class="compare-loading-line"></div>
+                            <div class="compare-loading-line"></div>
+                            <div class="compare-loading-line compare-loading-line-short"></div>
+                        </div>
+                        <div class="compare-loading-card">
+                            <div class="compare-loading-cover"></div>
+                            <div class="compare-loading-line compare-loading-line-title"></div>
+                            <div class="compare-loading-line"></div>
+                            <div class="compare-loading-line"></div>
+                            <div class="compare-loading-line compare-loading-line-short"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- 에러 상태 -->
@@ -111,6 +141,6 @@
     </main>
     <script type="module" src="/src/scripts/header.js"></script>
     <script type="module" src="/src/scripts/footer.js"></script>
-    <script type="module" src="/src/scripts/compare.js?v=20260228l"></script>
+    <script type="module" src="/src/scripts/compare.js?v=20260315b"></script>
 </body>
 </html>

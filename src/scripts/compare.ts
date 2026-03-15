@@ -65,6 +65,7 @@ interface PersonalizedBookFit {
     blended_fit_score?: number;
     ai_pros?: string[];
     ai_cons?: string[];
+    ai_comment?: string;
 }
 
 interface PersonalizedCompareResponse {
@@ -611,6 +612,7 @@ async function compareBooks(bookIds: number[]): Promise<void> {
         loadingState.style.display = 'block';
         errorState.style.display = 'none';
         compareContainer.style.display = 'none';
+        loadingState.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         await hydrateSelectedBooks(bookIds);
         let usedPersonalized = false;
@@ -809,6 +811,10 @@ function getStarRating(rating: number): string {
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
 }
 
+function renderMultilineComment(value: string): string {
+    return escapeHtml(value || '').replace(/\n/g, '<br>');
+}
+
 // 비교 테이블 렌더링 (카드형)
 function renderTable(
     books: Book[],
@@ -834,7 +840,8 @@ function renderTable(
         const isRecommended = personalizedMeta?.recommendedBookId === book.id;
         
         let cardClass = 'book-compare-card';
-        if (isRecommended || (!personalizedMeta && isLowestPrice)) cardClass += ' best-price';
+        if (isRecommended) cardClass += ' recommended-card';
+        else if (!personalizedMeta && isLowestPrice) cardClass += ' best-price';
         if (isHighestRating) cardClass += ' best-rating';
         
         const badges = [];
@@ -907,9 +914,9 @@ function renderTable(
                     </div>
                     ` : ''}
                     
-                    ${book.description ? `
-                    <div class="card-description">
-                        ${escapeHtml(book.description.length > 150 ? book.description.substring(0, 150) + '...' : book.description)}
+                    ${fit?.ai_comment ? `
+                    <div class="card-description ai-comment-box">
+                        ${renderMultilineComment(fit.ai_comment)}
                     </div>
                     ` : ''}
                 </div>

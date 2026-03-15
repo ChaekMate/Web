@@ -14,6 +14,8 @@ interface Book {
     cover_image: string;
     rating: number;
     theme: string;
+    category?: string;
+    category_code?: string;
     ranking: number;
     ranking_change?: number;
 }
@@ -29,19 +31,19 @@ interface BestsellerResponse {
     total?: number;
     filters?: {
         period: string;
-        theme: string | null;
+        category: string | null;
     };
 }
 
 // 현재 필터 상태
 let currentFilters = {
     period: 'all',
-    theme: 'all'
+    category: 'all'
 };
 
 // API 호출: 베스트셀러 조회
 async function loadBestsellers(): Promise<void> {
-    console.log(`베스트셀러 로드: 기간=${currentFilters.period}, 테마=${currentFilters.theme}`);
+    console.log(`베스트셀러 로드: 기간=${currentFilters.period}, 카테고리=${currentFilters.category}`);
     
     showLoading();
     
@@ -56,9 +58,9 @@ async function loadBestsellers(): Promise<void> {
             params.append('period', currentFilters.period);
         }
         
-        // 테마 필터
-        if (currentFilters.theme && currentFilters.theme !== 'all') {
-            params.append('theme', currentFilters.theme);
+        // 카테고리 필터
+        if (currentFilters.category && currentFilters.category !== 'all') {
+            params.append('category', currentFilters.category);
         }
         
         const response = await fetch(`${BESTSELLER_API_BASE_URL}/books/popular?${params.toString()}`);
@@ -94,7 +96,7 @@ function renderBooks(books: Book[]): void {
                     <img src="${book.cover_image}" alt="${book.title}">
                 </div>
                 <div class="book-info">
-                    <p class="book-category">${getThemeLabel(book.theme)}</p>
+                    <p class="book-category">${book.category || getThemeLabel(book.theme)}</p>
                     <h3 class="book-title">${book.title}</h3>
                     <p class="book-author">${book.author}</p>
                     <p class="book-publisher">${book.publisher}</p>
@@ -257,13 +259,13 @@ function initFilters(): void {
         });
     });
 
-    // 테마 필터
-    const themeSelect = document.getElementById('themeFilter') as HTMLSelectElement;
+    // 카테고리 필터
+    const categorySelect = document.getElementById('categoryFilter') as HTMLSelectElement;
     
-    if (themeSelect) {
-        themeSelect.addEventListener('change', () => {
-            currentFilters.theme = themeSelect.value;
-            console.log('🔍 테마 필터 변경:', themeSelect.value);
+    if (categorySelect) {
+        categorySelect.addEventListener('change', () => {
+            currentFilters.category = categorySelect.value;
+            console.log('🔍 카테고리 필터 변경:', categorySelect.value);
             loadBestsellers();
         });
     }

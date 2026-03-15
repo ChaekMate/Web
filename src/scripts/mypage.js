@@ -134,17 +134,20 @@ function renderReviews(items) {
     }
     reviewsGrid.innerHTML = items
         .map((review) => {
-        const bookTitle = escapeHtml(review.book?.title || '도서 정보 없음');
-        const bookAuthor = escapeHtml(review.book?.author || '-');
-        const bookCover = escapeHtml(review.book?.cover_image || 'https://via.placeholder.com/120x160?text=Book');
-        const summary = escapeHtml(review.summary || review.message || '-');
-        const rating = Number(review.rating || 0);
-        const badgeText = rating > 0 ? `별점 ${rating}점` : escapeHtml(review.theme || '리뷰');
-        const bookId = Number(review.book?.id || 0);
-        const ctaText = bookId > 0 ? '상세보기' : '-';
-        const ctaDisabled = bookId > 0 ? '' : 'disabled';
-        return `
-                <article class="review-card" data-review-id="${review.id}">
+            const bookTitle = escapeHtml(review.book?.title || '도서 정보 없음');
+            const bookAuthor = escapeHtml(review.book?.author || '-');
+            const bookCover = escapeHtml(review.book?.cover_image || 'https://via.placeholder.com/120x160?text=Book');
+            const summary = escapeHtml(review.summary || review.message || '-');
+            const rating = Number(review.rating || 0);
+            const badgeText = rating > 0 ? `별점 ${rating}점` : escapeHtml(review.theme || '리뷰');
+            const bookId = Number(review.book?.id || 0);
+            const reviewId = Number(review.id || 0);
+            const clickableClass = bookId > 0 ? ' is-clickable' : '';
+            const interactionAttrs = bookId > 0
+                ? `data-book-id="${bookId}" data-review-id="${reviewId}" tabindex="0" role="button" aria-label="${bookTitle} 리뷰 보기"`
+                : '';
+            return `
+                <article class="review-card${clickableClass}" data-review-id="${review.id}" ${interactionAttrs}>
                     <div class="review-head">
                         <span class="review-date">${formatDate(review.created_at)}</span>
                         <span class="review-stars">${badgeText}</span>
@@ -157,23 +160,29 @@ function renderReviews(items) {
                         </div>
                     </div>
                     <p class="review-body">${summary}</p>
-                    <div class="review-foot">
-                        <div class="icon-row">
-                            <i class="fa-regular fa-heart"></i>
-                            <i class="fa-regular fa-comment"></i>
-                        </div>
-                        <button class="link-btn" type="button" data-book-id="${bookId}" ${ctaDisabled}>${ctaText}</button>
-                    </div>
                 </article>
             `;
-    })
+        })
         .join('');
-    reviewsGrid.querySelectorAll('.link-btn[data-book-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const bookId = Number(btn.getAttribute('data-book-id') || 0);
-            if (!bookId)
+
+    const navigateToReview = (target) => {
+        const bookId = Number(target.getAttribute('data-book-id') || 0);
+        const reviewId = Number(target.getAttribute('data-review-id') || 0);
+        if (!bookId)
+            return;
+        const reviewQuery = reviewId > 0 ? `&targetReviewId=${reviewId}` : '';
+        window.location.href = `/book-detail.html?id=${bookId}&tab=reviews${reviewQuery}`;
+    };
+
+    reviewsGrid.querySelectorAll('.review-card[data-book-id]').forEach((card) => {
+        card.addEventListener('click', () => {
+            navigateToReview(card);
+        });
+        card.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ')
                 return;
-            window.location.href = `/book-detail.html?id=${bookId}`;
+            event.preventDefault();
+            navigateToReview(card);
         });
     });
 }
@@ -736,11 +745,29 @@ function getInitialTabFromHash() {
         return hash;
     return 'reviews';
 }
+function initFollowStatLinks() {
+    document.querySelectorAll('.stat-link[data-follow-tab]').forEach((item) => {
+        const move = () => {
+            const tab = item.dataset.followTab;
+            if (tab !== 'followers' && tab !== 'following')
+                return;
+            window.location.href = `/follow-list.html?tab=${tab}`;
+        };
+        item.addEventListener('click', move);
+        item.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ')
+                return;
+            event.preventDefault();
+            move();
+        });
+    });
+}
 async function initMyPage() {
     if (!ensureLogin())
         return;
     initTabs();
     initSearch();
+    initFollowStatLinks();
     initActions();
     initSettingsActions();
     initPaginationActions();

@@ -95,6 +95,7 @@ let currentWishlistItemId: number | null = null;
 let isWishlistActive = false;
 let revealedSpoilerReviewIds = new Set<string>();
 let currentBookReviews: StoredReview[] = [];
+let pendingReviewFocusId: string | null = null;
 
 function revealSpoilerReview(reviewId: string): void {
     if (!reviewId) return;
@@ -202,8 +203,16 @@ async function fetchAndRenderBookReviews(bookId: number): Promise<void> {
         const items = Array.isArray(result.data?.items) ? result.data?.items : [];
         currentBookReviews = items.map(mapServerReviewToStored);
 
+        if (pendingReviewFocusId) {
+            const targetReview = currentBookReviews.find((item) => String(item.id) === pendingReviewFocusId);
+            if (targetReview?.hasSpoiler) {
+                revealedSpoilerReviewIds.add(pendingReviewFocusId);
+            }
+        }
+
         renderLocalReviewSummary(currentBookReviews);
         renderLocalReviewList(currentBookReviews);
+        focusTargetReviewIfNeeded();
 
         const average = Number(result.data?.summary?.average_rating || 0);
         const count = Number(result.data?.summary?.review_count || 0);
@@ -447,6 +456,35 @@ function renderLocalReviews(book: BookData): void {
 function getBookIdFromUrl(): string | null {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('id');
+}
+
+function getRequestedTabFromUrl(): string | null {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'description' || tab === 'author' || tab === 'reviews') return tab;
+    return null;
+}
+
+function getTargetReviewIdFromUrl(): string | null {
+    const reviewId = new URLSearchParams(window.location.search).get('targetReviewId');
+    if (!reviewId) return null;
+    const normalized = reviewId.trim();
+    return normalized.length > 0 ? normalized : null;
+}
+
+function focusTargetReviewIfNeeded(): void {
+    if (!pendingReviewFocusId) return;
+
+    const targetReview = document.querySelector(`.review-item[data-review-id="${pendingReviewFocusId}"]`) as HTMLElement | null;
+    if (!targetReview) return;
+
+    targetReview.classList.add('review-item-highlight');
+    targetReview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    window.setTimeout(() => {
+        targetReview.classList.remove('review-item-highlight');
+    }, 2200);
+
+    pendingReviewFocusId = null;
 }
 
 // 책 데이터 로드 및 렌더링
@@ -724,8 +762,14 @@ function renderBookData(book: BookData): void {
     const authorNotice = document.getElementById('authorNotice');
     if (authorNotice) authorNotice.textContent = '';
 
+    pendingReviewFocusId = getTargetReviewIdFromUrl();
+    const requestedTab = getRequestedTabFromUrl();
     const activeTab = document.querySelector('.tab-btn.active')?.getAttribute('data-tab');
-    if (activeTab !== 'description' && activeTab !== 'author' && activeTab !== 'reviews') activateTab('description');
+    if (requestedTab) {
+        activateTab(requestedTab);
+    } else if (activeTab !== 'description' && activeTab !== 'author' && activeTab !== 'reviews') {
+        activateTab('description');
+    }
 
     // 페이지 타이틀
     document.title = `${book.title} - ChaekMate`;

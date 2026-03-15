@@ -184,11 +184,24 @@ function renderHighlightedField(value: string, field: 'title' | 'author' | 'publ
     return shouldHighlightField(field) ? highlightText(value, currentKeyword) : escapeHtml(value);
 }
 
+function renderTitleField(value: string): string {
+    const raw = String(value || '');
+    const maxLength = 28;
+    if (raw.length <= maxLength) {
+        return renderHighlightedField(raw, 'title');
+    }
+
+    const visible = raw.slice(0, maxLength).trimEnd();
+    const rendered = shouldHighlightField('title')
+        ? highlightText(visible, currentKeyword)
+        : escapeHtml(visible);
+
+    return `${rendered}<span class="book-title-ellipsis">...</span>`;
+}
+
 function renderPublishedDate(value?: string | null): string {
     const text = String(value || '').trim();
-    if (!text) {
-        return '<span class="book-submeta-fallback">출간일은 제휴 링크에서 확인</span>';
-    }
+    if (!text) return '';
     return `<span class="book-submeta-label">출간일</span><span class="book-submeta-value">${escapeHtml(text)}</span>`;
 }
 
@@ -531,13 +544,15 @@ function renderSearchResults(books: Book[], total: number): void {
                 <div class="book-cover-wrapper">
                     <img class="book-cover" src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}" onerror="this.src='https://via.placeholder.com/300x400?text=Book'">
                 </div>
-                <h3 class="book-title">${renderHighlightedField(book.title, 'title')}</h3>
-                <p class="book-meta">
-                    <span class="book-meta-field">${renderHighlightedField(book.author, 'author')}</span>
-                    <span class="book-meta-separator">·</span>
-                    <span class="book-meta-field">${renderHighlightedField(book.publisher, 'publisher')}</span>
+                <h3 class="book-title">${renderTitleField(book.title)}</h3>
+                <p class="book-author">
+                    <span class="book-author-label">저자</span>
+                    <span class="book-author-name">${renderHighlightedField(book.author, 'author')}</span>
                 </p>
-                <p class="book-submeta">${renderPublishedDate(book.published_date)}</p>
+                <p class="book-publisher">
+                    <span class="book-publisher-label">출판사</span>
+                    <span class="book-publisher-name">${renderHighlightedField(book.publisher, 'publisher')}</span>
+                </p>
                 <div class="book-rating">
                     <span class="stars">${createStars(displayRating)}</span>
                     <span class="rating-score">${displayRating.toFixed(1)}</span>
