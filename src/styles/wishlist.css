@@ -1,7 +1,74 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.page-header {
+    border-bottom: 1px solid var(--cm-border-strong);
+}
+
+.page-title {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.03em;
+}
+
+.page-description,
+.empty-submessage,
+.item-author,
+.item-description {
+    color: var(--cm-text-muted);
+}
+
+.wishlist-item {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.wishlist-item:hover {
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.item-image img {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-md);
+}
+
+.btn-purchase,
+.btn-primary {
+    border: 1px solid var(--cm-accent);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+}
+
+.btn-delete {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+}
+
+.btn-delete:hover {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+}
+
+.recommended-section {
+    border-top: 1px solid var(--cm-border-strong);
 }
 
 body {

@@ -1,3 +1,5 @@
+@import url('./design-kit.css');
+
 * {
   margin: 0;
   padding: 0;
@@ -5,20 +7,20 @@
 }
 
 :root {
-  --beta-bg: #f5f7fb;
-  --beta-card: #ffffff;
-  --beta-border: #d8dde6;
-  --beta-text: #111827;
-  --beta-subtle: #4b5563;
-  --beta-primary: #111827;
-  --beta-primary-hover: #1f2937;
+  --beta-bg: var(--cm-surface-soft);
+  --beta-card: var(--cm-surface);
+  --beta-border: var(--cm-border);
+  --beta-text: var(--cm-text);
+  --beta-subtle: var(--cm-text-muted);
+  --beta-primary: var(--cm-black);
+  --beta-primary-hover: var(--cm-stone-700);
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  font-family: var(--cm-font-sans);
   line-height: 1.6;
-  color: #000;
-  background-color: #fff;
+  color: var(--cm-text);
+  background-color: var(--cm-surface);
 }
 
 .beta-main {
@@ -65,7 +67,7 @@ button {
   padding: 12px 18px;
   border: 1px solid var(--beta-border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--cm-surface);
   color: var(--beta-primary);
   font-weight: 700;
   transition: all 0.18s ease;
@@ -92,8 +94,8 @@ button {
   gap: 12px;
   padding: 22px 24px;
   border: 1px solid var(--beta-border);
-  border-radius: 18px;
-  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  border-radius: var(--cm-radius-lg);
+  background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
 }
 
 .beta-guide-card h2 {
@@ -135,7 +137,7 @@ button {
 .beta-log-panel {
   background: var(--beta-card);
   border: 1px solid var(--beta-border);
-  border-radius: 18px;
+  border-radius: var(--cm-radius-lg);
   padding: 28px;
 }
 
@@ -151,7 +153,7 @@ button {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #64748b;
+  color: var(--cm-text-muted);
   margin-bottom: 12px;
   text-transform: uppercase;
 }
@@ -187,7 +189,7 @@ button {
   font-weight: 700;
   font-size: 14px;
   color: var(--beta-primary);
-  background: #fff;
+  background: var(--cm-surface);
   transition: all 0.18s ease;
 }
 
@@ -207,8 +209,8 @@ button {
 
 .beta-hero-image {
   min-height: 180px;
-  background: #111827;
-  border-radius: 14px;
+  background: var(--cm-black);
+  border-radius: var(--cm-radius-md);
   overflow: hidden;
 }
 
@@ -543,4 +545,68 @@ button {
   .beta-question-head {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==================== DESIGN KIT PHASE 3 ==================== */
+.beta-main {
+  background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 100%);
+}
+
+.beta-card,
+.beta-form,
+.beta-section,
+.beta-log-panel,
+.beta-guide-card,
+.beta-feature-card,
+.beta-option-card {
+  border-radius: var(--cm-radius-lg);
+  box-shadow: var(--cm-shadow-soft);
+}
+
+.beta-hero {
+  align-items: stretch;
+}
+
+.beta-hero-image,
+.beta-feature-card,
+.beta-option-card {
+  overflow: hidden;
+}
+
+.beta-btn,
+.beta-tab-btn {
+  border-radius: var(--cm-radius-pill);
+}
+
+.beta-btn,
+.beta-tab-btn,
+.beta-option-card {
+  transition:
+    transform var(--cm-duration-fast) var(--cm-ease-standard),
+    background-color var(--cm-duration-fast) var(--cm-ease-standard),
+    color var(--cm-duration-fast) var(--cm-ease-standard),
+    border-color var(--cm-duration-fast) var(--cm-ease-standard),
+    box-shadow var(--cm-duration-fast) var(--cm-ease-standard);
+}
+
+.beta-btn:hover,
+.beta-tab-btn:hover,
+.beta-option-card:hover {
+  transform: translateY(-1px);
+}
+
+.beta-field input,
+.beta-field textarea,
+.beta-field select {
+  min-height: 52px;
+}
+
+.beta-field textarea {
+  min-height: 160px;
+}
+
+.beta-guide-grid,
+.beta-tab-shell,
+.beta-shell {
+  gap: var(--cm-space-6);
 }

@@ -2,8 +2,6 @@ export {};
 
 const API_BASE_URL = 'http://localhost:8000/api/v1';
 const DEFAULT_AVATAR = '/src/images/default-profile.svg';
-const FOLLOWING_STORAGE_KEY = 'chaekmate_followed_users';
-const FOLLOWER_STORAGE_KEYS = ['chaekmate_follower_users', 'chaekmate_followers_users'];
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 
 type FollowListType = 'following' | 'followers';
@@ -49,6 +47,8 @@ interface AuthMeResponse {
 let currentListType: FollowListType = 'following';
 let followingUsers: FollowUser[] = [];
 let followerUsers: FollowUser[] = [];
+let followingTotal = 0;
+let followerTotal = 0;
 let targetUserId: number | null = null;
 let targetUserName = '';
 
@@ -124,73 +124,6 @@ function normalizeUserHandle(name: string): string {
     return clean.startsWith('@') ? clean : `@${clean.replace(/\s+/g, '_')}`;
 }
 
-function normalizeFollowedUser(value: unknown): FollowUser | null {
-    if (!value || typeof value !== 'object') return null;
-    const item = value as Partial<FollowUser>;
-    const userId = Number.parseInt(String(item.userId ?? ''), 10);
-    if (!Number.isFinite(userId) || userId <= 0) return null;
-
-    const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `@user_${userId}`;
-    const avatar = typeof item.avatar === 'string' && item.avatar.trim() ? item.avatar.trim() : DEFAULT_AVATAR;
-    const followedAt = typeof item.followedAt === 'string' && item.followedAt ? item.followedAt : new Date().toISOString();
-    const followerCount = Number.isFinite(Number(item.followerCount)) ? Math.max(0, Number(item.followerCount)) : undefined;
-
-    return {
-        userId,
-        name,
-        avatar,
-        followedAt,
-        followerCount
-    };
-}
-
-function parseUserStorage(key: string): FollowUser[] {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-
-    try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed
-            .map(normalizeFollowedUser)
-            .filter((item): item is FollowUser => item !== null);
-    } catch {
-        return [];
-    }
-}
-
-function saveUsersToStorageKey(key: string, users: FollowUser[]): void {
-    localStorage.setItem(key, JSON.stringify(users));
-}
-
-function loadFollowingUsers(): FollowUser[] {
-    return parseUserStorage(FOLLOWING_STORAGE_KEY)
-        .sort((a, b) => new Date(b.followedAt).getTime() - new Date(a.followedAt).getTime());
-}
-
-function loadFollowerUsers(): FollowUser[] {
-    const merged = new Map<number, FollowUser>();
-
-    FOLLOWER_STORAGE_KEYS.forEach((key) => {
-        parseUserStorage(key).forEach((user) => {
-            const existing = merged.get(user.userId);
-            if (!existing) {
-                merged.set(user.userId, user);
-                return;
-            }
-
-            merged.set(user.userId, {
-                ...existing,
-                ...user,
-                followerCount: typeof user.followerCount === 'number' ? user.followerCount : existing.followerCount
-            });
-        });
-    });
-
-    return Array.from(merged.values())
-        .sort((a, b) => new Date(b.followedAt).getTime() - new Date(a.followedAt).getTime());
-}
-
 function formatDate(iso: string): string {
     const time = new Date(iso).getTime();
     if (!Number.isFinite(time)) return '-';
@@ -210,8 +143,8 @@ function setLoginGate(visible: boolean): void {
 function renderSummary(): void {
     const followingCountEl = document.getElementById('followingCount');
     const followerCountEl = document.getElementById('followerCount');
-    if (followingCountEl) followingCountEl.textContent = followingUsers.length.toLocaleString();
-    if (followerCountEl) followerCountEl.textContent = followerUsers.length.toLocaleString();
+    if (followingCountEl) followingCountEl.textContent = followingTotal.toLocaleString();
+    if (followerCountEl) followerCountEl.textContent = followerTotal.toLocaleString();
 }
 
 function getActiveUsers(): FollowUser[] {
@@ -256,8 +189,8 @@ function mapFollowApiItem(item: FollowUserApiItem): FollowUser {
     };
 }
 
-async function fetchTargetFollowUsers(type: FollowListType): Promise<FollowUser[]> {
-    if (!targetUserId) return [];
+async function fetchUserFollowUsers(userId: number, type: FollowListType): Promise<{ items: FollowUser[]; total: number }> {
+    if (!userId) return { items: [], total: 0 };
 
     try {
         const params = new URLSearchParams({
@@ -265,15 +198,18 @@ async function fetchTargetFollowUsers(type: FollowListType): Promise<FollowUser[
             offset: '0',
         });
         const endpointType = type === 'following' ? 'following' : 'followers';
-        const response = await fetch(`${API_BASE_URL}/sentences/users/${targetUserId}/${endpointType}?${params.toString()}`);
-        if (!response.ok) return [];
+        const response = await fetch(`${API_BASE_URL}/sentences/users/${userId}/${endpointType}?${params.toString()}`);
+        if (!response.ok) return { items: [], total: 0 };
 
         const result = await response.json() as FollowUsersResponse;
-        if (!result.success || !Array.isArray(result.data.items)) return [];
-        return result.data.items.map(mapFollowApiItem);
+        if (!result.success || !Array.isArray(result.data.items)) return { items: [], total: 0 };
+        return {
+            items: result.data.items.map(mapFollowApiItem),
+            total: Number(result.data.total || 0),
+        };
     } catch (error) {
-        console.error('대상 팔로우 목록 조회 실패:', error);
-        return [];
+        console.error('팔로우 목록 조회 실패:', error);
+        return { items: [], total: 0 };
     }
 }
 
@@ -321,32 +257,6 @@ function renderAccountList(): void {
             });
         });
     });
-}
-
-async function hydrateFollowerCounts(users: FollowUser[]): Promise<FollowUser[]> {
-    if (!users.length || !getToken()) return users;
-
-    const enriched = await Promise.all(users.map(async (user) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/sentences/users/${user.userId}/follow-status`, {
-                headers: authHeaders()
-            });
-            if (!response.ok) return user;
-
-            const result = await response.json() as FollowStatusResponse;
-            if (!result.success) return user;
-            if (result.data.self) return null;
-
-            return {
-                ...user,
-                followerCount: Number(result.data.followers_count || 0)
-            };
-        } catch {
-            return user;
-        }
-    }));
-
-    return enriched.filter((item): item is FollowUser => item !== null);
 }
 
 async function fetchCurrentUserId(): Promise<number | null> {
@@ -412,9 +322,7 @@ function bindUiEvents(): void {
     });
 
     window.addEventListener('storage', (event: StorageEvent) => {
-        if (isTargetMode()) return;
-        const keys = [FOLLOWING_STORAGE_KEY, ...FOLLOWER_STORAGE_KEYS];
-        if (!event.key || keys.includes(event.key)) {
+        if (!isTargetMode() && !event.key) {
             loadAndRender();
         }
     });
@@ -422,31 +330,40 @@ function bindUiEvents(): void {
 
 async function loadAndRender(): Promise<void> {
     if (isTargetMode()) {
-        followingUsers = await fetchTargetFollowUsers('following');
-        followerUsers = await fetchTargetFollowUsers('followers');
+        const [followingResult, followerResult] = await Promise.all([
+            fetchUserFollowUsers(targetUserId || 0, 'following'),
+            fetchUserFollowUsers(targetUserId || 0, 'followers'),
+        ]);
+        followingUsers = followingResult.items;
+        followerUsers = followerResult.items;
+        followingTotal = followingResult.total;
+        followerTotal = followerResult.total;
         renderSummary();
         renderTabs();
         renderAccountList();
         return;
     }
 
-    followingUsers = loadFollowingUsers();
-    followerUsers = loadFollowerUsers();
-
     const currentUserId = await fetchCurrentUserId();
-    if (currentUserId) {
-        followingUsers = followingUsers.filter((user) => user.userId !== currentUserId);
-        followerUsers = followerUsers.filter((user) => user.userId !== currentUserId);
-
-        saveUsersToStorageKey(FOLLOWING_STORAGE_KEY, followingUsers);
-        FOLLOWER_STORAGE_KEYS.forEach((key) => {
-            const filtered = parseUserStorage(key).filter((user) => user.userId !== currentUserId);
-            saveUsersToStorageKey(key, filtered);
-        });
+    if (!currentUserId) {
+        followingUsers = [];
+        followerUsers = [];
+        followingTotal = 0;
+        followerTotal = 0;
+        renderSummary();
+        renderTabs();
+        renderAccountList();
+        return;
     }
 
-    followingUsers = await hydrateFollowerCounts(followingUsers);
-    followerUsers = await hydrateFollowerCounts(followerUsers);
+    const [followingResult, followerResult] = await Promise.all([
+        fetchUserFollowUsers(currentUserId, 'following'),
+        fetchUserFollowUsers(currentUserId, 'followers'),
+    ]);
+    followingUsers = followingResult.items.filter((user) => user.userId !== currentUserId);
+    followerUsers = followerResult.items.filter((user) => user.userId !== currentUserId);
+    followingTotal = followingResult.total;
+    followerTotal = followerResult.total;
 
     renderSummary();
     renderTabs();

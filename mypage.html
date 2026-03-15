@@ -41,10 +41,10 @@
                     <div class="avatar-wrap">
                         <img src="/src/images/default-profile.svg" alt="프로필 이미지" class="avatar-img" id="profileAvatar">
                         <input type="file" id="avatarFileInput" accept="image/*" hidden>
-                        <button class="avatar-edit" type="button" aria-label="프로필 사진 수정">
-                            <i class="fa-solid fa-camera"></i>
-                        </button>
                     </div>
+                    <button class="avatar-edit" type="button" aria-label="프로필 사진 수정">
+                        <i class="fa-solid fa-camera"></i>
+                    </button>
                     <div class="profile-copy">
                         <h2 class="profile-name" id="profileName">-</h2>
                         <div class="profile-meta">
@@ -52,11 +52,11 @@
                             <span class="profile-meta-item" id="profileJoined">가입일 -</span>
                         </div>
                         <div class="profile-stats">
-                            <div class="stat-item">
+                            <div class="stat-item stat-link" data-follow-tab="followers" tabindex="0" role="button" aria-label="팔로워 목록 보기">
                                 <span class="stat-label">팔로워</span>
                                 <strong class="stat-value" id="statFollowers">0</strong>
                             </div>
-                            <div class="stat-item">
+                            <div class="stat-item stat-link" data-follow-tab="following" tabindex="0" role="button" aria-label="팔로잉 목록 보기">
                                 <span class="stat-label">팔로잉</span>
                                 <strong class="stat-value" id="statFollowing">0</strong>
                             </div>

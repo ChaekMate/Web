@@ -471,6 +471,7 @@ async function compareBooks(bookIds) {
         loadingState.style.display = 'block';
         errorState.style.display = 'none';
         compareContainer.style.display = 'none';
+        loadingState.scrollIntoView({ behavior: 'smooth', block: 'start' });
         await hydrateSelectedBooks(bookIds);
         let usedPersonalized = false;
         let personalizedMeta;
@@ -645,6 +646,9 @@ function getStarRating(rating) {
     const emptyStars = 5 - fullStars;
     return '★'.repeat(fullStars) + '☆'.repeat(emptyStars);
 }
+function renderMultilineComment(value) {
+    return escapeHtml(value || '').replace(/\n/g, '<br>');
+}
 // 비교 테이블 렌더링 (카드형)
 function renderTable(books, summary, localRatingMap, personalizedMeta) {
     const tableContainer = document.getElementById('compareTable');
@@ -664,7 +668,9 @@ function renderTable(books, summary, localRatingMap, personalizedMeta) {
         const fit = personalizedMeta?.fitMap.get(book.id);
         const isRecommended = personalizedMeta?.recommendedBookId === book.id;
         let cardClass = 'book-compare-card';
-        if (isRecommended || (!personalizedMeta && isLowestPrice))
+        if (isRecommended)
+            cardClass += ' recommended-card';
+        else if (!personalizedMeta && isLowestPrice)
             cardClass += ' best-price';
         if (isHighestRating)
             cardClass += ' best-rating';
@@ -739,9 +745,9 @@ function renderTable(books, summary, localRatingMap, personalizedMeta) {
                     </div>
                     ` : ''}
                     
-                    ${book.description ? `
-                    <div class="card-description">
-                        ${escapeHtml(book.description.length > 150 ? book.description.substring(0, 150) + '...' : book.description)}
+                    ${fit?.ai_comment ? `
+                    <div class="card-description ai-comment-box">
+                        ${renderMultilineComment(fit.ai_comment)}
                     </div>
                     ` : ''}
                 </div>

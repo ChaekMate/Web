@@ -12,6 +12,18 @@ let totalPages = 0;
 let totalBooks = 0;
 let booksOnPage = [];
 const bookCache = new Map();
+function createStars(rating) {
+    const safeRating = Number.isFinite(rating) ? Math.max(0, Math.min(5, rating)) : 0;
+    const filled = Math.floor(safeRating);
+    const empty = 5 - filled;
+    return new Array(filled + 1).join('★') + new Array(empty + 1).join('☆');
+}
+function renderPrice(value) {
+    if (Number.isFinite(value) && value > 0) {
+        return `<span class="price-current">${value.toLocaleString()}원</span>`;
+    }
+    return '<span class="price-fallback">가격은 제휴 링크에서 확인</span>';
+}
 function normalizeText(value) {
     return String(value ?? '').toLowerCase().trim();
 }
@@ -215,11 +227,22 @@ function renderBookGrid() {
                     </div>
                     <p class="book-theme">${book.category || '-'}</p>
                     <h3 class="book-title">${book.title}</h3>
-                    <p class="book-author">${book.author}</p>
-                    <p class="book-publisher">${book.publisher}</p>
+                    <p class="book-author">
+                        <span class="book-author-label">저자</span>
+                        <span class="book-author-name">${book.author || '-'}</span>
+                    </p>
+                    <p class="book-publisher">
+                        <span class="book-publisher-label">출판사</span>
+                        <span class="book-publisher-name">${book.publisher || '-'}</span>
+                    </p>
+                    <p class="book-rating">
+                        <span class="stars">${createStars(book.rating)}</span>
+                        <span class="rating-score">${Number.isFinite(book.rating) ? book.rating.toFixed(1) : '0.0'}</span>
+                    </p>
+                    <p class="book-price">${renderPrice(book.price)}</p>
                 </article>
             `;
-    })
+        })
         .join('');
     grid.querySelectorAll('.book-select-btn').forEach((button) => {
         button.addEventListener('click', (event) => {

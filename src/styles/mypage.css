@@ -1,7 +1,244 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.mypage-main {
+    background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 38%);
+}
+
+.profile-hero {
+    padding: 28px 32px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-xl);
+    background: transparent;
+    box-shadow: var(--cm-shadow-soft);
+    position: relative;
+}
+
+.avatar-wrap {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.avatar-edit,
+.profile-meta-item {
+    border-color: var(--cm-border-strong);
+    background: var(--cm-surface);
+    color: var(--cm-text-muted);
+    border-radius: var(--cm-radius-pill);
+}
+
+.profile-name {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.04em;
+}
+
+.profile-edit-btn {
+    border: 1px solid var(--cm-accent);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+    position: absolute;
+    top: 28px;
+    right: 56px;
+    z-index: 2;
+}
+
+.mypage-tabs {
+    gap: 20px;
+    border-bottom: 1px solid var(--cm-border-strong);
+}
+
+.profile-tab {
+    color: var(--cm-text-subtle);
+    text-transform: none;
+    letter-spacing: -0.02em;
+}
+
+.profile-tab.active {
+    color: var(--cm-text);
+    border-bottom-color: var(--cm-text);
+}
+
+.review-card {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.review-card:hover {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    transform: translateY(-4px);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.review-date,
+.review-foot,
+.review-book img {
+    border-color: var(--cm-border-strong);
+}
+
+/* ==================== Design Kit Final: Hash Panels ==================== */
+.mypage-panel {
+    padding-top: 4px;
+}
+
+.pagination-bar {
+    margin-top: 24px;
+    gap: 12px;
+}
+
+.page-btn {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.page-info {
+    color: var(--cm-text-muted);
+}
+
+.records-list {
+    gap: 16px;
+    border-right: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.record-card {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.record-card:hover {
+    background: var(--cm-surface-soft);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.record-card-date {
+    color: var(--cm-text-subtle);
+}
+
+.record-card-badge {
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+}
+
+.record-card-quote,
+.record-card-content {
+    color: var(--cm-text);
+}
+
+.analysis-card,
+.settings-card,
+.sns-card {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-xl);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.analysis-card h3,
+.settings-card h3,
+.sns-head h3 {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.03em;
+    text-transform: none;
+}
+
+.analysis-note {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface-soft);
+    color: var(--cm-text-muted);
+}
+
+.meter-track {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface-soft);
+    overflow: hidden;
+}
+
+.meter-fill {
+    background: var(--cm-accent);
+}
+
+.line-btn {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.line-btn.danger {
+    color: var(--cm-danger);
+    border-color: rgba(159, 47, 47, 0.28);
+}
+
+.toggle-item {
+    border: none;
+    border-radius: var(--cm-radius-lg);
+    background: transparent;
+}
+
+.toggle-item span {
+    color: var(--cm-text);
+}
+
+.settings-actions {
+    gap: 12px;
+}
+
+.sns-card {
+    color: var(--cm-text);
+}
+
+.sns-desc,
+.sns-item {
+    color: var(--cm-text);
+}
+
+.sns-item {
+    border-bottom-color: var(--cm-border);
+}
+
+.sns-item.connected em,
+.sns-item button,
+.sns-manage {
+    border-radius: var(--cm-radius-pill);
+}
+
+.sns-item button {
+    border-color: var(--cm-border-strong);
+    color: var(--cm-text);
+}
+
+.sns-manage {
+    border: 1px solid var(--cm-border-strong);
+    color: var(--cm-text);
+    background: var(--cm-surface-soft);
 }
 
 body {
@@ -38,14 +275,19 @@ button {
     display: flex;
     align-items: center;
     gap: 22px;
+    position: relative;
+    --avatar-size: 140px;
+    padding-bottom: 20px;
 }
 
 .avatar-wrap {
     position: relative;
-    width: 140px;
-    height: 140px;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
     border: 3px solid #000;
-    overflow: visible;
+    border-radius: var(--cm-radius-lg);
+    background: #000;
+    overflow: hidden;
     flex-shrink: 0;
 }
 
@@ -53,15 +295,19 @@ button {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
+    display: block;
+    border-radius: inherit;
 }
 
 .avatar-edit {
     position: absolute;
-    right: 0;
-    bottom: -14px;
+    left: calc(var(--avatar-size) - 27px);
+    top: calc(var(--avatar-size) - 17px);
+    width: 34px;
+    height: 34px;
     min-width: 34px;
-    height: 28px;
-    padding: 0 8px;
+    padding: 0;
     border-radius: 999px;
     background: #fff;
     color: #111;
@@ -118,6 +364,15 @@ button {
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.stat-link {
+    cursor: pointer;
+}
+
+.stat-link:hover .stat-label,
+.stat-link:hover .stat-value {
+    color: var(--cm-text-strong);
 }
 
 .stat-label {
@@ -188,6 +443,10 @@ button {
     transition: background-color 0.2s, color 0.2s;
 }
 
+.review-card.is-clickable {
+    cursor: pointer;
+}
+
 .review-card:hover {
     background: #000;
     color: #fff;
@@ -252,7 +511,7 @@ button {
     font-weight: 500;
     line-height: 1.55;
     flex: 1;
-    margin-bottom: 22px;
+    margin-bottom: 0;
 }
 
 .review-foot {

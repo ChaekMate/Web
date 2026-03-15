@@ -307,17 +307,17 @@ function initBookSearch(): void {
     const searchBtn = document.querySelector('.btn-search-book');
     const input = document.getElementById('bookSearch') as HTMLInputElement | null;
 
-    const handleBookSearch = (): void => {
+    const handleInlineBookSearch = (): void => {
         const keyword = input?.value.trim();
         if (!keyword) return;
         searchBooks(keyword);
     };
 
-    searchBtn?.addEventListener('click', handleBookSearch);
+    searchBtn?.addEventListener('click', handleInlineBookSearch);
     input?.addEventListener('keypress', (e: KeyboardEvent) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            handleBookSearch();
+            handleInlineBookSearch();
         }
     });
 }

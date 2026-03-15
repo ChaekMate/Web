@@ -1,3 +1,5 @@
+@import url('/src/styles/design-kit.css');
+
 /* recommend.css - AI:BOOK 스타일 완전 재현 */
 
 /* ==================== 기본 스타일 ==================== */
@@ -97,7 +99,7 @@ body {
 /* ==================== AI 맞춤 추천 ==================== */
 .ai-personalized-section {
     padding: 80px 0; 
-    border-bottom: 1px solid #000;
+    border-bottom: none;
 }
 
 .section-header-mini {
@@ -238,7 +240,9 @@ body {
 
 /* ==================== 테마 섹션 ==================== */
 .theme-section {
-    border-bottom: 1px solid #000;
+    padding-bottom: 40px;
+    margin-bottom: 28px;
+    border-bottom: none;
 }
 
 .theme-grid-4 {
@@ -376,10 +380,10 @@ body {
     padding: 24px;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    height: auto;
     min-height: 420px;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
     transition: all 0.3s;
     cursor: pointer;
 }
@@ -394,7 +398,7 @@ body {
     gap: 12px; 
     margin-bottom: 20px; 
     padding-bottom: 16px; 
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .curator-avatar {
@@ -433,21 +437,22 @@ body {
     line-height: 1.6;
     color: #666;
     margin-bottom: 20px;
-    flex-grow: 1;
-    overflow: hidden;
+    flex-grow: 0;
+    overflow: visible;
     word-break: break-word;
     overflow-wrap: anywhere;
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
+    display: block;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: initial;
 }
 
 .curator-book {
     display: flex;
     gap: 14px;
     padding: 14px;
-    background: #fff;
-    border: 1px solid #000;
+    background: rgba(15, 23, 42, 0.04);
+    border: none;
+    border-radius: 14px;
     transition: all 0.3s;
     cursor: pointer;
     margin-top: auto;
@@ -458,7 +463,8 @@ body {
 }
 
 .curator-book:hover {
-    box-shadow: 4px 4px 0 #000;
+    box-shadow: none;
+    transform: translateY(-2px);
 }
 
 .book-cover-small {
@@ -863,6 +869,58 @@ body {
     
     .theme-card-minimal {
         border-right: none;
-        border-bottom: 1px solid #000;
+        border-bottom: none;
     }
+}
+
+/* design-kit-final:start */
+
+body { background: var(--cm-surface); color: var(--cm-text); font-family: var(--cm-font-sans); }
+.hero-section { border-bottom-color: var(--cm-border-heavy); }
+.hero-title, .section-title-large { font-family: var(--cm-font-display); letter-spacing: -0.05em; }
+.hero-description p, .section-subtext p { color: var(--cm-text-muted); }
+.btn-primary, .btn-secondary { border-radius: var(--cm-radius-pill); }
+.btn-primary { background: var(--cm-black); color: var(--cm-white); }
+.btn-secondary { background: var(--cm-surface); color: var(--cm-text); border-color: var(--cm-border-strong); }
+.ai-books-grid .ai-book-card, .theme-card-minimal, .supporters-card, .curator-card, .reading-now-card { border: 1px solid var(--cm-border); border-radius: var(--cm-radius-lg); box-shadow: var(--cm-shadow-soft); background: var(--cm-surface); overflow: hidden; }
+.ai-books-grid .ai-book-card .book-cover { background: var(--cm-surface-soft); }
+.ai-books-grid .ai-book-card .book-info { padding: 0 18px 18px; }
+.match-badge { border-radius: var(--cm-radius-pill); }
+
+/* design-kit-final:end */
+
+/* personalized-card-image-fit */
+.ai-books-grid .ai-book-card {
+    overflow: hidden;
+    min-height: 436px;
+}
+
+.ai-books-grid .ai-book-card .book-cover {
+    margin: 0;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--cm-surface-soft);
+}
+
+.ai-books-grid .ai-book-card .book-cover img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 0;
+}
+
+.ai-books-grid .ai-book-card .book-info {
+    padding: 16px 16px 18px;
+}
+
+
+.ai-books-grid .ai-book-card .book-info h3 {
+    margin-bottom: 8px;
+}
+
+.ai-books-grid .ai-book-card .book-author {
+    margin-top: 2px;
 }

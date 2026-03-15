@@ -1,0 +1,245 @@
+:root {
+  --cm-black: #090909;
+  --cm-white: #ffffff;
+  --cm-ivory: #f6f4ef;
+  --cm-sand: #ece7dc;
+  --cm-stone-50: #f7f7f5;
+  --cm-stone-100: #efeee9;
+  --cm-stone-200: #dfddd4;
+  --cm-stone-300: #c9c5b7;
+  --cm-stone-500: #7a7466;
+  --cm-stone-700: #39352d;
+  --cm-stone-900: #171512;
+
+  --cm-text: var(--cm-black);
+  --cm-text-strong: #050505;
+  --cm-text-muted: #666055;
+  --cm-text-subtle: #8f8779;
+
+  --cm-surface: var(--cm-white);
+  --cm-surface-soft: var(--cm-stone-50);
+  --cm-surface-muted: var(--cm-stone-100);
+  --cm-surface-strong: #111111;
+  --cm-surface-inverse: var(--cm-black);
+
+  --cm-border: rgba(9, 9, 9, 0.1);
+  --cm-border-strong: rgba(9, 9, 9, 0.18);
+  --cm-border-heavy: rgba(9, 9, 9, 0.3);
+
+  --cm-accent: #111111;
+  --cm-accent-soft: #f1ede4;
+  --cm-accent-contrast: #ffffff;
+  --cm-danger: #9f2f2f;
+  --cm-success: #1f6a4e;
+  --cm-warning: #8a6400;
+
+  --cm-font-display: "Sora", "Pretendard", "IBM Plex Sans KR", sans-serif;
+  --cm-font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cm-font-body: "IBM Plex Sans KR", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --cm-radius-xs: 8px;
+  --cm-radius-sm: 12px;
+  --cm-radius-md: 18px;
+  --cm-radius-lg: 24px;
+  --cm-radius-xl: 32px;
+  --cm-radius-pill: 999px;
+
+  --cm-shadow-soft: 0 12px 30px rgba(9, 9, 9, 0.06);
+  --cm-shadow-card: 0 20px 60px rgba(9, 9, 9, 0.08);
+  --cm-shadow-panel: 0 26px 80px rgba(9, 9, 9, 0.12);
+
+  --cm-space-1: 4px;
+  --cm-space-2: 8px;
+  --cm-space-3: 12px;
+  --cm-space-4: 16px;
+  --cm-space-5: 20px;
+  --cm-space-6: 24px;
+  --cm-space-8: 32px;
+  --cm-space-10: 40px;
+  --cm-space-12: 48px;
+  --cm-space-16: 64px;
+
+  --cm-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --cm-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --cm-duration-fast: 160ms;
+  --cm-duration-base: 220ms;
+  --cm-duration-slow: 320ms;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  color: var(--cm-text);
+  background: var(--cm-surface);
+  font-family: var(--cm-font-sans);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(9, 9, 9, 0.7);
+  outline-offset: 2px;
+}
+
+.cm-panel {
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-soft);
+}
+
+.cm-button-primary,
+.cm-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--cm-radius-pill);
+  padding: 12px 20px;
+  font-weight: 700;
+  transition:
+    transform var(--cm-duration-fast) var(--cm-ease-standard),
+    background-color var(--cm-duration-fast) var(--cm-ease-standard),
+    color var(--cm-duration-fast) var(--cm-ease-standard),
+    border-color var(--cm-duration-fast) var(--cm-ease-standard);
+}
+
+.cm-button-primary {
+  background: var(--cm-accent);
+  color: var(--cm-accent-contrast);
+  border: 1px solid var(--cm-accent);
+}
+
+.cm-button-secondary {
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  border: 1px solid var(--cm-border-strong);
+}
+
+.cm-button-primary:hover,
+.cm-button-secondary:hover {
+  transform: translateY(-1px);
+}
+
+.cm-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cm-text-subtle);
+}
+
+:where(
+  .beta-card,
+  .beta-form,
+  .beta-section,
+  .beta-log-panel,
+  .beta-guide-card,
+  .beta-feature-card,
+  .book-core-card,
+  .recommendation-panel,
+  .review-detail-card,
+  .ai-match-card,
+  .home-beta-welcome-modal,
+  .home-taste-profile-modal,
+  .modal-content
+) {
+  border-radius: var(--cm-radius-lg);
+  border-color: var(--cm-border);
+  box-shadow: var(--cm-shadow-soft);
+}
+
+:where(
+  .beta-btn,
+  .bottom-action-btn,
+  .hero-control-btn,
+  .nav-btn,
+  .ai-curation-btn,
+  .quick-btn,
+  .home-beta-welcome-btn,
+  .type-btn,
+  .category-main-btn,
+  .btn-purchase,
+  .btn-wishlist-add,
+  .btn-ai-features,
+  .btn-write-review,
+  .btn-more-reviews
+) {
+  border-radius: var(--cm-radius-pill);
+  transition:
+    transform var(--cm-duration-fast) var(--cm-ease-standard),
+    background-color var(--cm-duration-fast) var(--cm-ease-standard),
+    color var(--cm-duration-fast) var(--cm-ease-standard),
+    border-color var(--cm-duration-fast) var(--cm-ease-standard),
+    box-shadow var(--cm-duration-fast) var(--cm-ease-standard);
+}
+
+:where(
+  .beta-btn:hover,
+  .bottom-action-btn:hover,
+  .hero-control-btn:hover,
+  .nav-btn:hover,
+  .ai-curation-btn:hover,
+  .quick-btn:hover,
+  .home-beta-welcome-btn:hover,
+  .type-btn:hover,
+  .category-main-btn:hover,
+  .btn-purchase:hover,
+  .btn-wishlist-add:hover,
+  .btn-ai-features:hover,
+  .btn-write-review:hover,
+  .btn-more-reviews:hover
+) {
+  transform: translateY(-1px);
+}
+
+:where(
+  .beta-field input,
+  .beta-field textarea,
+  .beta-field select
+) {
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid var(--cm-border-strong);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  transition:
+    border-color var(--cm-duration-fast) var(--cm-ease-standard),
+    box-shadow var(--cm-duration-fast) var(--cm-ease-standard),
+    background-color var(--cm-duration-fast) var(--cm-ease-standard);
+}
+
+:where(
+  .beta-field input:focus,
+  .beta-field textarea:focus,
+  .beta-field select:focus
+) {
+  border-color: var(--cm-black);
+  box-shadow: 0 0 0 4px rgba(9, 9, 9, 0.08);
+}
+
+:where(
+  .beta-tab-btn,
+  .tab-btn,
+  .sort-btn,
+  .type-btn,
+  .category-main-btn
+) {
+  border-radius: var(--cm-radius-pill);
+}
+
+:where(
+  .match-badge,
+  .ai-badge,
+  .category-item .count.badge,
+  .filter-type-main .count.badge,
+  .category-main-btn .category-count
+) {
+  border-radius: var(--cm-radius-pill);
+}

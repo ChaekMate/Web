@@ -1,7 +1,77 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.follow-list-main {
+    background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 36%);
+}
+
+.follow-list-shell {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-xl);
+    box-shadow: var(--cm-shadow-panel);
+    background: var(--cm-surface);
+}
+
+.eyebrow,
+.head-desc,
+.summary-card span,
+.account-main span,
+.account-meta .date,
+.login-gate p {
+    color: var(--cm-text-muted);
+}
+
+.follow-list-head h1 {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.03em;
+}
+
+.refresh-btn,
+.list-tab-group,
+.account-search,
+.summary-card,
+.account-item-btn,
+.login-gate {
+    border-color: var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+}
+
+.refresh-btn {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    border-radius: var(--cm-radius-pill);
+}
+
+.refresh-btn:hover {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+}
+
+.summary-card,
+.account-item-btn,
+.login-gate {
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.list-tab-group {
+    background: var(--cm-surface-soft);
+}
+
+.list-tab.active {
+    border-radius: var(--cm-radius-pill);
 }
 
 body {

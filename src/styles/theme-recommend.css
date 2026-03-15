@@ -1,7 +1,81 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.theme-header {
+    border-bottom: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-xl);
+    background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 100%);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.theme-title,
+.page-title {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.03em;
+}
+
+.theme-description,
+.page-description,
+.breadcrumb {
+    color: var(--cm-text-muted);
+}
+
+.theme-nav-item {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+}
+
+.theme-nav-item:hover {
+    background: var(--cm-surface-soft);
+}
+
+.theme-nav-item.active {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+}
+
+.filter-section {
+    padding: 20px 24px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface-soft);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.category-select,
+.sort-select {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+}
+
+.book-card {
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.book-card:hover {
+    box-shadow: var(--cm-shadow-card);
+}
+
+.book-cover {
+    border-radius: var(--cm-radius-md);
+    background: var(--cm-surface-soft);
 }
 
 body {
@@ -60,7 +134,8 @@ button {
     text-align: center;
     padding: 60px 0;
     margin-bottom: 40px;
-    border-bottom: 3px solid #000;
+    border: 1px solid var(--cm-border-strong);
+    overflow: hidden;
 }
 
 .theme-icon-large {
@@ -241,6 +316,7 @@ button {
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    background: transparent;
 }
 
 .book-cover img {

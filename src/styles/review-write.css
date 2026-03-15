@@ -1,7 +1,81 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.main {
+    background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 34%);
+}
+
+.page-title {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    text-transform: none;
+    letter-spacing: -0.04em;
+}
+
+.page-description,
+.book-author,
+.book-publisher,
+.rating-text,
+.book-rating-count {
+    color: var(--cm-text-muted);
+}
+
+.book-cover-frame {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.book-cover-small {
+    border-radius: var(--cm-radius-md);
+    overflow: hidden;
+}
+
+.book-quote {
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface-soft);
+    color: var(--cm-text);
+}
+
+.star-btn {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+}
+
+.star-btn:hover {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.form-input {
+    border-bottom-color: var(--cm-border-heavy);
+}
+
+.form-textarea {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.submit-btn,
+.draft-btn,
+.cancel-btn {
+    border-radius: var(--cm-radius-pill);
 }
 
 :root {
@@ -85,7 +159,7 @@ select {
 }
 
 .book-title {
-    font-size: 30px;
+    font-size: 24px;
     font-weight: 900;
     line-height: 1.16;
     margin-bottom: 8px;
@@ -131,15 +205,19 @@ select {
 
 .book-quote {
     margin-top: 20px;
+    margin-left: 0;
+    margin-right: 8px;
     padding: 18px;
     background: var(--black);
     color: var(--white);
+    text-align: center;
 }
 
 .book-quote p {
     font-size: 14px;
     line-height: 1.6;
     opacity: 0.88;
+    text-align: center;
 }
 
 .page-header {
@@ -147,12 +225,25 @@ select {
 }
 
 .page-title {
-    font-size: clamp(40px, 6vw, 68px);
+    font-size: clamp(28px, 4.2vw, 44px);
     line-height: 1;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: -0.04em;
     margin-bottom: 10px;
+}
+
+.checkbox-group {
+    gap: 10px;
+}
+
+.checkbox-label {
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.checkbox-label span {
+    border-radius: 999px;
 }
 
 .page-description {

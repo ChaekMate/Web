@@ -1,7 +1,110 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.page-header {
+    border-bottom: 1px solid var(--cm-border-strong);
+}
+
+.page-title {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.03em;
+}
+
+.page-description {
+    color: var(--cm-text-muted);
+}
+
+.cs-search-input {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    box-shadow: none;
+}
+
+.cs-search-input:focus {
+    border-color: var(--cm-black);
+    box-shadow: 0 0 0 4px rgba(9, 9, 9, 0.08);
+}
+
+.cs-search-btn {
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+    box-shadow: none;
+}
+
+.cs-search-btn:hover,
+.cs-search-btn:active {
+    transform: translateY(-1px);
+    box-shadow: none;
+}
+
+.quick-item,
+.faq-item,
+.notice-item,
+.inquiry-form,
+.contact-card,
+.cs-empty {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.quick-item:hover {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    transform: translateY(-2px);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.cs-tabs {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+    overflow: hidden;
+}
+
+.cs-tab {
+    border-right: 1px solid var(--cm-border);
+}
+
+.cs-tab:hover {
+    background: var(--cm-surface-soft);
+}
+
+.cs-tab.active {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+}
+
+.faq-category {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    box-shadow: none;
+}
+
+.faq-category:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.faq-category.active {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
 }
 
 body {
@@ -249,6 +352,8 @@ button {
     border: 3px solid #000;
     box-shadow: 4px 4px 0 #000;
     background-color: #fff;
+    border-radius: var(--cm-radius-lg);
+    overflow: hidden;
 }
 
 .faq-item.hidden {
@@ -264,6 +369,7 @@ button {
     background-color: #fff;
     text-align: left;
     transition: background-color 0.2s;
+    overflow: hidden;
 }
 
 .faq-question:hover {

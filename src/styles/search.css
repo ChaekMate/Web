@@ -1,3 +1,5 @@
+@import url('./design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
@@ -5,10 +7,10 @@
 }
 
 body {
-    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--cm-font-sans);
     line-height: 1.6;
-    color: #111111;
-    background-color: #fff;
+    color: var(--cm-text);
+    background-color: var(--cm-surface);
 }
 
 a {
@@ -35,9 +37,9 @@ button {
     width: 240px;
     height: 100%;
     overflow-y: auto;
-    border-right: 2px solid #000;
+    border-right: 2px solid var(--cm-black);
     padding: 50px 32px;
-    background-color: #fff;
+    background-color: var(--cm-surface);
     scrollbar-gutter: stable;
 }
 
@@ -75,7 +77,7 @@ button {
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 2.5px;
-    color: #999;
+    color: var(--cm-text-muted);
     margin-bottom: 24px;
 }
 
@@ -91,17 +93,17 @@ button {
     padding: 10px 0;
     font-size: 14px;
     font-weight: 700;
-    color: #999;
+    color: var(--cm-text-muted);
     cursor: pointer;
     transition: color 0.2s;
 }
 
 .category-item:hover {
-    color: #000;
+    color: var(--cm-text);
 }
 
 .category-item.active {
-    color: #000;
+    color: var(--cm-text);
 }
 
 .category-item .count {
@@ -110,21 +112,21 @@ button {
 
 .category-item .count.badge {
     font-size: 9px;
-    border: 1px solid #000;
+    border: 1px solid var(--cm-black);
     padding: 2px 4px;
 }
 
 .range-track {
     position: relative;
     height: 2px;
-    background-color: #e5e5e5;
+    background-color: var(--cm-border);
     margin-bottom: 16px;
 }
 
 .range-fill {
     position: absolute;
     height: 100%;
-    background-color: #000;
+    background-color: var(--cm-black);
     width: 66.66%;
     left: 0;
 }
@@ -133,8 +135,8 @@ button {
     position: absolute;
     width: 12px;
     height: 12px;
-    background-color: #fff;
-    border: 2px solid #000;
+    background-color: var(--cm-surface);
+    border: 2px solid var(--cm-black);
     top: 50%;
     transform: translateY(-50%);
     cursor: pointer;
@@ -163,7 +165,7 @@ button {
     align-items: flex-end;
     margin-bottom: 50px;
     padding-bottom: 32px;
-    border-bottom: 2px solid #000;
+    border-bottom: 2px solid var(--cm-black);
 }
 
 .summary-left {}
@@ -173,7 +175,7 @@ button {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 2.5px;
-    color: #999;
+    color: var(--cm-text-muted);
     margin-bottom: 8px;
 }
 
@@ -185,7 +187,7 @@ button {
 }
 
 .summary-count {
-    color: #ccc;
+    color: var(--cm-text-subtle);
     margin-left: 10px;
 }
 
@@ -199,17 +201,17 @@ button {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 2px;
-    color: #ccc;
+    color: var(--cm-text-subtle);
     transition: all 0.2s;
     position: relative;
 }
 
 .sort-btn:hover {
-    color: #000;
+    color: var(--cm-text);
 }
 
 .sort-btn.active {
-    color: #000;
+    color: var(--cm-text);
 }
 
 .sort-btn.active::after {
@@ -219,7 +221,7 @@ button {
     left: 0;
     right: 0;
     height: 2px;
-    background-color: #000;
+    background-color: var(--cm-black);
 }
 
 /* ==================== Filter Header ==================== */
@@ -614,48 +616,50 @@ button {
     display: block;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.book-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
+.book-title-ellipsis {
+    background: transparent !important;
+}
+
+.book-author,
+.book-publisher {
     font-size: 13px;
     color: #666;
     margin-bottom: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.book-submeta {
+.book-author,
+.book-publisher {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
-    color: #666;
-    margin-bottom: 6px;
 }
 
-.book-submeta-label {
+.book-author-label,
+.book-publisher-label {
+    color: #999;
+    font-size: 11px;
     font-weight: 700;
-    color: #333;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
 }
 
-.book-submeta-value {
-    color: #666;
-}
-
-.book-submeta-fallback {
-    color: #888;
-}
-
-.book-meta-field {
+.book-author-name {
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.book-meta-separator {
-    color: #bbb;
-    font-weight: 700;
+.book-publisher-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .search-highlight {
@@ -915,4 +919,80 @@ button {
     .search-type-grid {
         grid-template-columns: repeat(2, 1fr);
     }
+}
+
+/* ==================== DESIGN KIT PHASE 3 ==================== */
+.filter-sidebar {
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+}
+
+.results-section {
+    background: var(--cm-surface);
+}
+
+.type-btn,
+.category-main-btn {
+    border-radius: var(--cm-radius-pill);
+    border: 1px solid var(--cm-border);
+    background: var(--cm-surface);
+}
+
+.type-btn.active,
+.category-main-btn.active {
+    border-color: var(--cm-black);
+    background: var(--cm-black);
+    color: var(--cm-white);
+}
+
+.type-btn.active .type-count,
+.category-main-btn.active .category-count {
+    border-color: rgba(255, 255, 255, 0.24);
+    color: var(--cm-white);
+}
+
+.book-card {
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.ai-badge {
+    border-radius: var(--cm-radius-pill);
+}
+
+.sort-btn.active::after {
+    border-radius: var(--cm-radius-pill);
+}
+
+/* ==================== MATCH BOOK DETAIL RELATED CARD ==================== */
+.book-card {
+    overflow: hidden;
+}
+
+.book-card .book-cover-wrapper,
+.book-card .book-cover {
+    margin-bottom: 10px;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.book-card .book-cover-wrapper img,
+.book-card .book-cover img {
+    object-fit: cover;
+    object-position: center;
+    border-radius: 0;
+}
+
+.book-card .book-info {
+    padding: 0 16px 16px;
+}
+
+.book-card > :not(.book-cover-wrapper) {
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.book-card > .book-price {
+    padding-bottom: 16px;
 }

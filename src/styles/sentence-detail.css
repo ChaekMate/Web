@@ -1,3 +1,5 @@
+@import url('/src/styles/design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
@@ -805,3 +807,17 @@ button {
         grid-template-columns: 1fr;
     }
 }
+
+/* design-kit-final:start */
+
+body { background: var(--cm-surface-soft); color: var(--cm-text); font-family: var(--cm-font-sans); }
+.detail-nav { border-color: var(--cm-border-heavy); background: var(--cm-surface); }
+.detail-nav-actions button, .follow-btn, .stat-btn, .comment-submit-btn { border-radius: var(--cm-radius-pill); }
+.detail-container { padding-top: 40px; }
+.sentence-main, .post-sidebar, .stats-panel, .ai-insight, .comments-panel { border: 1px solid var(--cm-border); border-radius: var(--cm-radius-lg); box-shadow: var(--cm-shadow-soft); background: var(--cm-surface); }
+.sentence-badge, .tag { border-radius: var(--cm-radius-pill); }
+.sentence-text, .username, .ai-badge-title { font-family: var(--cm-font-display); }
+.post-time, .sentence-author, .user-thoughts p, .comment-meta { color: var(--cm-text-muted); }
+.ai-insight, .ai-insight h3, .ai-insight p, .ai-badge span { color: var(--cm-text); }
+
+/* design-kit-final:end */
