@@ -1,13 +1,15 @@
+@import url('./design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--cm-font-sans);
 }
 
 body {
-    background: #fff;
-    color: #000;
+    background: var(--cm-surface);
+    color: var(--cm-text);
     line-height: 1.6;
 }
 
@@ -552,7 +554,7 @@ body {
     grid-template-columns: 214px minmax(0, 1fr);
     gap: 12px;
     padding: 0;
-    height: 378px;
+    height: 404px;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -562,7 +564,7 @@ body {
 }
 
 .feature-cover-wrap {
-    aspect-ratio: 3/4;
+    aspect-ratio: 2/3;
     background: transparent;
     border: none;
     display: flex;
@@ -1370,4 +1372,106 @@ body.home-taste-profile-open {
     .home-taste-profile-secondary {
         width: 100%;
     }
+}
+
+/* ==================== DESIGN KIT PHASE 3 ==================== */
+#book-list .book-card,
+#curator-list .book-card,
+.book-card,
+.bestseller-mini-card,
+.ai-match-card,
+.home-beta-welcome-modal,
+.home-taste-profile-modal {
+    border-radius: var(--cm-radius-lg);
+    border-color: var(--cm-border);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+#book-list .book-card,
+#curator-list .book-card,
+.book-card {
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+}
+
+.bestseller-mini-card {
+    background: var(--cm-surface);
+    border: 1px solid var(--cm-border);
+}
+
+.bestseller-mini-card.active {
+    border-color: var(--cm-black);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.hero-control-btn,
+.nav-btn,
+.quick-btn,
+.ai-curation-btn,
+.home-beta-welcome-btn {
+    border-radius: var(--cm-radius-pill);
+    box-shadow: none;
+}
+
+.ai-curation-cards {
+    gap: var(--cm-space-5);
+}
+
+.ai-match-card {
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+    border: 1px solid var(--cm-border);
+}
+
+.match-badge {
+    background: var(--cm-black);
+    color: var(--cm-white);
+    border: 1px solid var(--cm-black);
+}
+
+/* ==================== BESTSELLER / CURATOR CARD ALIGNMENT ==================== */
+.feature-cover-wrap {
+    overflow: hidden;
+    margin-top: 0;
+    border-radius: var(--cm-radius-lg);
+}
+
+.feature-cover {
+    object-fit: cover;
+    object-position: center;
+}
+
+.bestseller-mini-card {
+    overflow: hidden;
+    border-radius: var(--cm-radius-md);
+}
+
+.mini-cover {
+    object-fit: cover;
+    object-position: center;
+    border-radius: inherit;
+}
+
+#curator-list .book-card {
+    overflow: hidden;
+}
+
+#curator-list .book-cover-wrapper {
+    margin-bottom: 10px;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+#curator-list .book-cover {
+    object-fit: cover;
+    object-position: center;
+    border-radius: 0;
+}
+
+#curator-list .book-title,
+#curator-list .book-author {
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+#curator-list .book-author {
+    padding-bottom: 14px;
 }

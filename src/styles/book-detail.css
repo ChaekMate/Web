@@ -1,3 +1,5 @@
+@import url('./design-kit.css');
+
 * {
     margin: 0;
     padding: 0;
@@ -5,10 +7,10 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    font-family: var(--cm-font-sans);
     line-height: 1.6;
-    color: #000;
-    background-color: #fff;
+    color: var(--cm-text);
+    background-color: var(--cm-surface);
     padding-bottom: 110px;
 }
 
@@ -31,7 +33,7 @@ button {
     bottom: 0;
     z-index: 999;
     background-color: rgba(255, 255, 255, 0.96);
-    border-top: 2px solid #000;
+    border-top: 2px solid var(--cm-black);
     backdrop-filter: blur(4px);
 }
 
@@ -54,7 +56,7 @@ button {
 
 .bottom-price-label {
     font-size: 14px;
-    color: #666;
+    color: var(--cm-text-muted);
     font-weight: 600;
 }
 
@@ -75,10 +77,10 @@ button {
 .bottom-action-btn {
     width: 100%;
     min-width: 0;
-    border: 2px solid #000;
-    border-radius: 10px;
-    background: #fff;
-    color: #000;
+    border: 2px solid var(--cm-black);
+    border-radius: var(--cm-radius-sm);
+    background: var(--cm-surface);
+    color: var(--cm-text);
     font-size: 14px;
     font-weight: 800;
     padding: 13px 10px;
@@ -87,16 +89,16 @@ button {
 }
 
 .bottom-action-btn:hover {
-    background-color: #f5f5f5;
+    background-color: var(--cm-surface-soft);
 }
 
 .bottom-action-btn.primary {
-    background: #000;
-    color: #fff;
+    background: var(--cm-black);
+    color: var(--cm-white);
 }
 
 .bottom-action-btn.primary:hover {
-    background: #333;
+    background: var(--cm-stone-700);
 }
 
 /* 컨테이너 */
@@ -134,7 +136,7 @@ button {
     gap: 60px;
     margin-bottom: 80px;
     padding-bottom: 60px;
-    border-bottom: 3px solid #000;
+    border-bottom: 3px solid var(--cm-black);
 }
 
 /* 책 이미지 */
@@ -146,7 +148,7 @@ button {
     position: relative;
     z-index: 2;
     width: 100%;
-    border: 3px solid #000;
+    border: 3px solid var(--cm-black);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -157,8 +159,8 @@ button {
     z-index: 4;
     width: 48px;
     height: 48px;
-    background-color: #fff;
-    border: 3px solid #000;
+    background-color: var(--cm-surface);
+    border: 3px solid var(--cm-black);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -166,7 +168,7 @@ button {
 }
 
 .wishlist-btn:hover {
-    background-color: #000;
+    background-color: var(--cm-black);
 }
 
 .wishlist-btn .heart {
@@ -175,7 +177,7 @@ button {
 }
 
 .wishlist-btn:hover .heart {
-    color: #fff;
+    color: var(--cm-white);
 }
 
 .wishlist-btn.active .heart {
@@ -797,8 +799,17 @@ button {
     overflow: hidden;
 }
 
+.review-item.review-item-highlight {
+    border-color: rgba(17, 24, 39, 0.35);
+    box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08), 0 20px 40px rgba(17, 24, 39, 0.12);
+}
+
 .review-item-inner {
     transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.review-item.review-item-highlight .review-item-inner {
+    background: transparent;
 }
 
 .review-item.spoiler-locked .review-item-inner {
@@ -1130,6 +1141,7 @@ button {
 .book-card {
     cursor: pointer;
     transition: transform 0.3s;
+    overflow: hidden;
 }
 
 .book-card:hover {
@@ -1138,9 +1150,9 @@ button {
 
 .book-cover {
     position: relative;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: 0;
     aspect-ratio: 2/3;
     display: flex;
     align-items: center;
@@ -1152,14 +1164,14 @@ button {
 .book-cover img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
     border: none;
-    border-radius: 8px;
+    border-radius: 0;
 }
 
 .book-card .book-info {
-    padding: 0;
+    padding: 0 10px 14px;
     gap: 0;
 }
 
@@ -1660,12 +1672,17 @@ body {
     font-weight: 900;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    border-right: 2px solid #000;
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    position: relative;
+    border-right: none;
+    box-shadow: none;
 }
 
 .tab-btn:last-child {
     border-right: none;
 }
+
 
 .tab-btn.active {
     background: #000;
@@ -1751,4 +1768,56 @@ body {
     .bottom-action-inner {
         padding: 12px 20px;
     }
+}
+
+/* ==================== DESIGN KIT PHASE 3 ==================== */
+.tab-content-container,
+.book-core-card,
+.recommendation-panel,
+.review-detail-card,
+.book-card,
+.modal-content {
+    border-radius: var(--cm-radius-lg);
+    border-color: var(--cm-border);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.tab-content-container,
+.book-core-card,
+.recommendation-panel,
+.review-detail-card {
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+}
+
+.book-tabs {
+    border-bottom-color: var(--cm-border-strong);
+}
+
+.tab-btn {
+    border-radius: var(--cm-radius-pill);
+    transition:
+        background-color var(--cm-duration-fast) var(--cm-ease-standard),
+        color var(--cm-duration-fast) var(--cm-ease-standard),
+        transform var(--cm-duration-fast) var(--cm-ease-standard);
+}
+
+.tab-btn:hover {
+    transform: translateY(-1px);
+}
+
+.tab-btn.active {
+    background: var(--cm-black);
+    color: var(--cm-white);
+}
+
+.btn-purchase,
+.btn-wishlist-add,
+.btn-ai-features,
+.btn-write-review,
+.btn-more-reviews {
+    border-radius: var(--cm-radius-pill);
+}
+
+.book-card {
+    background: var(--cm-surface);
 }

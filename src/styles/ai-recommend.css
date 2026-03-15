@@ -1,3 +1,5 @@
+@import url('/src/styles/design-kit.css');
+
 /* ===========================
    Global Reset & Base Styles
    =========================== */
@@ -893,3 +895,139 @@ html, body {
         flex: 1;
     }
 }
+
+/* design-kit-final:start */
+body {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    font-family: var(--cm-font-sans);
+}
+
+.main {
+    background: var(--cm-surface-soft);
+    padding: 32px;
+}
+
+.ai-recommend-container,
+.book-sidebar,
+.ai-recommend-panel,
+.recommendation-card,
+.chat-message,
+.result-card,
+.suggestion-card {
+    border-color: var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+    background: var(--cm-surface);
+}
+
+.ai-recommend-container {
+    box-shadow: var(--cm-shadow-panel);
+    border-width: 1px;
+}
+
+#ai-chat-header,
+.book-sidebar-header,
+.ai-recommend-sidebar-header {
+    border-bottom-color: var(--cm-border-heavy);
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+}
+
+.header-content h1,
+.sidebar-title,
+.recommendation-title,
+.result-title {
+    font-family: var(--cm-font-display);
+    letter-spacing: -0.04em;
+}
+
+.header-subtitle,
+.sidebar-subtitle,
+.recommendation-subtitle,
+.result-subtitle,
+.suggestion-empty {
+    color: var(--cm-text-muted);
+}
+
+.btn-outline,
+.btn-filled,
+.send-button,
+.reset-button,
+.sidebar-action-btn,
+.recommendation-action-btn {
+    border-radius: var(--cm-radius-pill);
+}
+
+.btn-outline {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    border-color: var(--cm-border-strong);
+}
+
+.btn-filled,
+.send-button,
+.recommendation-action-btn.primary {
+    background: var(--cm-black);
+    color: var(--cm-white);
+    border-color: var(--cm-black);
+}
+
+.btn-outline:hover,
+.btn-filled:hover,
+.send-button:hover,
+.reset-button:hover,
+.sidebar-action-btn:hover,
+.recommendation-action-btn:hover {
+    transform: translateY(-1px);
+}
+
+.suggestion-card {
+    border-width: 1px;
+}
+
+.suggestion-card:hover {
+    background: var(--cm-black);
+    color: var(--cm-white);
+    box-shadow: var(--cm-shadow-card);
+}
+
+textarea,
+input,
+select,
+.message-input,
+.sidebar-search-input {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-sm);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+}
+
+.message-avatar,
+.ai-badge,
+.result-badge {
+    border-radius: var(--cm-radius-pill);
+}
+
+.book-sidebar,
+.ai-recommend-sidebar {
+    background: var(--cm-surface-soft);
+}
+
+.input-container {
+    border: 1px solid var(--cm-border-heavy);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    padding: 0 14px;
+}
+
+.chat-input {
+    border: none;
+    border-bottom: none;
+    padding: 14px 52px 14px 2px;
+}
+
+.input-container:focus-within {
+    border-color: var(--cm-black);
+    box-shadow: 0 0 0 3px rgba(9, 9, 9, 0.08);
+}
+/* design-kit-final:end */
