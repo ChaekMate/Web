@@ -1,5 +1,6 @@
 import { applyLoginBlurGuard } from './auth-guard.js';
 import { API_BASE_URL } from './runtime-config.js';
+
 const PAGE_SIZE = 12;
 const MASONRY_ROW_HEIGHT = 1;
 let currentSort = 'latest';

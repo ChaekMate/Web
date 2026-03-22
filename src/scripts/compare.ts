@@ -1,9 +1,10 @@
-export {};
 import { applyLoginBlurGuard } from './auth-guard.js';
+import { API_BASE_URL as COMPARE_API_BASE_URL } from './runtime-config.js';
+
+export {};
 
 console.log('📊 ChaekMate Compare 로드 완료!');
 
-import { API_BASE_URL as COMPARE_API_BASE_URL } from './runtime-config.js';
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const FALLBACK_COVER_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E이미지 없음%3C/text%3E%3C/svg%3E";

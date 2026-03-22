@@ -1,6 +1,7 @@
+import { API_BASE_URL } from './runtime-config.js';
+
 export {};
 
-import { API_BASE_URL } from './runtime-config.js';
 const DEFAULT_AVATAR = '/src/images/default-profile.svg';
 const FOLLOWED_USERS_STORAGE_KEY = 'chaekmate_followed_users';
 const FEED_PAGE_SIZE = 50;

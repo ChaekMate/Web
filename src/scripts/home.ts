@@ -1,8 +1,9 @@
+import { API_BASE_URL as HOME_API_BASE_URL } from './runtime-config.js';
+
 export {};
 
 console.log('HOME TS START');
 
-import { API_BASE_URL as HOME_API_BASE_URL } from './runtime-config.js';
 
 interface Book {
   id: number;

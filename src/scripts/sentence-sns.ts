@@ -1,7 +1,8 @@
-export {};
 import { applyLoginBlurGuard } from './auth-guard.js';
-
 import { API_BASE_URL } from './runtime-config.js';
+
+export {};
+
 const PAGE_SIZE = 12;
 const MASONRY_ROW_HEIGHT = 1;
 

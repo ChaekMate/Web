@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './runtime-config.js';
+
 let selectedBook = null;
 const hashtags = [];
 let selectedPostImageFile = null;

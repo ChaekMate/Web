@@ -1,6 +1,7 @@
+import { API_BASE_URL } from './runtime-config.js';
+
 console.log('🎨 ChaekMate Theme Recommend 로드 완료!');
 
-import { API_BASE_URL } from './runtime-config.js';
 
 interface Book {
     id: number;

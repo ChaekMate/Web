@@ -1,5 +1,6 @@
-console.log('HOME TS START');
 import { API_BASE_URL as HOME_API_BASE_URL } from './runtime-config.js';
+
+console.log('HOME TS START');
 // 베스트셀러 페이지네이션 상태
 let bestsellersData = [];
 let currentFeaturedIndex = 0;

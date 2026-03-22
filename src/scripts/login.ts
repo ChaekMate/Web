@@ -1,8 +1,9 @@
+import { API_BASE_URL as LOGIN_API_BASE_URL } from './runtime-config.js';
+
 export {};
 
 console.log('🔐 ChaekMate Login 로드 완료!');
 
-import { API_BASE_URL as LOGIN_API_BASE_URL } from './runtime-config.js';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 
 function setPostLoginRedirect(path: string): void {

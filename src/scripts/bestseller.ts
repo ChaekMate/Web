@@ -1,8 +1,9 @@
+import { API_BASE_URL as BESTSELLER_API_BASE_URL } from './runtime-config.js';
+
 export {};
 
 console.log('📚 ChaekMate Bestseller 로드 완료!');
 
-import { API_BASE_URL as BESTSELLER_API_BASE_URL } from './runtime-config.js';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 
 interface Book {

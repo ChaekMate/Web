@@ -1,7 +1,8 @@
+import { API_BASE_URL } from './runtime-config.js';
+
 export { };
 console.log('📚 ChaekMate New Books 로드 완료!');
 
-import { API_BASE_URL } from './runtime-config.js';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 
 interface Book {

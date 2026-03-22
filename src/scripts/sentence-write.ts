@@ -1,6 +1,7 @@
+import { API_BASE_URL } from './runtime-config.js';
+
 export {};
 
-import { API_BASE_URL } from './runtime-config.js';
 
 interface BookSummary {
     id: number;

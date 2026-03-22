@@ -1,6 +1,7 @@
 import { applyLoginBlurGuard } from './auth-guard.js';
-console.log('✍️ ChaekMate Review Write 로드 완료!');
 import { API_BASE_URL as REVIEW_WRITE_API_BASE_URL } from './runtime-config.js';
+
+console.log('✍️ ChaekMate Review Write 로드 완료!');
 let currentRating = 0;
 let currentBookId = null;
 let reviewId = null;
