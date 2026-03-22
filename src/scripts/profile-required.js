@@ -14,21 +14,31 @@ function getCookieValue(name) {
     const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
     return match ? decodeURIComponent(match[1]) : null;
 }
+function getRefreshToken() {
+    const raw = localStorage.getItem('refresh_token');
+    if (!raw)
+        return null;
+    return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+}
 async function ensureAccessToken() {
     const existing = getToken();
     if (existing)
         return existing;
+    const refreshToken = getRefreshToken();
     const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
-    if (!csrfToken)
+    if (!csrfToken && !refreshToken)
         return null;
+    const headers = {
+        'Content-Type': 'application/json',
+    };
+    if (csrfToken) {
+        headers[CSRF_HEADER_NAME] = csrfToken;
+    }
     const response = await fetch(`${PROFILE_REQUIRED_API_BASE_URL}/auth/refresh`, {
         method: 'POST',
-        credentials: 'include',
-        headers: {
-            'Content-Type': 'application/json',
-            [CSRF_HEADER_NAME]: csrfToken,
-        },
-        body: '{}',
+        credentials: refreshToken && !csrfToken ? 'omit' : 'include',
+        headers,
+        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
     });
     if (!response.ok)
         return null;
@@ -38,6 +48,9 @@ async function ensureAccessToken() {
         return null;
     localStorage.setItem('access_token', accessToken);
     localStorage.setItem('token', accessToken);
+    if (payload?.refresh_token?.trim()) {
+        localStorage.setItem('refresh_token', payload.refresh_token.trim());
+    }
     localStorage.setItem('isLoggedIn', 'true');
     return accessToken;
 }

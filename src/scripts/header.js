@@ -162,9 +162,10 @@ async function refreshSessionTokens(reason) {
             if (csrfToken) {
                 headers[CSRF_HEADER_NAME] = csrfToken;
             }
+            const useTokenRefreshBody = Boolean(refreshToken && !csrfToken);
             const response = await fetch(`${HEADER_API_BASE_URL}/auth/refresh`, {
                 method: 'POST',
-                credentials: 'include',
+                credentials: useTokenRefreshBody ? 'omit' : 'include',
                 headers,
                 body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
             });

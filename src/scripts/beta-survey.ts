@@ -59,28 +59,42 @@ const getCookieValue = (name: string): string | null => {
   return match ? decodeURIComponent(match[1]) : null;
 };
 
+const getRefreshToken = (): string | null => {
+  const raw = localStorage.getItem('refresh_token');
+  if (!raw) return null;
+  return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+};
+
 const ensureAccessToken = async (): Promise<string | null> => {
   const existing = getToken();
   if (existing) return existing;
 
+  const refreshToken = getRefreshToken();
   const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
-  if (!csrfToken) return null;
+  if (!csrfToken && !refreshToken) return null;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (csrfToken) {
+    headers[CSRF_HEADER_NAME] = csrfToken;
+  }
 
   const response = await fetch(`${BETA_SURVEY_API_BASE_URL}/auth/refresh`, {
     method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      [CSRF_HEADER_NAME]: csrfToken,
-    },
-    body: '{}',
+    credentials: refreshToken && !csrfToken ? 'omit' : 'include',
+    headers,
+    body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
   });
   if (!response.ok) return null;
-  const payload = await response.json().catch(() => null) as { access_token?: string } | null;
+  const payload = await response.json().catch(() => null) as { access_token?: string; refresh_token?: string } | null;
   const accessToken = payload?.access_token?.trim() || '';
   if (!accessToken) return null;
   localStorage.setItem('access_token', accessToken);
   localStorage.setItem('token', accessToken);
+  if (payload?.refresh_token?.trim()) {
+    localStorage.setItem('refresh_token', payload.refresh_token.trim());
+  }
   localStorage.setItem('isLoggedIn', 'true');
   return accessToken;
 };
