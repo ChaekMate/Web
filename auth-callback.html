@@ -95,9 +95,21 @@
         const CSRF_COOKIE_NAME = 'chaekmate_csrf';
         const CSRF_HEADER_NAME = 'X-CSRF-Token';
         const REFRESH_TOKEN_KEY = 'refresh_token';
+        const DISALLOWED_REDIRECT_PREFIXES = [
+            '/login.html',
+            '/auth-callback',
+            '/auth-callback.html',
+            '/profile-required',
+            '/profile-required.html',
+            '/social-complete',
+            '/social-complete.html',
+        ];
 
         function isSafeRedirectPath(path) {
-            return !!path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/login.html');
+            return !!path
+                && path.startsWith('/')
+                && !path.startsWith('//')
+                && !DISALLOWED_REDIRECT_PREFIXES.some((prefix) => path.startsWith(prefix));
         }
 
         function consumeStoredRedirectPath() {

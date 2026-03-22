@@ -3,6 +3,15 @@ import { API_BASE_URL as SOCIAL_COMPLETE_API_BASE_URL } from './runtime-config.j
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
+const DISALLOWED_REDIRECT_PREFIXES = [
+    '/login.html',
+    '/auth-callback',
+    '/auth-callback.html',
+    '/profile-required',
+    '/profile-required.html',
+    '/social-complete',
+    '/social-complete.html',
+];
 function getCurrentPathWithQuery() {
     return `${window.location.pathname}${window.location.search}`;
 }
@@ -19,11 +28,17 @@ function consumePostLoginRedirect() {
 function resolvePostLoginRedirectPath() {
     const params = new URLSearchParams(window.location.search);
     const fromQuery = params.get('redirect');
-    if (fromQuery && fromQuery.startsWith('/') && !fromQuery.startsWith('//') && !fromQuery.startsWith('/login.html')) {
+    if (fromQuery
+        && fromQuery.startsWith('/')
+        && !fromQuery.startsWith('//')
+        && !DISALLOWED_REDIRECT_PREFIXES.some((prefix) => fromQuery.startsWith(prefix))) {
         return fromQuery;
     }
     const fromStorage = consumePostLoginRedirect();
-    if (fromStorage && fromStorage.startsWith('/') && !fromStorage.startsWith('//') && !fromStorage.startsWith('/login.html')) {
+    if (fromStorage
+        && fromStorage.startsWith('/')
+        && !fromStorage.startsWith('//')
+        && !DISALLOWED_REDIRECT_PREFIXES.some((prefix) => fromStorage.startsWith(prefix))) {
         return fromStorage;
     }
     return '/home.html';
@@ -166,20 +181,10 @@ function initSocialComplete() {
             sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
             const userInfo = await fetchHeaderUserInfo(data.access_token || '');
             localStorage.setItem('userInfo', JSON.stringify(userInfo));
-            const hasBetaAccess = await fetchBetaAccessStatus(data.access_token || '');
-            const redirectPath = resolvePostLoginRedirectPath();
             if (noticeText) {
-                noticeText.textContent = data.is_new_user || !userInfo.profileCompleted
-                    ? '로그인 완료! 정보 입력 페이지로 이동합니다.'
-                    : !hasBetaAccess && redirectPath !== '/chaekmate.html'
-                        ? '로그인 완료! 베타 코드 확인 페이지로 이동합니다.'
-                    : '로그인 완료! 이동 중입니다.';
+                noticeText.textContent = '로그인 완료! 홈으로 이동합니다.';
             }
-            window.location.href = data.is_new_user || !userInfo.profileCompleted
-                ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
-                : !hasBetaAccess && redirectPath !== '/chaekmate.html'
-                    ? '/chaekmate.html?beta_required=1'
-                : redirectPath;
+            window.location.href = '/home.html';
         }
         catch (error) {
             console.error('소셜 로그인 추가 단계 실패:', error);

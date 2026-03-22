@@ -3,6 +3,15 @@ import { API_BASE_URL as PROFILE_REQUIRED_API_BASE_URL } from './runtime-config.
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const CSRF_COOKIE_NAME = 'chaekmate_csrf';
 const CSRF_HEADER_NAME = 'X-CSRF-Token';
+const DISALLOWED_REDIRECT_PREFIXES = [
+    '/login.html',
+    '/auth-callback',
+    '/auth-callback.html',
+    '/profile-required',
+    '/profile-required.html',
+    '/social-complete',
+    '/social-complete.html',
+];
 function getToken() {
     const raw = localStorage.getItem('access_token') || localStorage.getItem('token');
     if (!raw)
@@ -57,7 +66,10 @@ async function ensureAccessToken() {
 function getRedirectPath() {
     const params = new URLSearchParams(window.location.search);
     const redirect = params.get('redirect');
-    if (redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/login.html')) {
+    if (redirect
+        && redirect.startsWith('/')
+        && !redirect.startsWith('//')
+        && !DISALLOWED_REDIRECT_PREFIXES.some((prefix) => redirect.startsWith(prefix))) {
         return redirect;
     }
     return '/home.html';
