@@ -1455,6 +1455,7 @@ body.home-taste-profile-open {
 }
 
 #curator-list .book-cover-wrapper {
+    aspect-ratio: 7/10;
     margin-bottom: 10px;
     border-radius: 0;
     overflow: hidden;
