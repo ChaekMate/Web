@@ -94,6 +94,7 @@
         const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
         const CSRF_COOKIE_NAME = 'chaekmate_csrf';
         const CSRF_HEADER_NAME = 'X-CSRF-Token';
+        const REFRESH_TOKEN_KEY = 'refresh_token';
 
         function isSafeRedirectPath(path) {
             return !!path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/login.html');
@@ -120,25 +121,59 @@
             return match ? decodeURIComponent(match[1]) : null;
         }
 
-        function persistAccessToken(accessToken) {
+        function normalizeToken(rawToken) {
+            if (!rawToken) return '';
+            return rawToken.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+        }
+
+        function persistAccessToken(accessToken, refreshToken = null) {
             if (!accessToken) return;
             localStorage.setItem('access_token', accessToken);
             localStorage.setItem('token', accessToken);
-            localStorage.removeItem('refresh_token');
+            if (refreshToken) {
+                localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+            } else {
+                localStorage.removeItem(REFRESH_TOKEN_KEY);
+            }
             localStorage.setItem('isLoggedIn', 'true');
         }
 
         async function bootstrapSessionFromCookie() {
+            const fragmentParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+            const directAccessToken = normalizeToken(fragmentParams.get('access_token'));
+            const directRefreshToken = normalizeToken(fragmentParams.get('refresh_token'));
+            if (directAccessToken) {
+                persistAccessToken(directAccessToken, directRefreshToken || null);
+                if (window.location.hash) {
+                    history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+                }
+                return directAccessToken;
+            }
+
+            const storedRefreshToken = normalizeToken(localStorage.getItem(REFRESH_TOKEN_KEY));
             const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
             const headers = { 'Content-Type': 'application/json' };
+            let credentials = 'include';
+            let body = '{}';
+            if (storedRefreshToken && !csrfToken) {
+                credentials = 'omit';
+                body = JSON.stringify({ refresh_token: storedRefreshToken });
+            } else {
+                if (csrfToken) {
+                    headers[CSRF_HEADER_NAME] = csrfToken;
+                }
+                if (storedRefreshToken) {
+                    body = JSON.stringify({ refresh_token: storedRefreshToken });
+                }
+            }
             if (csrfToken) {
                 headers[CSRF_HEADER_NAME] = csrfToken;
             }
             const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
                 method: 'POST',
-                credentials: 'include',
+                credentials,
                 headers,
-                body: '{}',
+                body,
             });
             if (!response.ok) {
                 throw new Error('세션 복원 실패');
@@ -147,7 +182,7 @@
             if (!payload?.success || !payload?.access_token) {
                 throw new Error('세션 복원 실패');
             }
-            persistAccessToken(payload.access_token);
+            persistAccessToken(payload.access_token, normalizeToken(payload.refresh_token) || storedRefreshToken || null);
             return payload.access_token;
         }
 
@@ -203,25 +238,13 @@
         } else {
             bootstrapSessionFromCookie()
                 .then(async (accessToken) => {
-                    const profileCompleted = await fetchProfile(accessToken);
-                    const hasBetaAccess = await fetchBetaAccessStatus(accessToken);
-                    return { profileCompleted, hasBetaAccess };
+                    await fetchProfile(accessToken);
                 })
-                .then(({ profileCompleted, hasBetaAccess }) => {
+                .then(() => {
                     sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
-                    const redirectPath = resolveRedirectPath();
-                    statusMessage.textContent = isNewUser || !profileCompleted
-                        ? '로그인 성공! 정보 입력 페이지로 이동합니다...'
-                        : !hasBetaAccess && redirectPath !== '/chaekmate.html'
-                            ? '로그인 성공! 베타 코드 확인 페이지로 이동합니다...'
-                        : '로그인 성공! 이전 페이지로 이동합니다...';
+                    statusMessage.textContent = '로그인 성공! 홈으로 이동합니다...';
                     setTimeout(() => {
-                        const nextPath = isNewUser || !profileCompleted
-                            ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
-                            : !hasBetaAccess && redirectPath !== '/chaekmate.html'
-                                ? '/chaekmate.html?beta_required=1'
-                            : redirectPath;
-                        window.location.replace(nextPath);
+                        window.location.replace('/home.html');
                     }, 10);
                 })
                 .catch(() => {
