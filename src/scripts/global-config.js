@@ -62,14 +62,6 @@
     return raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim() || null;
   };
 
-  const clearAuthStorage = () => {
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('userInfo');
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('token');
-    localStorage.removeItem('refresh_token');
-  };
-
   const hasPendingBetaCode = () => {
     try {
       return Boolean(sessionStorage.getItem(BETA_PENDING_CODE_STORAGE_KEY));
@@ -100,41 +92,9 @@
       return;
     }
 
-    const token = getAccessToken();
-    const apiOrigin = window.__CHAEKMATE_CONFIG__?.apiOrigin || '';
-
-    if (!token || !apiOrigin) {
+    if (!getAccessToken()) {
       redirectToBetaEntry(true);
       return;
-    }
-
-    try {
-      const response = await fetch(`${apiOrigin}/beta-access/status`, {
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (response.status === 401) {
-        clearAuthStorage();
-        redirectToBetaEntry(true);
-        return;
-      }
-
-      if (!response.ok) {
-        redirectToBetaEntry(true);
-        return;
-      }
-
-      const payload = await response.json().catch(() => null);
-      if (payload?.has_beta_access === true) {
-        return;
-      }
-
-      redirectToBetaEntry(true);
-    } catch {
-      redirectToBetaEntry(true);
     }
   };
 
