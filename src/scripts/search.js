@@ -1,5 +1,6 @@
-console.log('🔍 ChaekMate Search 로드 완료!');
 import { API_BASE_URL as SEARCH_API_BASE_URL } from './runtime-config.js';
+
+console.log('🔍 ChaekMate Search 로드 완료!');
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const PAGE_SIZE = 10;
 const PAGE_GROUP_SIZE = 5;

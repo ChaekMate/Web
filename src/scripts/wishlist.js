@@ -1,5 +1,7 @@
 // API Base URL 설정
+
 import { API_BASE_URL as WISHLIST_API_BASE_URL } from './runtime-config.js';
+
 // 인증 헤더 생성 함수
 function getAuthHeaders() {
     const token = localStorage.getItem('access_token');

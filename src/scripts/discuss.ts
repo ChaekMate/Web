@@ -1,8 +1,9 @@
-export {};
 import { applyLoginBlurGuard } from './auth-guard.js';
+import { API_BASE_URL as DISCUSS_API_BASE_URL } from './runtime-config.js';
+
+export {};
 
 console.log('💬 ChaekMate Discuss 로드 완료!');
-import { API_BASE_URL as DISCUSS_API_BASE_URL } from './runtime-config.js';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const DISCUSS_DEFAULT_MAX_CONTEXT_CHUNKS = 6;
 const DISCUSS_DEFAULT_INCLUDE_WEB_CONTEXT = true;

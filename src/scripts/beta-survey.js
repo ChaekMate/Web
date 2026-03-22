@@ -1,4 +1,5 @@
 import { API_BASE_URL as BETA_SURVEY_API_BASE_URL } from './runtime-config.js';
+
 const CSRF_COOKIE_NAME = 'chaekmate_csrf';
 const CSRF_HEADER_NAME = 'X-CSRF-Token';
 const BETA_SURVEY_SUCCESS_REDIRECT_URL = '/home.html';

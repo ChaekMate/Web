@@ -1,9 +1,10 @@
-export {};
 import { applyLoginBlurGuard } from './auth-guard.js';
+import { API_BASE_URL as REVIEW_WRITE_API_BASE_URL } from './runtime-config.js';
+
+export {};
 
 console.log('✍️ ChaekMate Review Write 로드 완료!');
 
-import { API_BASE_URL as REVIEW_WRITE_API_BASE_URL } from './runtime-config.js';
 
 interface BookData {
     id: number;

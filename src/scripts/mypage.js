@@ -1,5 +1,6 @@
-console.log('ChaekMate MyPage loaded');
 import { API_BASE_URL } from './runtime-config.js';
+
+console.log('ChaekMate MyPage loaded');
 const REVIEWS_PAGE_SIZE = 6;
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const TASTE_PROFILE_SETUP_PATH = '/taste-profile-setup.html';

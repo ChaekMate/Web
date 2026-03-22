@@ -1,5 +1,6 @@
 import { applyLoginBlurGuard, isAuthenticated } from './auth-guard.js';
 import { API_BASE_URL } from './runtime-config.js';
+
 const DEFAULT_IMAGE = '/src/images/default-profile.svg';
 const COMMENTS_PAGE_SIZE = 8;
 const FOLLOWED_USERS_STORAGE_KEY = 'chaekmate_followed_users';

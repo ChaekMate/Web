@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './runtime-config.js';
+
 const PAGE_SIZE = 20;
 const PAGE_GROUP_SIZE = 5;
 const SELECTED_BOOKS_STORAGE_KEY = 'allBookSelectedIds';

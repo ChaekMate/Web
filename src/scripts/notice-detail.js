@@ -2,9 +2,11 @@
  * ChaekMate Notice Detail TypeScript
  * 공지사항 상세 페이지 기능 관리
  */
+
+import { API_ORIGIN as API_BASE_URL } from './runtime-config.js';
+
 console.log('📄 ChaekMate Notice Detail 로드 완료!');
 // ==================== API 설정 ====================
-import { API_ORIGIN as API_BASE_URL } from './runtime-config.js';
 // JWT 토큰 가져오기
 function getToken() {
     return localStorage.getItem('access_token');

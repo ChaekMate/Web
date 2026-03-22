@@ -1,6 +1,7 @@
+import { API_BASE_URL } from './runtime-config.js';
+
 export {};
 
-import { API_BASE_URL } from './runtime-config.js';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const ITEMS_PER_PAGE = 9;
 const PAGE_GROUP_SIZE = 5;

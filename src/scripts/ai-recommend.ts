@@ -1,9 +1,10 @@
-export {};
 import { applyLoginBlurGuard } from './auth-guard.js';
+import { API_BASE_URL as AI_RECOMMEND_API_BASE_URL } from './runtime-config.js';
+
+export {};
 
 console.log('AI Recommend Start');
 
-import { API_BASE_URL as AI_RECOMMEND_API_BASE_URL } from './runtime-config.js';
 const ACCESS_TOKEN_KEY = 'access_token';
 const TOKEN_FALLBACK_KEY = 'token';
 const AI_RECOMMEND_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';

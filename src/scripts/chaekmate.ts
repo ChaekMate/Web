@@ -5,6 +5,8 @@
 
 // ==================== TYPES ====================
 
+import { API_BASE_URL as BETA_ACCESS_API_BASE_URL } from './runtime-config.js';
+
 interface RollingStatConfig {
     el: HTMLElement;
     suffix: string;
@@ -226,7 +228,6 @@ const initSmoothScroll = (): void => {
 
 const BETA_WELCOME_STORAGE_KEY = 'chaekmate_beta_welcome_pending';
 const BETA_PENDING_CODE_STORAGE_KEY = 'chaekmate_pending_beta_code';
-import { API_BASE_URL as BETA_ACCESS_API_BASE_URL } from './runtime-config.js';
 
 const createFireworksBurst = (container: HTMLElement): void => {
     const colors = ['#f94144', '#f3722c', '#f9c74f', '#43aa8b', '#4d96ff', '#c77dff', '#ffffff'];

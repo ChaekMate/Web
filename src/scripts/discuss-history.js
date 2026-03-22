@@ -1,4 +1,5 @@
 import { API_BASE_URL as DISCUSS_HISTORY_API_BASE_URL } from './runtime-config.js';
+
 const ACCESS_TOKEN_KEY = 'access_token';
 const TOKEN_FALLBACK_KEY = 'token';
 const DISCUSS_HISTORY_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';

@@ -1,5 +1,6 @@
-console.log('📝 ChaekMate Signup 로드 완료!');
 import { API_BASE_URL as SIGNUP_API_BASE_URL } from './runtime-config.js';
+
+console.log('📝 ChaekMate Signup 로드 완료!');
 const requestSocialAuthUrl = async (provider) => {
     const response = await fetch(`${SIGNUP_API_BASE_URL}/auth/${provider}`, {
         credentials: 'include',
