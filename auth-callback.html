@@ -75,6 +75,7 @@
             }
         }
     </style>
+    <script src="/src/scripts/global-config.js"></script>
 </head>
 <body>
     <div class="callback-container">
@@ -83,12 +84,13 @@
         <button id="retry-btn" class="retry-btn" style="display: none;">로그인 페이지로 돌아가기</button>
     </div>
 
-    <script>
+    <script type="module">
+        import { API_BASE_URL } from './src/scripts/runtime-config.js';
+
         const statusMessage = document.getElementById('status-message');
         const retryBtn = document.getElementById('retry-btn');
         const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
         const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
-        const API_BASE_URL = 'http://localhost:8000/api/v1';
         const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
         const CSRF_COOKIE_NAME = 'chaekmate_csrf';
         const CSRF_HEADER_NAME = 'X-CSRF-Token';

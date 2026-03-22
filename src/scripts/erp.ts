@@ -1,4 +1,4 @@
-const ERP_API_BASE_URL = 'http://localhost:8000';
+import { API_ORIGIN as ERP_API_BASE_URL } from './runtime-config.js';
 const ERP_USER_PAGE_SIZE = 12;
 const ERP_INQUIRY_PAGE_SIZE = 12;
 const ERP_ACTIVITY_PAGE_SIZE = 24;

@@ -1,4 +1,4 @@
-const CONTACT_API_BASE_URL = 'http://localhost:8000';
+import { API_ORIGIN as CONTACT_API_BASE_URL } from './runtime-config.js';
 const MANAGER_EVENT_KEY = 'manager_inquiry_events';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 

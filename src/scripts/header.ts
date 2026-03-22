@@ -2,7 +2,7 @@ export {};
 
 console.log('HEADER TS START');
 
-const HEADER_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as HEADER_API_BASE_URL } from './runtime-config.js';
 const HEADER_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 const SESSION_LAST_ACTIVITY_KEY = 'session_last_activity_at';

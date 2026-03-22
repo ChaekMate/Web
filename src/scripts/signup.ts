@@ -2,7 +2,7 @@ export {};
 
 console.log('📝 ChaekMate Signup 로드 완료!');
 
-const SIGNUP_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as SIGNUP_API_BASE_URL } from './runtime-config.js';
 
 const requestSocialAuthUrl = async (provider: 'google' | 'kakao' | 'naver'): Promise<string> => {
   const response = await fetch(`${SIGNUP_API_BASE_URL}/auth/${provider}`, {

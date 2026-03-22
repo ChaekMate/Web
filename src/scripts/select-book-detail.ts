@@ -1,6 +1,6 @@
 export {};
 
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL } from './runtime-config.js';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const DEFAULT_IMAGE = 'https://via.placeholder.com/420x600/e0e0e0/999999?text=No+Image';
 

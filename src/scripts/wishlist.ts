@@ -1,7 +1,7 @@
 export {};
 
 // API Base URL 설정
-const WISHLIST_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as WISHLIST_API_BASE_URL } from './runtime-config.js';
 
 // 인증 헤더 생성 함수
 function getAuthHeaders(): HeadersInit {
