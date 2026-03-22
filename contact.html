@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>제휴 문의 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/contact.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="contact-main">
+        <div class="contact-shell">
+            <section class="contact-hero">
+                <div class="hero-copy">
+                    <span class="hero-label">Contact Us</span>
+                    <h1 class="hero-title">Let's<br>Connect</h1>
+                </div>
+                <p class="hero-desc">
+                    AI 기반의 새로운 독서 경험, ChaekMate와 함께할<br>
+                    파트너를 기다립니다.
+                </p>
+            </section>
+
+            <section class="contact-form-wrap">
+                <div class="contact-info">
+                    <div>
+                        <h2>Collaboration Inquiry</h2>
+                        <ul class="contact-points">
+                            <li>
+                                <span>01</span>
+                                <div>
+                                    <h3>콘텐츠 제휴</h3>
+                                    <p>도서 데이터 및 출판 콘텐츠 API 연동 협업</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span>02</span>
+                                <div>
+                                    <h3>마케팅 협업</h3>
+                                    <p>브랜드 캠페인 및 공동 프로모션 기획</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span>03</span>
+                                <div>
+                                    <h3>기술 파트너십</h3>
+                                    <p>AI 추천 엔진 최적화 및 신규 기능 공동 개발</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <!-- <div class="direct-mail">
+                        <p>Direct Mail</p>
+                        <strong>hello@chaekmate.com</strong>
+                    </div> -->
+                </div>
+
+                <div class="contact-form-panel">
+                    <form class="contact-form" id="contactInquiryForm">
+                        <label class="contact-field">
+                            <span>Name / 담당자 성함</span>
+                            <div class="field-input-wrap">
+                                <input id="inquiryName" type="text" placeholder="성함을 입력해주세요" maxlength="40" required>
+                                <span class="field-valid-dot" id="inquiryNameValid" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            </div>
+                        </label>
+                        <label class="contact-field">
+                            <span>Company / 기업명</span>
+                            <div class="field-input-wrap">
+                                <input id="inquiryCompany" type="text" placeholder="회사 또는 단체명을 입력해주세요" maxlength="80" required>
+                                <span class="field-valid-dot" id="inquiryCompanyValid" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            </div>
+                        </label>
+                        <label class="contact-field">
+                            <span>Email Address / 이메일</span>
+                            <div class="field-input-wrap">
+                                <input id="inquiryEmail" type="email" placeholder="contact@example.com" maxlength="120" required>
+                                <span class="field-valid-dot" id="inquiryEmailValid" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            </div>
+                        </label>
+                        <label class="contact-field">
+                            <span>Inquiry Type / 문의 유형</span>
+                            <select id="inquiryCategory" required>
+                                <option value="suggestion" selected>사업/제휴 제안</option>
+                                <option value="purchase">마케팅/프로모션 협업</option>
+                                <option value="ai">기술 파트너십 (AI/개발)</option>
+                                <option value="account">계약/정산 문의</option>
+                                <option value="bug">사이트 오류/접속 문제</option>
+                                <option value="etc">기타</option>
+                            </select>
+                        </label>
+                        <label class="contact-field">
+                            <span>Message / 문의 내용</span>
+                            <div class="field-input-wrap">
+                                <textarea id="inquiryMessage" rows="5" placeholder="제휴 희망 내용을 자유롭게 작성해주세요" required></textarea>
+                                <span class="field-valid-dot textarea-dot" id="inquiryMessageValid" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            </div>
+                        </label>
+                        <button type="submit" class="submit-btn" id="contactSubmitBtn">Send Inquiry</button>
+                        <p id="contactSubmitHint" class="submit-hint" aria-live="polite"></p>
+                        <p id="contactReceiptInfo" class="receipt-info" aria-live="polite"></p>
+                    </form>
+                </div>
+            </section>
+
+            <!-- <section class="contact-meta">
+                <article>
+                    <p>Seoul Office</p>
+                    <h4>서울특별시 강남구 테헤란로<br>ChaekMate 빌딩 24F</h4>
+                </article>
+                <article>
+                    <p>Business Hours</p>
+                    <h4>Mon - Fri<br>10:00 AM - 07:00 PM</h4>
+                </article>
+                <article>
+                    <p>Social</p>
+                    <div class="social-links">
+                        <a href="#" aria-label="instagram"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" aria-label="linkedin"><i class="fa-brands fa-linkedin"></i></a>
+                        <a href="#" aria-label="x"><i class="fa-brands fa-x-twitter"></i></a>
+                    </div>
+                </article>
+            </section> -->
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/contact.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+</body>
+</html>

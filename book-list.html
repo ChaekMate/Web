@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서 목록 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/new-books.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="page-header">
+                <h1 class="page-title" id="categoryTitle">전체 도서</h1>
+                <p class="page-description" id="categoryDescription">카테고리별 도서를 확인해보세요</p>
+            </div>
+
+            <div class="filter-section">
+                <div class="filter-left">
+                    <input type="text" class="category-select" id="categoryKeywordInput" placeholder="현재 카테고리에서 검색">
+                    <button class="filter-btn active" id="categoryKeywordSearchBtn" type="button">검색</button>
+                </div>
+                <div class="filter-right">
+                    <select class="category-select" id="categorySelect">
+                        <option value="all">전체보기</option>
+                        <option value="novel">소설/시/희곡</option>
+                        <option value="humanities">인문/사회/역사</option>
+                        <option value="economics">경제/경영</option>
+                        <option value="self-improvement">자기계발</option>
+                        <option value="science">과학/기술</option>
+                        <option value="art">예술/디자인</option>
+                        <option value="essay">에세이</option>
+                        <option value="children">아동</option>
+                    </select>
+                    <select class="sort-select" id="sortSelect">
+                        <option value="recent">최신순</option>
+                        <option value="popular">인기순</option>
+                        <option value="review">평점순</option>
+                        <option value="price-low">낮은가격순</option>
+                        <option value="price-high">높은가격순</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="books-grid" id="booksGrid"></div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/book-list.js"></script>
+</body>
+</html>

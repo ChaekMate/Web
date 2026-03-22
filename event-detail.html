@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이벤트 상세 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/event-detail.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="/event.html">이벤트</a>
+                <span class="separator">›</span>
+                <span class="current" id="breadcrumbTitle">이벤트 상세</span>
+            </div>
+
+            <div class="event-detail-container">
+                <div class="event-header">
+                    <div class="event-badge" id="eventBadge"></div>
+                    <h1 class="event-title" id="eventTitle"></h1>
+                    <p class="event-period" id="eventPeriod"></p>
+                </div>
+
+                <div class="event-image-main">
+                    <img id="eventImage" src="" alt="이벤트 이미지">
+                </div>
+
+                <div class="event-content">
+                    <div class="content-section">
+                        <h2>이벤트 내용</h2>
+                        <div id="eventDescription"></div>
+                    </div>
+
+                    <div class="content-section">
+                        <h2>참여 방법</h2>
+                        <div id="eventHowTo"></div>
+                    </div>
+
+                    <div class="content-section">
+                        <h2>유의사항</h2>
+                        <div id="eventNotice"></div>
+                    </div>
+                </div>
+
+                <div class="event-actions">
+                    <button class="btn-back" onclick="history.back()">목록으로</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 스크립트 -->
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/event-detail.js"></script>
+</body>
+</html>

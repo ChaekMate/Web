@@ -1,364 +1,1233 @@
-/**
- * ChaekMate AI Recommend TypeScript
- * AI 챗봇 도서 추천 기능
- */
+export {};
+import { applyLoginBlurGuard } from './auth-guard.js';
 
-console.log('🤖 ChaekMate AI Recommend 로드 완료!');
+console.log('AI Recommend Start');
 
-// 메시지 타입 정의
-interface Message {
-  type: 'user' | 'ai';
-  text: string;
-  timestamp: Date;
-  books?: RecommendedBook[];
-}
+import { API_BASE_URL as AI_RECOMMEND_API_BASE_URL } from './runtime-config.js';
+const ACCESS_TOKEN_KEY = 'access_token';
+const TOKEN_FALLBACK_KEY = 'token';
+const AI_RECOMMEND_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const AI_RECOMMEND_RESTORE_HISTORY_KEY = 'ai_recommend_restore_history';
 
-interface RecommendedBook {
+interface Book {
+  id: number;
   title: string;
   author: string;
-  publisher: string;
+  cover_image: string;
+  price: number;
+  rating: number;
+  theme: string;
   reason: string;
 }
 
-// ==================== 메시지 추가 ====================
-const addMessage = (type: 'user' | 'ai', text: string, books?: RecommendedBook[]): void => {
-  const messagesContainer = document.getElementById('chatMessages');
-  if (!messagesContainer) return;
+interface RecommendResponse {
+  success: boolean;
+  message: string;
+  books: Book[];
+  ai_provider?: string;
+  ai_model?: string;
+}
 
-  // 추천 질문 카드 제거 (첫 메시지 이후)
-  const suggestionCards = document.querySelector('.suggestion-cards');
-  if (suggestionCards && type === 'user') {
-    suggestionCards.remove();
+type RecommendFetchResult =
+  | { ok: true; data: RecommendResponse }
+  | { ok: false; code: 'login_required' | 'network_error' | 'api_error'; message: string };
+
+interface WeightedPreference {
+  name: string;
+  weight: number;
+}
+
+interface TasteProfileResponse {
+  preferred_themes: WeightedPreference[];
+  preferred_categories: WeightedPreference[];
+  preferred_keywords: WeightedPreference[];
+  avoided_themes?: WeightedPreference[];
+  avoided_categories?: WeightedPreference[];
+}
+
+interface RecommendationHistoryItem {
+  id: number;
+  user_message: string;
+  ai_response: string;
+  theme?: string;
+  created_at?: string;
+}
+
+interface RecommendationHistoryListResponse {
+  success: boolean;
+  total: number;
+  data: RecommendationHistoryItem[];
+}
+
+interface PopularBookItem {
+  id: number;
+  title: string;
+  theme?: string;
+}
+
+interface PopularBookResponse {
+  success: boolean;
+  data: PopularBookItem[];
+}
+
+interface RestorableHistoryBook {
+  id: number;
+  title: string;
+  author: string;
+  cover_image?: string;
+  price?: number;
+  rating?: number;
+  theme?: string;
+}
+
+interface RestorableHistoryPayload {
+  id: number;
+  user_message: string;
+  ai_response: string;
+  theme?: string;
+  created_at?: string;
+  books?: RestorableHistoryBook[];
+}
+
+let cachedTasteProfile: TasteProfileResponse | null = null;
+const recommendedBookMap = new Map<number, Book>();
+let activeBookActionMenu: HTMLElement | null = null;
+let bookActionMenuOutsideHandler: ((event: MouseEvent) => void) | null = null;
+let bookActionMenuKeyHandler: ((event: KeyboardEvent) => void) | null = null;
+
+const getUserProfileImageUrl = (): string => {
+  try {
+    const raw = localStorage.getItem('userInfo');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { profileImage?: string };
+      if (parsed.profileImage && parsed.profileImage.trim()) {
+        return parsed.profileImage.trim();
+      }
+    }
+  } catch {
+    // no-op
   }
+
+  const headerProfileImage = document.querySelector('#user-profile-area .profile-image-wrapper img') as HTMLImageElement | null;
+  if (headerProfileImage?.src) {
+    return headerProfileImage.src;
+  }
+
+  return AI_RECOMMEND_DEFAULT_PROFILE_IMAGE;
+};
+
+const mapRestoredBookToBook = (
+  restored: RestorableHistoryBook,
+  fallbackTheme?: string,
+): Book => ({
+  id: Number(restored.id || 0),
+  title: restored.title || '제목 없음',
+  author: restored.author || '저자 미상',
+  cover_image: restored.cover_image || '',
+  price: Number(restored.price || 0),
+  rating: Number(restored.rating || 0),
+  theme: restored.theme || fallbackTheme || 'general',
+  reason: '이전 대화 추천 도서',
+});
+
+const consumeRestoreHistoryPayload = (): RestorableHistoryPayload | null => {
+  const raw = sessionStorage.getItem(AI_RECOMMEND_RESTORE_HISTORY_KEY);
+  if (!raw) return null;
+
+  sessionStorage.removeItem(AI_RECOMMEND_RESTORE_HISTORY_KEY);
+
+  try {
+    const parsed = JSON.parse(raw) as RestorableHistoryPayload;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const restoreHistoryConversationFromSession = (): void => {
+  const payload = consumeRestoreHistoryPayload();
+  if (!payload) return;
+
+  const userMessage = String(payload.user_message || '').trim();
+  const aiResponse = String(payload.ai_response || '').trim();
+  const books = Array.isArray(payload.books) ? payload.books : [];
+
+  hideWelcomeMessage();
+
+  if (userMessage) {
+    addUserMessage(userMessage);
+  }
+
+  const mappedBooks = books
+    .map((book) => mapRestoredBookToBook(book, payload.theme))
+    .filter((book) => book.id > 0);
+
+  if (mappedBooks.length > 0) {
+    addAIMessageWithBooks(aiResponse || '이전 대화 응답입니다.', mappedBooks);
+    return;
+  }
+
+  if (aiResponse) {
+    addAIMessage(aiResponse);
+  }
+};
+
+// 현재 시간 포맷팅 (ES5 호환)
+const getCurrentTimestamp = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = ('0' + (now.getMonth() + 1)).slice(-2);
+  const day = ('0' + now.getDate()).slice(-2);
+  const hours = ('0' + now.getHours()).slice(-2);
+  const minutes = ('0' + now.getMinutes()).slice(-2);
+  return `READ ${year}.${month}.${day} ${hours}:${minutes}`;
+};
+
+// 사용자 메시지 추가
+const addUserMessage = (text: string): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) {
+    console.error('Chat content element not found');
+    return;
+  }
+  const profileImageUrl = getUserProfileImageUrl();
 
   const messageDiv = document.createElement('div');
-  messageDiv.className = `message ${type}-message`;
+  messageDiv.className = 'message user-message';
+  messageDiv.innerHTML = `
+    <div class="message-avatar user-avatar">
+      <img class="user-avatar-image" src="${escapeHtml(profileImageUrl)}" alt="내 프로필 이미지">
+    </div>
+    <div class="message-content">
+      <p class="message-text user-text">${escapeHtml(text)}</p>
+    </div>
+  `;
 
-  const avatarDiv = document.createElement('div');
-  avatarDiv.className = 'message-avatar';
-  avatarDiv.textContent = type === 'ai' ? '🤖' : '👤';
-
-  const contentDiv = document.createElement('div');
-  contentDiv.className = 'message-content';
-
-  const textDiv = document.createElement('div');
-  textDiv.className = 'message-text';
-  
-  // 텍스트를 줄바꿈으로 분리
-  const lines = text.split('\n');
-  lines.forEach((line, index) => {
-    const p = document.createElement('p');
-    p.textContent = line;
-    textDiv.appendChild(p);
-  });
-
-  contentDiv.appendChild(textDiv);
-
-  // 도서 추천이 있으면 추가
-  if (books && books.length > 0) {
-    const bookRecommendation = createBookRecommendation(books);
-    contentDiv.appendChild(bookRecommendation);
+  const avatarImg = messageDiv.querySelector('.user-avatar-image') as HTMLImageElement | null;
+  if (avatarImg) {
+    avatarImg.addEventListener('error', () => {
+      avatarImg.src = AI_RECOMMEND_DEFAULT_PROFILE_IMAGE;
+    });
   }
 
-  messageDiv.appendChild(avatarDiv);
-  messageDiv.appendChild(contentDiv);
-
-  messagesContainer.appendChild(messageDiv);
-
-  // 스크롤을 맨 아래로
-  messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-  console.log(`✅ ${type} 메시지 추가:`, text);
+  chatContent.appendChild(messageDiv);
+  scrollToBottom();
 };
 
-// ==================== 도서 추천 카드 생성 ====================
-const createBookRecommendation = (books: RecommendedBook[]): HTMLElement => {
-  const container = document.createElement('div');
-  container.className = 'book-recommendation';
-
-  const title = document.createElement('div');
-  title.className = 'book-recommendation-title';
-  title.textContent = '📚 추천 도서';
-  container.appendChild(title);
-
-  const booksContainer = document.createElement('div');
-  booksContainer.className = 'recommended-books';
-
-  books.forEach(book => {
-    const bookDiv = document.createElement('div');
-    bookDiv.className = 'recommended-book';
-
-    const cover = document.createElement('div');
-    cover.className = 'book-cover-small';
-    cover.textContent = '책 표지';
-
-    const info = document.createElement('div');
-    info.className = 'book-info-small';
-
-    const bookTitle = document.createElement('h4');
-    bookTitle.textContent = book.title;
-
-    const author = document.createElement('p');
-    author.textContent = book.author;
-
-    const publisher = document.createElement('p');
-    publisher.textContent = book.publisher;
-
-    const reason = document.createElement('p');
-    reason.textContent = `💡 ${book.reason}`;
-    reason.style.marginTop = '8px';
-    reason.style.color = '#000';
-    reason.style.fontWeight = '600';
-
-    const detailBtn = document.createElement('button');
-    detailBtn.className = 'book-detail-btn';
-    detailBtn.textContent = '자세히 보기';
-    detailBtn.onclick = () => {
-      alert(`"${book.title}" 상세 페이지는 준비 중입니다!`);
-      // TODO: 책 상세 페이지로 이동
-      // window.location.href = `/book-detail.html?title=${encodeURIComponent(book.title)}`;
-    };
-
-    info.appendChild(bookTitle);
-    info.appendChild(author);
-    info.appendChild(publisher);
-    info.appendChild(reason);
-    info.appendChild(detailBtn);
-
-    bookDiv.appendChild(cover);
-    bookDiv.appendChild(info);
-
-    booksContainer.appendChild(bookDiv);
-  });
-
-  container.appendChild(booksContainer);
-
-  return container;
-};
-
-// ==================== 로딩 메시지 표시 ====================
-const showLoading = (): HTMLElement => {
-  const messagesContainer = document.getElementById('chatMessages');
-  if (!messagesContainer) return document.createElement('div');
+// AI 메시지 추가 (텍스트만)
+const addAIMessage = (text: string): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) {
+    console.error('Chat content element not found');
+    return;
+  }
 
   const messageDiv = document.createElement('div');
   messageDiv.className = 'message ai-message';
-  messageDiv.id = 'loading-message';
+  messageDiv.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content">
+      <p class="message-text">${escapeHtml(text)}</p>
+    </div>
+  `;
 
-  const avatarDiv = document.createElement('div');
-  avatarDiv.className = 'message-avatar';
-  avatarDiv.textContent = '🤖';
+  chatContent.appendChild(messageDiv);
+  scrollToBottom();
+};
 
-  const contentDiv = document.createElement('div');
-  contentDiv.className = 'message-content';
+// 최근 읽은 책 업데이트
+const updateRecentReads = (books: Book[]): void => {
+  const recentReadsContainer = document.getElementById('recentReadsContainer');
+  if (!recentReadsContainer || !books || books.length === 0) return;
 
-  const loadingDiv = document.createElement('div');
-  loadingDiv.className = 'message-text';
+  // 플레이스홀더 제거
+  const placeholder = recentReadsContainer.querySelector('.recent-placeholder');
+  if (placeholder) {
+    placeholder.remove();
+  }
 
-  const loadingContent = document.createElement('div');
-  loadingContent.className = 'loading-message';
+  // 최대 5개까지만 표시
+  const recentBooks = books.slice(0, 5);
   
-  for (let i = 0; i < 3; i++) {
-    const dot = document.createElement('div');
-    dot.className = 'loading-dot';
-    loadingContent.appendChild(dot);
+  recentBooks.forEach(book => {
+    const recentItem = document.createElement('div');
+    recentItem.className = 'recent-item';
+    recentItem.innerHTML = `
+      <div class="recent-thumbnail">
+        <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}">
+      </div>
+      <div class="recent-info">
+        <h4>${escapeHtml(book.title)}</h4>
+        <p>${escapeHtml(book.author)}</p>
+      </div>
+    `;
+    
+    // 클릭 시 책 상세 페이지로 이동
+    recentItem.addEventListener('click', () => {
+      location.href = `/book-detail.html?id=${book.id}`;
+    });
+    
+    recentReadsContainer.appendChild(recentItem);
+  });
+
+  // 5개 이상이면 오래된 항목 제거
+  while (recentReadsContainer.children.length > 5) {
+    recentReadsContainer.removeChild(recentReadsContainer.lastChild!);
   }
-
-  loadingDiv.appendChild(loadingContent);
-  contentDiv.appendChild(loadingDiv);
-  messageDiv.appendChild(avatarDiv);
-  messageDiv.appendChild(contentDiv);
-
-  messagesContainer.appendChild(messageDiv);
-  messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-  return messageDiv;
 };
 
-// ==================== 로딩 메시지 제거 ====================
-const removeLoading = (): void => {
-  const loadingMessage = document.getElementById('loading-message');
-  if (loadingMessage) {
-    loadingMessage.remove();
-  }
+interface ClassifiedAnalysisRow {
+  keyword: string;
+  percent: number;
+}
+
+function clampPercent(value: number): number {
+  const safe = Number.isFinite(value) ? value : 0;
+  return Math.max(0, Math.min(100, Math.round(safe)));
+}
+
+const KOREAN_KEYWORD_MAP: Record<string, string> = {
+  novel: '소설',
+  literature: '문학',
+  essay: '에세이',
+  poetry: '시',
+  selfhelp: '자기계발',
+  'self-help': '자기계발',
+  business: '경영',
+  economy: '경제',
+  science: '과학',
+  technology: '기술',
+  history: '역사',
+  philosophy: '철학',
+  psychology: '심리',
+  healing: '힐링',
+  growth: '성장',
+  goals: '목표',
+  work: '일',
+  romance: '로맨스',
+  mystery: '추리',
+  thriller: '스릴러',
+  fantasy: '판타지',
+  sf: 'SF',
+  classic: '고전',
+  human: '인문',
+  humanities: '인문',
+  art: '예술',
+  travel: '여행',
+  cooking: '요리',
+  children: '아동',
+  youth: '청소년',
+  religion: '종교',
+  politics: '정치',
+  society: '사회',
+  education: '교육',
+  memoir: '회고',
+  comic: '만화',
+  webnovel: '웹소설',
+  development: '개발',
+  programming: '프로그래밍',
 };
 
-// ==================== AI 응답 생성 (더미) ====================
-const getAIResponse = async (userMessage: string): Promise<{ text: string; books?: RecommendedBook[] }> => {
-  // TODO: 실제 LLM API 연동
-  // const response = await fetch('/api/ai/recommend', {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({ message: userMessage })
-  // });
-  // const data = await response.json();
-  // return data;
+const ALLOWED_GAUGE_KEYWORDS = Array.from(new Set(Object.values(KOREAN_KEYWORD_MAP)));
 
-  // 임시 더미 응답
-  await new Promise(resolve => setTimeout(resolve, 2000)); // 2초 대기
+function normalizeKoreanKeyword(raw: string | undefined | null, fallback = '일반'): string {
+  const input = String(raw || '').trim();
+  if (!input) return fallback;
+  const normalized = input.toLowerCase().replace(/\s+/g, '').replace(/_/g, '-');
+  if (KOREAN_KEYWORD_MAP[normalized]) return KOREAN_KEYWORD_MAP[normalized];
+  if (/^[a-z0-9-]+$/i.test(input)) return fallback;
+  return input;
+}
 
-  const dummyBooks: RecommendedBook[] = [
+function normalizeGaugeKeyword(raw: string | undefined | null, fallback = '문학'): string {
+  const mapped = normalizeKoreanKeyword(raw, fallback);
+  if (ALLOWED_GAUGE_KEYWORDS.includes(mapped)) return mapped;
+
+  const input = String(raw || '').trim();
+  if (input) {
+    const matched = ALLOWED_GAUGE_KEYWORDS.find((keyword) => input.includes(keyword));
+    if (matched) return matched;
+  }
+
+  if (ALLOWED_GAUGE_KEYWORDS.includes(fallback)) return fallback;
+  return '문학';
+}
+
+function toPreferenceRows(source: WeightedPreference[], maxItems = 3): Array<{ name: string; percent: number }> {
+  if (!Array.isArray(source) || source.length === 0) return [];
+  return source
+    .filter((item) => item && typeof item.name === 'string')
+    .sort((a, b) => Number(b.weight || 0) - Number(a.weight || 0))
+    .slice(0, maxItems)
+    .map((item) => ({
+      name: item.name || '미분류',
+      percent: clampPercent(Number(item.weight || 0) * 100),
+    }));
+}
+
+function toThemeRowsFromBooks(books: Book[], maxItems = 3): Array<{ name: string; percent: number }> {
+  if (!Array.isArray(books) || books.length === 0) return [];
+  const counter = new Map<string, number>();
+  books.forEach((book) => {
+    const key = (book.theme || '').trim() || '미분류';
+    counter.set(key, (counter.get(key) || 0) + 1);
+  });
+
+  const total = books.length;
+  return Array.from(counter.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, maxItems)
+    .map(([name, count]) => ({
+      name,
+      percent: clampPercent((count / total) * 100),
+    }));
+}
+
+const renderAnalysisRows = (rows: ClassifiedAnalysisRow[]): void => {
+  const analysisContainer = document.getElementById('analysisContainer');
+  if (!analysisContainer) return;
+
+  if (!rows.length) {
+    analysisContainer.innerHTML = '<p class="analysis-placeholder">독서 성향 데이터가 없습니다</p>';
+    return;
+  }
+
+  analysisContainer.innerHTML = `
+    <div class="analysis-bars">
+      ${rows.map((row) => `
+        <div class="analysis-item">
+          <div class="analysis-header">
+            <span>${escapeHtml(normalizeGaugeKeyword(row.keyword, '문학'))}</span>
+            <span>${row.percent}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: ${row.percent}%"></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+const updateUserAnalysisFromProfile = (profile: TasteProfileResponse | null): void => {
+  if (!profile) {
+    renderAnalysisRows([]);
+    return;
+  }
+
+  const theme = toPreferenceRows(profile.preferred_themes || [])[0];
+  const category = toPreferenceRows(profile.preferred_categories || [])[0];
+  const keyword = toPreferenceRows(profile.preferred_keywords || [])[0];
+  const avoid = toPreferenceRows([
+    ...((profile.avoided_categories || []).slice(0, 1)),
+    ...((profile.avoided_themes || []).slice(0, 1)),
+  ])[0];
+
+  const rows: ClassifiedAnalysisRow[] = [
     {
-      title: '아몬드',
-      author: '손원평',
-      publisher: '창비',
-      reason: '감정에 대한 깊은 이해와 공감을 다룬 소설입니다'
+      keyword: normalizeGaugeKeyword(theme?.name, '힐링'),
+      percent: theme?.percent ?? 0,
     },
     {
-      title: '달러구트 꿈 백화점',
-      author: '이미예',
-      publisher: '팩토리나인',
-      reason: '위로와 힐링이 필요한 당신에게 추천합니다'
+      keyword: normalizeGaugeKeyword(category?.name, '인문'),
+      percent: category?.percent ?? 0,
     },
     {
-      title: '트렌드 코리아 2025',
-      author: '김난도 외',
-      publisher: '미래의창',
-      reason: '새로운 시작을 준비하는 데 도움이 될 것입니다'
-    }
+      keyword: normalizeGaugeKeyword(keyword?.name, '성장'),
+      percent: keyword?.percent ?? 0,
+    },
+    {
+      keyword: normalizeGaugeKeyword(avoid?.name, '문학'),
+      percent: avoid?.percent ?? 10,
+    },
   ];
 
-  return {
-    text: `당신의 상황을 이해했습니다.\n다음 책들을 추천드립니다:`,
-    books: dummyBooks
-  };
+  renderAnalysisRows(rows);
 };
 
-// ==================== 메시지 전송 처리 ====================
+const updateUserAnalysisFromBooks = (books: Book[]): void => {
+  const themeRows = toThemeRowsFromBooks(books, 2);
+  const primary = themeRows[0];
+  const secondary = themeRows[1];
+  const rows: ClassifiedAnalysisRow[] = [
+    {
+      keyword: normalizeGaugeKeyword(primary?.name, '힐링'),
+      percent: primary?.percent ?? 0,
+    },
+    {
+      keyword: normalizeGaugeKeyword(secondary?.name || primary?.name, '인문'),
+      percent: secondary?.percent ?? Math.max(0, (primary?.percent ?? 0) - 20),
+    },
+    {
+      keyword: normalizeGaugeKeyword(primary?.name, '성장'),
+      percent: primary?.percent ?? 0,
+    },
+    {
+      keyword: '문학',
+      percent: 10,
+    },
+  ];
+  renderAnalysisRows(rows);
+};
+
+// AI 메시지 + 도서 추천 추가
+const addAIMessageWithBooks = (text: string, books: Book[]): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) return;
+  books.forEach((book) => {
+    if (book?.id) {
+      recommendedBookMap.set(book.id, book);
+    }
+  });
+
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'message ai-message';
+
+  // 도서 카드 HTML 생성
+  const booksHTML = books.map(book => `
+    <div class="book-card" data-book-id="${book.id}" role="button" tabindex="0" aria-label="${escapeHtml(book.title)} 상세 페이지로 이동">
+      <div class="book-cover">
+        <img src="${escapeHtml(book.cover_image)}" alt="${escapeHtml(book.title)}">
+      </div>
+      <h3 class="book-title">${escapeHtml(book.title)}</h3>
+      <p class="book-author">${escapeHtml(book.author)}</p>
+      <div class="book-footer">
+        <span class="book-price">₩${book.price.toLocaleString()}</span>
+        <button class="btn-add" data-book-id="${book.id}">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  messageDiv.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content full-width">
+      <p class="message-text">${escapeHtml(text)}</p>
+      <div id="recommendation-grid">
+        ${booksHTML}
+      </div>
+    </div>
+  `;
+
+  chatContent.appendChild(messageDiv);
+  scrollToBottom();
+
+  // 사이드바 업데이트
+  if (books.length > 0) {
+    updateRecentReads(books);
+    if (cachedTasteProfile) {
+      updateUserAnalysisFromProfile(cachedTasteProfile);
+    } else {
+      updateUserAnalysisFromBooks(books);
+    }
+  }
+
+  // 도서 카드 클릭 이벤트(상세 페이지 이동)
+  attachBookCardClickListeners();
+
+  // 도서 추가 버튼 이벤트 바인딩
+  attachBookAddListeners();
+};
+
+// 로딩 메시지 추가
+const addLoadingMessage = (): HTMLElement => {
+  const chatContent = document.getElementById('chat-content');
+  if (!chatContent) return document.createElement('div');
+
+  const loadingDiv = document.createElement('div');
+  loadingDiv.className = 'message ai-message loading-message';
+  loadingDiv.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-content">
+      <p class="message-text">
+        <i class="fa-solid fa-spinner fa-spin"></i> 책을 찾고 있습니다...
+      </p>
+    </div>
+  `;
+
+  chatContent.appendChild(loadingDiv);
+  scrollToBottom();
+
+  return loadingDiv;
+};
+
+// HTML 이스케이프
+const escapeHtml = (text: string): string => {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+};
+
+const getCurrentPathWithQuery = (): string => `${window.location.pathname}${window.location.search}`;
+
+const getLoginRedirectUrl = (): string => `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
+
+const getAccessToken = (): string | null => {
+  const raw = localStorage.getItem(ACCESS_TOKEN_KEY) || localStorage.getItem(TOKEN_FALLBACK_KEY);
+  if (!raw) return null;
+  const token = raw.replace(/^Bearer\s+/i, '').replace(/^"|"$/g, '').trim();
+  return token || null;
+};
+
+const fetchTasteProfile = async (token: string): Promise<TasteProfileResponse | null> => {
+  try {
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/recommendations/taste-profile/me`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (response.status === 404) return null;
+    if (!response.ok) return null;
+
+    const payload = await response.json();
+    if (!payload || typeof payload !== 'object') return null;
+    return payload as TasteProfileResponse;
+  } catch (error) {
+    console.warn('독서 성향 조회 실패:', error);
+    return null;
+  }
+};
+
+const fetchRecommendationHistories = async (token: string): Promise<RecommendationHistoryItem[]> => {
+  try {
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/recommendations/history?limit=20&offset=0`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) return [];
+    const payload = await response.json() as RecommendationHistoryListResponse;
+    if (!payload?.success || !Array.isArray(payload.data)) return [];
+    return payload.data;
+  } catch (error) {
+    console.warn('추천 히스토리 조회 실패:', error);
+    return [];
+  }
+};
+
+const fetchPopularBooks = async (): Promise<PopularBookItem[]> => {
+  try {
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/books/popular?limit=12`);
+    if (!response.ok) return [];
+    const payload = await response.json() as PopularBookResponse;
+    if (!payload?.success || !Array.isArray(payload.data)) return [];
+    return payload.data;
+  } catch (error) {
+    console.warn('인기 도서 조회 실패:', error);
+    return [];
+  }
+};
+
+function uniqueStrings(values: string[]): string[] {
+  const deduped: string[] = [];
+  values.forEach((value) => {
+    const normalized = value.trim();
+    if (!normalized) return;
+    if (deduped.includes(normalized)) return;
+    deduped.push(normalized);
+  });
+  return deduped;
+}
+
+function buildDynamicStarterQuestions(
+  profile: TasteProfileResponse | null,
+  histories: RecommendationHistoryItem[],
+  popularBooks: PopularBookItem[],
+): string[] {
+  const candidates: string[] = [];
+  void histories;
+  void popularBooks;
+
+  const profileTheme = normalizeKoreanKeyword(
+    toPreferenceRows(profile?.preferred_themes || [])[0]?.name,
+    '감성',
+  );
+  const profileCategory = normalizeKoreanKeyword(
+    toPreferenceRows(profile?.preferred_categories || [])[0]?.name,
+    '책',
+  );
+  const profileKeyword = normalizeKoreanKeyword(
+    toPreferenceRows(profile?.preferred_keywords || [])[0]?.name,
+    '몰입',
+  );
+  const profileAvoid = normalizeKoreanKeyword(toPreferenceRows([
+    ...((profile?.avoided_categories || []).slice(0, 1)),
+    ...((profile?.avoided_themes || []).slice(0, 1)),
+  ])[0]?.name, '자극');
+  const categoryPhrase = profileCategory === '책' ? '책' : `${profileCategory} 책`;
+
+  if (profile) {
+    candidates.push(
+      `${profileTheme} 분위기 좋아하는 내 성향에 맞는 책 추천해줘`,
+      `${profileKeyword} 키워드가 잘 살아있는 ${categoryPhrase} 추천해줘`,
+      `지금 내 독서 성향에 가장 잘 맞는 책 1권만 골라줘`,
+      `${profileAvoid} 느낌은 덜하고 편하게 읽히는 책 추천해줘`,
+    );
+    return uniqueStrings(candidates).slice(0, 4);
+  }
+
+  return [
+    '내 독서 성향에 맞는 입문용 책 한 권 추천해줘',
+    '요즘 인기 있는 책 중 가볍게 읽기 좋은 책 추천해줘',
+    '집중해서 읽기 좋은 책 추천해줘',
+    '마음이 편해지는 책 추천해줘',
+  ];
+}
+
+const renderDynamicSuggestionCards = (questions: string[]): void => {
+  const cardsContainer = document.getElementById('dynamicSuggestionCards');
+  if (!cardsContainer) return;
+
+  if (!questions.length) {
+    cardsContainer.innerHTML = '<p class="suggestion-empty">추천 질문을 불러올 수 없습니다.</p>';
+    return;
+  }
+
+  cardsContainer.innerHTML = questions.map((question) => `
+    <button class="suggestion-card" data-question="${escapeHtml(question)}">
+      <i class="fa-solid fa-comment-dots"></i>
+      <span>${escapeHtml(question)}</span>
+    </button>
+  `).join('');
+};
+
+const loadDynamicAIContext = async (): Promise<void> => {
+  const token = getAccessToken();
+  const popularBooks = await fetchPopularBooks();
+
+  if (!token) {
+    cachedTasteProfile = null;
+    updateUserAnalysisFromBooks(popularBooks.map((book) => ({
+      id: book.id,
+      title: book.title,
+      author: '',
+      cover_image: '',
+      price: 0,
+      rating: 0,
+      theme: book.theme || '',
+      reason: '',
+    })));
+    const questions = buildDynamicStarterQuestions(null, [], popularBooks);
+    renderDynamicSuggestionCards(questions);
+    initSuggestionCards();
+    return;
+  }
+
+  const [profile, histories] = await Promise.all([
+    fetchTasteProfile(token),
+    fetchRecommendationHistories(token),
+  ]);
+
+  cachedTasteProfile = profile;
+  if (cachedTasteProfile) {
+    updateUserAnalysisFromProfile(cachedTasteProfile);
+  } else {
+    updateUserAnalysisFromBooks(popularBooks.map((book) => ({
+      id: book.id,
+      title: book.title,
+      author: '',
+      cover_image: '',
+      price: 0,
+      rating: 0,
+      theme: book.theme || '',
+      reason: '',
+    })));
+  }
+
+  const questions = buildDynamicStarterQuestions(cachedTasteProfile, histories, popularBooks);
+  renderDynamicSuggestionCards(questions);
+  initSuggestionCards();
+};
+
+// 스크롤 최하단으로
+const scrollToBottom = (): void => {
+  const chatContent = document.getElementById('chat-content');
+  if (chatContent) {
+    chatContent.scrollTop = chatContent.scrollHeight;
+  }
+};
+
+// 환영 메시지 숨기기
+const hideWelcomeMessage = (): void => {
+  const welcomeContainer = document.querySelector('.welcome-container');
+  if (welcomeContainer) {
+    welcomeContainer.remove();
+  }
+};
+
+// AI 추천 API 호출
+const getRecommendation = async (message: string): Promise<RecommendFetchResult> => {
+  const token = getAccessToken();
+  if (!token) {
+    return {
+      ok: false,
+      code: 'login_required',
+      message: '로그인이 필요합니다.',
+    };
+  }
+
+  try {
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/recommendations/chat`, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ message })
+    });
+
+    if (response.status === 401) {
+      return {
+        ok: false,
+        code: 'login_required',
+        message: '세션이 만료되었습니다. 다시 로그인해주세요.',
+      };
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      const detail = typeof errorData?.detail === 'string' ? errorData.detail : 'API 호출 실패';
+      return {
+        ok: false,
+        code: 'api_error',
+        message: detail,
+      };
+    }
+
+    const data = await response.json();
+    return { ok: true, data };
+  } catch (error) {
+    console.error('Error:', error);
+    return {
+      ok: false,
+      code: 'network_error',
+      message: '네트워크 오류가 발생했습니다.',
+    };
+  }
+};
+
+// 메시지 전송 처리
 const handleSendMessage = async (message: string): Promise<void> => {
   if (!message.trim()) return;
+  closeBookActionMenu();
 
-  const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
-  const chatSubmit = document.getElementById('chatSubmit') as HTMLButtonElement;
+  // 환영 메시지 숨기기
+  hideWelcomeMessage();
 
   // 사용자 메시지 추가
-  addMessage('user', message);
+  addUserMessage(message);
 
   // 입력창 초기화
+  const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
   if (chatInput) {
     chatInput.value = '';
     chatInput.style.height = 'auto';
   }
 
-  // 버튼 비활성화
-  if (chatSubmit) {
-    chatSubmit.disabled = true;
+  // 로딩 메시지 표시
+  const loadingMessage = addLoadingMessage();
+
+  // AI 추천 받기
+  const result = await getRecommendation(message);
+
+  // 로딩 메시지 제거
+  loadingMessage.remove();
+
+  if (!result.ok) {
+    const failed = result as Extract<RecommendFetchResult, { ok: false }>;
+    if (failed.code === 'login_required') {
+      addAIMessage('로그인 후 AI 추천을 이용할 수 있습니다.');
+      const shouldMove = window.confirm('로그인 페이지로 이동할까요?');
+      if (shouldMove) {
+        window.location.href = getLoginRedirectUrl();
+      }
+      return;
+    }
+
+    addAIMessage(failed.message || '죄송합니다. 추천을 가져오는 중 문제가 발생했습니다. 다시 시도해주세요.');
+    return;
   }
 
-  // 로딩 표시
-  showLoading();
+  if (!result.data.success) {
+    addAIMessage('죄송합니다. 추천을 가져오는 중 문제가 발생했습니다. 다시 시도해주세요.');
+    return;
+  }
 
-  try {
-    // AI 응답 받기
-    const response = await getAIResponse(message);
-
-    // 로딩 제거
-    removeLoading();
-
-    // AI 응답 추가
-    addMessage('ai', response.text, response.books);
-
-  } catch (error) {
-    console.error('AI 응답 에러:', error);
-    removeLoading();
-    addMessage('ai', '죄송합니다. 일시적인 오류가 발생했습니다. 다시 시도해주세요.');
-  } finally {
-    // 버튼 활성화
-    if (chatSubmit) {
-      chatSubmit.disabled = false;
-    }
+  // AI 응답 추가
+  if (result.data.books && result.data.books.length > 0) {
+    addAIMessageWithBooks(result.data.message, result.data.books);
+  } else {
+    addAIMessage(result.data.message);
   }
 };
 
-// ==================== 폼 제출 처리 ====================
+// 폼 제출 이벤트
 const initChatForm = (): void => {
-  const chatForm = document.getElementById('chatForm');
-  
-  if (!chatForm) return;
+  const chatForm = document.getElementById('chatForm') as HTMLFormElement;
+  const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
 
-  chatForm.addEventListener('submit', async (e: Event) => {
+  if (!chatForm) {
+    console.error('Chat form not found');
+    return;
+  }
+
+  if (!chatInput) {
+    console.error('Chat input not found');
+    return;
+  }
+
+  // 한글 입력 중 여부 추적
+  let isComposing = false;
+
+  // 한글 조합 시작
+  chatInput.addEventListener('compositionstart', () => {
+    isComposing = true;
+  });
+
+  // 한글 조합 종료
+  chatInput.addEventListener('compositionend', () => {
+    isComposing = false;
+  });
+
+  // 폼 제출
+  chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
     
-    const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
-    const message = chatInput?.value.trim();
-
+    // 한글 조합 중이면 제출하지 않음
+    if (isComposing) {
+      return;
+    }
+    
+    const message = chatInput.value.trim();
     if (message) {
-      await handleSendMessage(message);
+      handleSendMessage(message);
     }
   });
 
-  console.log('✅ 채팅 폼 초기화 완료');
-};
-
-// ==================== 텍스트 영역 자동 높이 조절 ====================
-const initAutoResize = (): void => {
-  const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
-  
-  if (!chatInput) return;
-
+  // Textarea 자동 높이 조절
   chatInput.addEventListener('input', () => {
     chatInput.style.height = 'auto';
-    chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+    chatInput.style.height = chatInput.scrollHeight + 'px';
   });
 
-  console.log('✅ 자동 높이 조절 초기화 완료');
+  // Enter 키 처리 (Shift+Enter는 줄바꿈)
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      
+      // 한글 조합 중이면 Enter 키 무시
+      if (isComposing) {
+        return;
+      }
+      
+      const message = chatInput.value.trim();
+      if (message) {
+        handleSendMessage(message);
+      }
+    }
+  });
 };
 
-// ==================== 추천 질문 카드 클릭 ====================
+// 추천 질문 카드 클릭
 const initSuggestionCards = (): void => {
   const suggestionCards = document.querySelectorAll('.suggestion-card');
-  
+
   suggestionCards.forEach(card => {
-    card.addEventListener('click', async () => {
+    card.addEventListener('click', () => {
       const question = card.getAttribute('data-question');
       if (question) {
-        await handleSendMessage(question);
+        handleSendMessage(question);
       }
     });
   });
-
-  console.log('✅ 추천 질문 카드 초기화 완료');
 };
 
-// ==================== 검색 기능 ====================
-const initAISearch = (): void => {
-  const searchBtn = document.querySelector('.search-btn') as HTMLButtonElement | null;
-  const searchInput = document.querySelector('.search-input') as HTMLInputElement | null;
+// 추천 도서 카드 클릭 -> 도서 상세 페이지 이동
+const attachBookCardClickListeners = (): void => {
+  const bookCards = document.querySelectorAll('.book-card');
 
-  if (searchBtn) {
-    searchBtn.addEventListener('click', () => {
-      const keyword = searchInput?.value.trim();
-      if (keyword) {
-        alert(`"${keyword}" 검색 기능은 준비 중입니다!`);
-      }
-    });
-  }
+  bookCards.forEach(card => {
+    if (card.hasAttribute('data-card-listener-attached')) return;
+    card.setAttribute('data-card-listener-attached', 'true');
 
-  if (searchInput) {
-    searchInput.addEventListener('keypress', (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
+    const moveToBookDetail = () => {
+      const bookId = card.getAttribute('data-book-id');
+      if (!bookId) return;
+      location.href = `/book-detail.html?id=${bookId}`;
+    };
+
+    card.addEventListener('click', moveToBookDetail);
+    card.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        if (searchBtn) {
-          searchBtn.click();
-        }
+        moveToBookDetail();
+      }
+    });
+  });
+};
+
+const closeBookActionMenu = (): void => {
+  if (bookActionMenuOutsideHandler) {
+    document.removeEventListener('click', bookActionMenuOutsideHandler, true);
+    bookActionMenuOutsideHandler = null;
+  }
+  if (bookActionMenuKeyHandler) {
+    document.removeEventListener('keydown', bookActionMenuKeyHandler, true);
+    bookActionMenuKeyHandler = null;
+  }
+  if (activeBookActionMenu) {
+    activeBookActionMenu.remove();
+    activeBookActionMenu = null;
+  }
+};
+
+const getApiErrorMessage = (payload: any, fallback: string): string => {
+  if (!payload) return fallback;
+  if (typeof payload.detail === 'string' && payload.detail.trim()) return payload.detail.trim();
+  if (typeof payload.message === 'string' && payload.message.trim()) return payload.message.trim();
+  return fallback;
+};
+
+const addBookToWishlist = async (bookId: number): Promise<void> => {
+  const token = getAccessToken();
+  if (!token) {
+    const shouldMove = window.confirm('로그인 후 위시리스트에 추가할 수 있습니다. 로그인 페이지로 이동할까요?');
+    if (shouldMove) {
+      window.location.href = getLoginRedirectUrl();
+    }
+    return;
+  }
+
+  try {
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/wishlist`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ book_id: bookId }),
+    });
+
+    if (response.status === 401) {
+      const shouldMove = window.confirm('로그인 세션이 만료되었습니다. 다시 로그인할까요?');
+      if (shouldMove) {
+        window.location.href = getLoginRedirectUrl();
+      }
+      return;
+    }
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      const message = getApiErrorMessage(payload, '위시리스트 추가에 실패했습니다.');
+      window.alert(message);
+      return;
+    }
+
+    window.alert('위시리스트에 추가되었습니다.');
+  } catch (error) {
+    console.error('위시리스트 추가 실패:', error);
+    window.alert('위시리스트 추가 중 오류가 발생했습니다.');
+  }
+};
+
+const handleBookQuickAction = async (action: string, bookId: number): Promise<void> => {
+  if (action === 'wishlist') {
+    await addBookToWishlist(bookId);
+    return;
+  }
+  if (action === 'compare') {
+    const selectedBook = recommendedBookMap.get(bookId);
+    if (selectedBook) {
+      const comparePayload = {
+        id: selectedBook.id,
+        title: selectedBook.title,
+        author: selectedBook.author,
+        cover_image: selectedBook.cover_image,
+        description: '',
+        price: selectedBook.price,
+        rating: selectedBook.rating,
+        theme: selectedBook.theme,
+      };
+      window.location.href = `/compare.html?book=${encodeURIComponent(JSON.stringify(comparePayload))}`;
+      return;
+    }
+    window.location.href = `/compare.html?ids=${bookId}`;
+    return;
+  }
+  if (action === 'discuss') {
+    window.location.href = `/discuss.html?book_id=${bookId}`;
+  }
+};
+
+const openBookActionMenu = (bookId: number, anchor: HTMLElement): void => {
+  closeBookActionMenu();
+
+  const menu = document.createElement('div');
+  menu.className = 'book-action-menu';
+  menu.innerHTML = `
+    <p class="book-action-menu-title">원하는 작업을 선택해주세요</p>
+    <button type="button" class="book-action-menu-item" data-action="wishlist">
+      <span class="book-action-menu-icon"><i class="fa-solid fa-heart"></i></span>
+      <span class="book-action-menu-copy">
+        <strong>위시리스트 추가</strong>
+        <small>관심 도서로 저장</small>
+      </span>
+      <i class="fa-solid fa-angle-right"></i>
+    </button>
+    <button type="button" class="book-action-menu-item" data-action="compare">
+      <span class="book-action-menu-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+      <span class="book-action-menu-copy">
+        <strong>도서 비교</strong>
+        <small>다른 책과 비교하기</small>
+      </span>
+      <i class="fa-solid fa-angle-right"></i>
+    </button>
+    <button type="button" class="book-action-menu-item" data-action="discuss">
+      <span class="book-action-menu-icon"><i class="fa-solid fa-comments"></i></span>
+      <span class="book-action-menu-copy">
+        <strong>도서 토론</strong>
+        <small>AI와 토론 시작</small>
+      </span>
+      <i class="fa-solid fa-angle-right"></i>
+    </button>
+  `;
+
+  document.body.appendChild(menu);
+
+  const rect = anchor.getBoundingClientRect();
+  const menuWidth = menu.offsetWidth || 260;
+  const menuHeight = menu.offsetHeight || 240;
+  const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
+  const top = Math.max(8, Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 8));
+
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+
+  menu.querySelectorAll('.book-action-menu-item').forEach((node) => {
+    const item = node as HTMLButtonElement;
+    item.addEventListener('click', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const action = (item.dataset.action || '').trim();
+      closeBookActionMenu();
+      if (!action) return;
+      await handleBookQuickAction(action, bookId);
+    });
+  });
+
+  bookActionMenuOutsideHandler = (event: MouseEvent) => {
+    const target = event.target as Node | null;
+    if (!target) return;
+    if (menu.contains(target)) return;
+    closeBookActionMenu();
+  };
+  document.addEventListener('click', bookActionMenuOutsideHandler, true);
+
+  bookActionMenuKeyHandler = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      closeBookActionMenu();
+    }
+  };
+  document.addEventListener('keydown', bookActionMenuKeyHandler, true);
+
+  activeBookActionMenu = menu;
+};
+
+// 도서 추가 버튼 이벤트
+const attachBookAddListeners = (): void => {
+  const addButtons = document.querySelectorAll('.btn-add');
+  
+  addButtons.forEach((button) => {
+    if (button.hasAttribute('data-listener-attached')) return;
+    
+    button.setAttribute('data-listener-attached', 'true');
+    button.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const bookId = Number((e.currentTarget as HTMLElement).getAttribute('data-book-id') || 0);
+      if (!bookId) return;
+      openBookActionMenu(bookId, e.currentTarget as HTMLElement);
+    });
+  });
+};
+
+// New Session 버튼
+const initNewSessionButton = (): void => {
+  const newSessionBtn = document.querySelector('.btn-outline');
+  if (newSessionBtn) {
+    newSessionBtn.addEventListener('click', () => {
+      if (confirm('새로운 세션을 시작하시겠습니까? 현재 대화 내용이 초기화됩니다.')) {
+        location.reload();
       }
     });
   }
-
-  console.log('✅ 검색 기능 초기화 완료');
 };
 
-// ==================== 메인 초기화 ====================
-const initAIRecommend = (): void => {
-  console.log('🎬 ChaekMate AI Recommend 초기화 시작...');
+// 이전 대화 버튼
+const initShareButton = (): void => {
+  const shareBtn = document.getElementById('shareBtn');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', () => {
+      location.href = '/ai-recommend-history.html';
+    });
+  }
+};
+
+// 사이드바 네비게이션
+const initSidebarNavigation = (): void => {
+  const navButtons = document.querySelectorAll('.nav-btn');
+  const routes = ['/', '/ai-recommend', '/bookmarks', '/search'];
+  
+  navButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      // 현재 페이지가 아닌 경우에만 이동
+      if (!button.classList.contains('active')) {
+        location.href = routes[index] + '.html';
+      }
+    });
+  });
+};
+
+// 프로필 클릭
+const initProfileButton = (): void => {
+  const profileImg = document.querySelector('#profile img');
+  if (profileImg) {
+    profileImg.addEventListener('click', () => {
+      location.href = '/mypage.html';
+    });
+    (profileImg as HTMLElement).style.cursor = 'pointer';
+  }
+};
+
+// 초기화
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('DOM Ready - AI Recommend Page');
+
+  const guestLocked = applyLoginBlurGuard({
+    targets: ['.ai-recommend-container'],
+    overlayContainer: '.main',
+    message: 'AI 추천 기능은 로그인 후 이용할 수 있습니다.',
+    title: 'AI 기능 잠금',
+  });
+  if (guestLocked) return;
   
   initChatForm();
-  initAutoResize();
-  initSuggestionCards();
-  initAISearch();
-  
-  console.log('✨ ChaekMate AI Recommend 초기화 완료!');
-};
+  void loadDynamicAIContext().finally(() => {
+    restoreHistoryConversationFromSession();
+  });
+  initNewSessionButton();
+  initShareButton();
+  initSidebarNavigation();
+  initProfileButton();
+});
 
-// DOMContentLoaded 이벤트에서 초기화
-document.addEventListener('DOMContentLoaded', initAIRecommend);
+console.log('AI Recommend End');

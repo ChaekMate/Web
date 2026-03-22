@@ -3,172 +3,335 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChaekMate - 책, 메이트 하세요</title>
-    <!-- CSS 파일 로드 - 파일명 변경됨 -->
+    <title>ChaekMate - 읽는 사람의 취향 엔진</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/styles/chaekmate.css">
+    <script src="/src/scripts/global-config.js"></script>
 </head>
 <body>
-    <!-- Header -->
-    <header>
+
+    <!-- ==================== HEADER ==================== -->
+    <header id="header">
         <nav class="container">
-            <div class="logo">ChaekMate</div>
+            <div class="logo" data-reveal>ChaekMate</div>
             <ul class="nav-links">
-                <li><a href="#features">기능</a></li>
-                <li><a href="#how">사용방법</a></li>
-                <li><a href="#pricing">요금제</a></li>
-                <li><a href="#cta">시작하기</a></li>
+                <li data-reveal data-delay="100"><a href="#features">핵심가치</a></li>
+                <li data-reveal data-delay="200"><a href="#how">이용 흐름</a></li>
+                <li data-reveal data-delay="300"><a href="#pricing">플랜</a></li>
+                <li data-reveal data-delay="400"><a href="#cta">시작하기</a></li>
+                <li data-reveal data-delay="500"><a href="/login.html?redirect=%2Fchaekmate.html%3Fbeta_required%3D1" id="chaekmateLoginLink">로그인</a></li>
             </ul>
         </nav>
     </header>
 
-    <!-- Hero Section -->
+    <!-- ==================== HERO ==================== -->
     <section class="hero">
+        <div class="hero-bg-stack">
+            <div class="hero-bg-text hero-bg-text--read" data-speed="0.22">READ</div>
+            <div class="hero-bg-text hero-bg-text--record" data-speed="0.16">RECORD</div>
+            <div class="hero-bg-text hero-bg-text--connect" data-speed="0.10">CONNECT</div>
+        </div>
         <div class="container">
-            <h1>ChaekMate</h1>
-            <p class="subtitle">AI가 함께하는 완벽한 독서 경험</p>
-            <p class="tagline">책, 메이트 하세요</p>
-            <a href="/home.html" class="cta-button">베타 테스트 신청</a>
+            <div class="hero-eyebrow" data-hero-reveal data-delay="0">BETA READING PLATFORM</div>
+            <h1 class="hero-title">
+                <span class="hero-line" data-hero-reveal data-delay="100">책을</span>
+                <span class="hero-line hero-line--accent" data-hero-reveal data-delay="250">더 정확하게 발견하고,</span>
+                <span class="hero-line" data-hero-reveal data-delay="400">더 깊게 읽고 남기다</span>
+            </h1>
+            <p class="hero-sub" data-hero-reveal data-delay="600">ChaekMate는 AI 추천, 도서 검색, 상세 분석, 문장 SNS, 도서 비교와 AI 책 토론을 하나의 흐름으로 연결해 읽는 사람의 선택과 기록을 더 선명하게 만드는 독서 플랫폼을 지향합니다.</p>
+            <div class="hero-video-wrap" data-hero-reveal data-delay="920">
+                <video class="hero-promo-video" playsinline controls preload="metadata" controlslist="nofullscreen nodownload noremoteplayback noplaybackrate" disablepictureinpicture>
+                    <source src="/assets/videos/chaekmate-promo.mp4" type="video/mp4">
+                    브라우저가 비디오 태그를 지원하지 않습니다.
+                </video>
+                <p class="hero-video-caption">ChaekMate 브랜드 영상</p>
+            </div>
+        </div>
+        <div class="hero-scroll-indicator" data-hero-reveal data-delay="1000">
+            <span>SCROLL</span>
+            <div class="scroll-line"></div>
         </div>
     </section>
 
-    <!-- Features Section -->
+    <!-- ==================== MARQUEE ==================== -->
+    <div class="marquee-section">
+        <div class="marquee-track">
+            <div class="marquee-content">
+                <span>더 정확한 발견</span>
+                <span class="dot">●</span>
+                <span>더 빠른 판단</span>
+                <span class="dot">●</span>
+                <span>더 깊은 기록</span>
+                <span class="dot">●</span>
+                <span>더 넓은 연결</span>
+                <span class="dot">●</span>
+                <span>AI 맞춤 추천</span>
+                <span class="dot">●</span>
+                <span>도서 비교와 토론</span>
+                <span class="dot">●</span>
+                <span>더 정확한 발견</span>
+                <span class="dot">●</span>
+                <span>더 빠른 판단</span>
+                <span class="dot">●</span>
+                <span>더 깊은 기록</span>
+                <span class="dot">●</span>
+                <span>더 넓은 연결</span>
+                <span class="dot">●</span>
+                <span>AI 맞춤 추천</span>
+                <span class="dot">●</span>
+                <span>도서 비교와 토론</span>
+                <span class="dot">●</span>
+            </div>
+            <div class="marquee-content" aria-hidden="true">
+                <span>더 정확한 발견</span>
+                <span class="dot">●</span>
+                <span>더 빠른 판단</span>
+                <span class="dot">●</span>
+                <span>더 깊은 기록</span>
+                <span class="dot">●</span>
+                <span>더 넓은 연결</span>
+                <span class="dot">●</span>
+                <span>AI 맞춤 추천</span>
+                <span class="dot">●</span>
+                <span>도서 비교와 토론</span>
+                <span class="dot">●</span>
+                <span>더 정확한 발견</span>
+                <span class="dot">●</span>
+                <span>더 빠른 판단</span>
+                <span class="dot">●</span>
+                <span>더 깊은 기록</span>
+                <span class="dot">●</span>
+                <span>더 넓은 연결</span>
+                <span class="dot">●</span>
+                <span>AI 맞춤 추천</span>
+                <span class="dot">●</span>
+                <span>도서 비교와 토론</span>
+                <span class="dot">●</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FEATURES ==================== -->
     <section id="features" class="features">
         <div class="container">
-            <h2 class="section-title">3가지 핵심 기능</h2>
+            <div class="section-header">
+                <p class="section-label" data-scroll-reveal>FEATURES</p>
+                <h2 class="section-title" data-scroll-reveal data-delay="100">
+                    읽는 사람의 선택을 더 선명하게 만드는<br><em>핵심 흐름 3가지</em>
+                </h2>
+            </div>
             <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">🤖</div>
-                    <h3>AI 독서 상담</h3>
-                    <p>당신의 고민과 상황에 딱 맞는 책을 AI가 추천해드립니다. "요즘 번아웃이 심해요"라고 말하면, 지금 당신에게 필요한 책을 찾아드립니다.</p>
+                <div class="feature-card" data-scroll-reveal data-delay="0">
+                    <div class="feature-num">01</div>
+                    <div class="feature-icon">✦</div>
+                    <h3>발견의 정확도를 높입니다</h3>
+                    <p>AI 맞춤 추천과 검색을 통해 지금 읽고 싶은 책을 더 빠르게 좁혀가고, 선택의 출발점을 더 명확하게 만드는 데 집중합니다.</p>
                 </div>
-                <div class="feature-card">
-                    <div class="feature-icon">💭</div>
-                    <h3>문장 SNS</h3>
-                    <p>감동적인 문장을 저장하고 공유하세요. 다른 독자들의 문장을 통해 새로운 책을 발견하고, 당신의 문장으로 누군가에게 영감을 주세요.</p>
+                <div class="feature-card" data-scroll-reveal data-delay="150">
+                    <div class="feature-num">02</div>
+                    <div class="feature-icon">◎</div>
+                    <h3>읽는 판단을 더 깊게 만듭니다</h3>
+                    <p>도서 상세의 추천 포인트와 한눈에 보기, 도서 비교, AI 책 토론을 통해 단순 검색을 넘어 읽기 전 판단 과정까지 돕습니다.</p>
                 </div>
-                <div class="feature-card">
-                    <div class="feature-icon">⚖️</div>
-                    <h3>스마트 비교</h3>
-                    <p>고민되는 두 권의 책, AI가 핵심 차이점을 분석해드립니다. 독자 평가, 난이도, 당신에게 맞는 책까지 한눈에 비교하세요.</p>
+                <div class="feature-card" data-scroll-reveal data-delay="300">
+                    <div class="feature-num">03</div>
+                    <div class="feature-icon">✎</div>
+                    <h3>기록과 연결이 이어지게 합니다</h3>
+                    <p>문장 SNS와 감상 기록을 중심으로 읽은 흔적을 남기고, 다른 사용자와의 반응과 피드백이 다음 선택으로 이어지는 구조를 지향합니다.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- How It Works -->
+    <!-- ==================== BIG TEXT SECTION ==================== -->
+    <section class="big-statement">
+        <div class="container">
+            <div class="big-statement__backdrop" aria-hidden="true">QUOTE</div>
+            <div class="big-statement__panel" data-scroll-reveal>
+                <p class="big-statement__text">
+                    <span data-word-reveal>"읽지</span>
+                    <span data-word-reveal data-delay="80">않은</span>
+                    <span data-word-reveal data-delay="160">책은</span>
+                    <span data-word-reveal data-delay="240">당신을</span>
+                    <span data-word-reveal data-delay="320">도울</span>
+                    <span data-word-reveal data-delay="400">수</span>
+                    <span data-word-reveal data-delay="480">없다."</span>
+                </p>
+                <p class="big-statement__author" data-scroll-reveal data-delay="520">— 짐 론</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== HOW IT WORKS ==================== -->
     <section id="how" class="how-it-works">
         <div class="container">
-            <h2 class="section-title">어떻게 작동하나요?</h2>
+            <div class="section-header">
+                <p class="section-label section-label--light" data-scroll-reveal>HOW IT WORKS</p>
+                <h2 class="section-title section-title--light" data-scroll-reveal data-delay="100">
+                    발견부터 기록까지 이어지는<br><em>읽기의 루프</em>
+                </h2>
+            </div>
             <div class="steps">
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <h3>발견하기</h3>
-                    <p>AI에게 당신의 고민이나 읽고 싶은 책 스타일을 말하세요</p>
+                <div class="step" data-scroll-reveal data-delay="0">
+                    <div class="step-number">01</div>
+                    <div class="step-content">
+                        <h3>입장하기</h3>
+                        <p>베타 코드를 입력해 현재 제공 중인 추천, 검색, 비교, 기록 기능에 바로 입장합니다.</p>
+                    </div>
                 </div>
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <h3>선택하기</h3>
-                    <p>추천받은 책들을 비교하고 완벽한 한 권을 선택하세요</p>
+                <div class="step-divider" data-scroll-reveal data-delay="80"></div>
+                <div class="step" data-scroll-reveal data-delay="150">
+                    <div class="step-number">02</div>
+                    <div class="step-content">
+                        <h3>발견하기</h3>
+                        <p>도서 검색과 AI 추천을 통해 읽을 책을 찾고, 상세 정보와 비교 기능으로 선택을 좁혀갑니다.</p>
+                    </div>
                 </div>
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <h3>기록하기</h3>
-                    <p>감동적인 문장을 저장하고 AI와 대화하며 깊이 이해하세요</p>
+                <div class="step-divider" data-scroll-reveal data-delay="230"></div>
+                <div class="step" data-scroll-reveal data-delay="300">
+                    <div class="step-number">03</div>
+                    <div class="step-content">
+                        <h3>기록하기</h3>
+                        <p>인상 깊은 문장과 생각을 기록하고 문장 SNS를 통해 다른 사용자와 해석과 반응을 나눕니다.</p>
+                    </div>
                 </div>
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <h3>공유하기</h3>
-                    <p>당신의 문장을 공유하고 독서 친구들과 연결되세요</p>
+                <div class="step-divider" data-scroll-reveal data-delay="380"></div>
+                <div class="step" data-scroll-reveal data-delay="450">
+                    <div class="step-number">04</div>
+                    <div class="step-content">
+                        <h3>개선하기</h3>
+                        <p>베타 설문과 자유 의견으로 남긴 피드백이 제품 개선과 정식 출시 방향 정리에 직접 반영됩니다.</p>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Stats Section -->
+    <!-- ==================== STATS ==================== -->
     <section class="stats">
         <div class="container">
             <div class="stats-grid">
-                <div class="stat-item">
-                    <h4>10K+</h4>
-                    <p>베타 대기자</p>
+                <div class="stat-item" data-scroll-reveal data-delay="0">
+                    <h4 class="stat-number">발견</h4>
+                    <p>읽고 싶은 책을 더 정확하게 찾는 경험</p>
                 </div>
-                <div class="stat-item">
-                    <h4>50K+</h4>
-                    <p>큐레이션된 책</p>
+                <div class="stat-item" data-scroll-reveal data-delay="100">
+                    <h4 class="stat-number">판단</h4>
+                    <p>상세 정보와 비교를 통한 선택 보조</p>
                 </div>
-                <div class="stat-item">
-                    <h4>100K+</h4>
-                    <p>저장된 문장</p>
+                <div class="stat-item" data-scroll-reveal data-delay="200">
+                    <h4 class="stat-number">기록</h4>
+                    <p>문장과 감상을 남기는 독서 아카이브</p>
                 </div>
-                <div class="stat-item">
-                    <h4>95%</h4>
-                    <p>만족도</p>
+                <div class="stat-item" data-scroll-reveal data-delay="300">
+                    <h4 class="stat-number">연결</h4>
+                    <p>반응과 피드백이 다음 개선으로 이어지는 흐름</p>
                 </div>
             </div>
+            <p class="stats-note" data-scroll-reveal data-delay="360">* 현재 관련 데이터를 수집 중에 있습니다.</p>
         </div>
     </section>
 
-    <!-- Pricing Section -->
+    <!-- ==================== PRICING ==================== -->
     <section id="pricing" class="pricing">
         <div class="container">
-            <h2 class="section-title">요금제</h2>
+            <div class="section-header">
+                <p class="section-label" data-scroll-reveal>CURRENT BETA STATUS</p>
+                <h2 class="section-title" data-scroll-reveal data-delay="100">
+                    현재 운영 상태
+                </h2>
+            </div>
             <div class="pricing-grid">
-                <div class="pricing-card">
-                    <div class="plan-name">Free</div>
-                    <div class="plan-price">₩0<span>/월</span></div>
+                <div class="pricing-card" data-scroll-reveal data-delay="0">
+                    <div class="plan-tag">BETA ACCESS</div>
+                    <div class="plan-price">운영 중</div>
                     <ul class="plan-features">
-                        <li>AI 추천 월 5회</li>
-                        <li>문장 저장 50개</li>
-                        <li>책 비교 월 3회</li>
-                        <li>기본 독서 노트</li>
+                        <li>베타 코드 입력 후 서비스 입장</li>
+                        <li>현재 제공 중인 핵심 기능 체험 가능</li>
+                        <li>정식 출시 전 실제 사용 흐름 검증</li>
+                        <li>설문과 의견 제출을 통한 피드백 참여</li>
                     </ul>
-                    <a href="#" class="cta-button secondary">시작하기</a>
                 </div>
-                <div class="pricing-card featured">
-                    <div class="plan-name">Premium</div>
-                    <div class="plan-price">₩9,900<span>/월</span></div>
+                <div class="pricing-card pricing-card--featured" data-scroll-reveal data-delay="150">
+                    <div class="plan-badge">BETA BENEFIT</div>
+                    <div class="plan-tag">AI FREE ACCESS</div>
+                    <div class="plan-price">현재<span>~ 별도 안내 시까지</span></div>
                     <ul class="plan-features">
-                        <li>AI 추천 무제한</li>
-                        <li>문장 저장 무제한</li>
-                        <li>책 비교 무제한</li>
-                        <li>AI 독서 토론</li>
-                        <li>광고 제거</li>
-                        <li>제휴 쿠폰 월 1만원</li>
+                        <li>베타테스트 기간 AI 기능 무제한 무료 제공</li>
+                        <li>추천, 비교, 토론 기능 자유 사용</li>
+                        <li>실사용 피드백 기반 제품 고도화 진행</li>
+                        <li>정식 출시 전 서비스 품질 집중 개선</li>
+                        <li>설문 참여를 통한 운영 방향 수집</li>
+                        <li>향후 유료 모델 검토 전 단계 운영</li>
                     </ul>
-                    <a href="#" class="cta-button">시작하기</a>
+                    <a href="#cta" class="cta-button cta-button--primary">베타테스트 참여</a>
                 </div>
-                <div class="pricing-card">
-                    <div class="plan-name">Pro</div>
-                    <div class="plan-price">₩19,900<span>/월</span></div>
+                <div class="pricing-card" data-scroll-reveal data-delay="300">
+                    <div class="plan-tag">RELEASE PREP</div>
+                    <div class="plan-price">준비 중</div>
                     <ul class="plan-features">
-                        <li>Premium 모든 기능</li>
-                        <li>AI 독서 코칭</li>
-                        <li>우선 비교 분석</li>
-                        <li>독서 모임 호스팅</li>
-                        <li>신간 조기 접근</li>
+                        <li>AI 모델 고도화와 일부 기능 개선 진행</li>
+                        <li>가격과 코인 정책은 설문 기반으로 검토</li>
+                        <li>정식 출시 전 운영 방향 지속 정리</li>
+                        <li>사용자 피드백을 우선 반영하는 단계</li>
+                        <li>정식 플랜은 별도 안내 예정</li>
                     </ul>
-                    <a href="#" class="cta-button secondary">시작하기</a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- CTA Section -->
+    <!-- ==================== CTA ==================== -->
     <section id="cta" class="cta-section">
         <div class="container">
-            <h2>It's ChaekMate!</h2>
-            <p>당신의 완벽한 독서 메이트를 만나보세요</p>
-            <a href="/home.html" class="cta-button">지금 베타 테스트 신청하기</a>
+            <p class="cta-label" data-scroll-reveal>JOIN US</p>
+            <h2 class="cta-title" data-scroll-reveal data-delay="100">
+                <span data-word-reveal class="cta-line-nowrap">책메이트의 다음 챕터를</span>
+                <span data-word-reveal data-delay="100" class="cta-accent">함께 만들어보세요</span>
+            </h2>
+            <p class="cta-sub" data-scroll-reveal data-delay="300">베타 코드로 입장해 기능을 직접 사용해보고, 설문과 의견으로 다음 단계를 함께 만들어주세요.</p>
+            <a href="#" class="cta-button cta-button--white js-beta-open" data-scroll-reveal data-delay="450">
+                베타 테스트 합류하기
+            </a>
         </div>
     </section>
 
-    <!-- Footer -->
+    <div class="beta-modal" id="betaModal" aria-hidden="true">
+        <div class="beta-modal__backdrop" data-beta-close></div>
+        <div class="beta-modal__panel" role="dialog" aria-modal="true" aria-labelledby="betaModalTitle">
+            <button class="beta-modal__close" type="button" data-beta-close aria-label="닫기">×</button>
+            <p class="beta-modal__eyebrow">BETA ACCESS</p>
+            <h3 id="betaModalTitle" class="beta-modal__title">베타 테스트 코드 입력</h3>
+            <p class="beta-modal__desc">관리자가 안내한 베타 코드를 입력해주세요.</p>
+            <form id="betaCodeForm" class="beta-modal__form">
+                <input id="betaCodeInput" class="beta-modal__input" type="text" placeholder="EX: AXISBETA" autocomplete="off">
+                <p class="beta-modal__helper">베타 코드를 입력한 사용자만 서비스에 접근할 수 있습니다.</p>
+                <p class="beta-modal__helper">이미 베타 권한이 있는 사용자신가요? <a id="betaReturningLoginLink" href="/login.html?redirect=%2Fchaekmate.html%3Fbeta_required%3D1">로그인 후 바로 입장</a></p>
+                <p id="betaCodeMessage" class="beta-modal__message" aria-live="polite"></p>
+                <button type="submit" class="cta-button cta-button--primary beta-modal__submit">입장하기</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="beta-success-overlay" id="betaSuccessOverlay" aria-hidden="true">
+        <div class="beta-fireworks beta-fireworks--left" id="betaFireworksLeft"></div>
+        <p class="beta-success-text">베타테스터님 환영합니다!</p>
+        <div class="beta-fireworks beta-fireworks--right" id="betaFireworksRight"></div>
+    </div>
+
+    <!-- ==================== FOOTER ==================== -->
     <footer>
         <div class="container">
-            <p>© 2025 ChaekMate. All rights reserved.</p>
+            <div class="footer-inner">
+                <div class="footer-logo">ChaekMate</div>
+                <p>© 2026 ChaekMate by AXIS. All rights reserved.</p>
+            </div>
         </div>
     </footer>
 
-    <script type="module" src="/src/scripts/chaekmate.ts"></script>
+    <script src="/src/scripts/chaekmate.js"></script>
 </body>
 </html>

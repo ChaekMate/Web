@@ -1,0 +1,702 @@
+@import url('/src/styles/design-kit.css');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.main {
+    background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 34%);
+}
+
+.page-title {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    text-transform: none;
+    letter-spacing: -0.04em;
+}
+
+.page-description,
+.book-author,
+.book-publisher,
+.rating-text,
+.book-rating-count {
+    color: var(--cm-text-muted);
+}
+
+.book-cover-frame {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.book-cover-small {
+    border-radius: var(--cm-radius-md);
+    overflow: hidden;
+}
+
+.book-quote {
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface-soft);
+    color: var(--cm-text);
+}
+
+.star-btn {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+}
+
+.star-btn:hover {
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.form-input {
+    border-bottom-color: var(--cm-border-heavy);
+}
+
+.form-textarea {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.submit-btn,
+.draft-btn,
+.cancel-btn {
+    border-radius: var(--cm-radius-pill);
+}
+
+:root {
+    --black: #000;
+    --white: #fff;
+    --gray-100: #f3f4f6;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --accent-yellow: #facc15;
+}
+
+body {
+    font-family: 'Pretendard', sans-serif;
+    color: var(--black);
+    background: var(--white);
+    line-height: 1.55;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+    font-family: inherit;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 40px;
+}
+
+.main {
+    padding: 56px 0 176px;
+}
+
+.review-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 72px;
+    align-items: start;
+}
+
+.book-panel-sticky {
+    position: sticky;
+    top: 108px;
+}
+
+.book-info-card {
+    background: transparent;
+}
+
+.book-cover-frame {
+    border: 4px solid var(--black);
+    padding: 8px;
+    margin-bottom: 28px;
+    box-shadow: 8px 8px 0 0 rgba(0, 0, 0, 1);
+}
+
+.book-cover-small {
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+}
+
+.book-cover-small img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+.book-details {
+    margin-top: 0;
+}
+
+.book-title {
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.16;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+}
+
+.book-author,
+.book-publisher {
+    color: var(--gray-500);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+}
+
+.book-publisher {
+    margin-top: 2px;
+    margin-bottom: 16px;
+}
+
+.book-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.book-rating-stars {
+    font-size: 18px;
+    color: var(--accent-yellow);
+    letter-spacing: 1px;
+}
+
+.book-rating-score {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.book-rating-count {
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.book-quote {
+    margin-top: 20px;
+    margin-left: 0;
+    margin-right: 8px;
+    padding: 18px;
+    background: var(--black);
+    color: var(--white);
+    text-align: center;
+}
+
+.book-quote p {
+    font-size: 14px;
+    line-height: 1.6;
+    opacity: 0.88;
+    text-align: center;
+}
+
+.page-header {
+    margin-bottom: 44px;
+}
+
+.page-title {
+    font-size: clamp(28px, 4.2vw, 44px);
+    line-height: 1;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.04em;
+    margin-bottom: 10px;
+}
+
+.checkbox-group {
+    gap: 10px;
+}
+
+.checkbox-label {
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.checkbox-label span {
+    border-radius: 999px;
+}
+
+.page-description {
+    font-size: 18px;
+    color: var(--gray-500);
+}
+
+.review-panel {
+    max-width: 860px;
+}
+
+.review-form {
+    width: 100%;
+}
+
+.form-section {
+    margin-bottom: 34px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+}
+
+.required {
+    color: #dc2626;
+}
+
+.optional {
+    color: var(--gray-500);
+    font-size: 11px;
+}
+
+.rating-input {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.star-btn {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--black);
+    background: var(--white);
+    font-size: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.star-btn:hover {
+    transform: translateY(-4px);
+    background: var(--black);
+    color: var(--white);
+    box-shadow: 0 10px 16px rgba(0, 0, 0, 0.22);
+}
+
+.star-btn.active {
+    background: var(--black);
+    color: var(--accent-yellow);
+}
+
+.rating-text {
+    margin-left: 6px;
+    font-size: 14px;
+    color: var(--gray-500);
+    font-weight: 700;
+}
+
+.form-input {
+    width: 100%;
+    border: none;
+    border-bottom: 4px solid var(--black);
+    padding: 8px 4px 14px;
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: transparent;
+}
+
+.form-input::placeholder {
+    color: #d1d5db;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+    outline: none;
+}
+
+.form-textarea {
+    width: 100%;
+    border: 2px solid var(--black);
+    background: var(--white);
+    padding: 18px;
+    font-size: 16px;
+    line-height: 1.7;
+    resize: vertical;
+    min-height: 220px;
+}
+
+.form-textarea.short {
+    min-height: 140px;
+}
+
+.pros-section .form-label {
+    color: #2563eb;
+}
+
+.cons-section .form-label {
+    color: #dc2626;
+}
+
+.form-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.form-split .form-section {
+    margin-bottom: 0;
+}
+
+.char-count {
+    margin-top: 10px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--gray-500);
+    font-weight: 700;
+}
+
+.char-count .min-text {
+    margin-left: 8px;
+    color: #9ca3af;
+}
+
+.char-count .error {
+    color: #dc2626;
+}
+
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.checkbox-group .checkbox-label {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+}
+
+.checkbox-group .checkbox-label input[type='checkbox'] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.checkbox-group .checkbox-label span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 20px;
+    border: 2px solid var(--black);
+    font-size: 14px;
+    font-weight: 800;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.checkbox-group .checkbox-label input[type='checkbox']:checked + span {
+    background: var(--black);
+    color: var(--white);
+}
+
+.settings-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 28px 0;
+    border-top: 2px solid var(--black);
+    margin-bottom: 80px;
+}
+
+.spoiler-wrap {
+    display: flex;
+    align-items: center;
+}
+
+.spoiler-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.spoiler-check input[type='checkbox'] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.spoiler-check-box {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--white);
+    transition: background-color 0.16s ease;
+}
+
+.spoiler-check-box i {
+    font-size: 12px;
+    opacity: 0;
+}
+
+.spoiler-check input[type='checkbox']:checked + .spoiler-check-box i {
+    opacity: 1;
+}
+
+.spoiler-check:hover .spoiler-check-box {
+    background: #f3f4f6;
+}
+
+.spoiler-check-text {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.visibility-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.visibility-label {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+}
+
+.visibility-select {
+    min-width: 128px;
+    border: none;
+    border-bottom: 2px solid var(--black);
+    background: transparent;
+    padding: 0 0 4px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.visibility-select:focus {
+    outline: none;
+}
+
+.guidelines {
+    margin-top: 36px;
+    margin-bottom: 28px;
+    border: 2px dashed #9ca3af;
+    padding: 20px;
+    background: #fafafa;
+}
+
+.guidelines h3 {
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.guidelines ul {
+    margin-left: 18px;
+}
+
+.guidelines li {
+    font-size: 13px;
+    color: var(--gray-700);
+    line-height: 1.65;
+}
+
+#footer-actions {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    transform: translateX(-50%);
+    width: min(1440px, 100%);
+    padding: 0 40px;
+    z-index: 140;
+    pointer-events: none;
+}
+
+.button-group {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    pointer-events: auto;
+}
+
+.btn-primary,
+.btn-secondary {
+    min-height: 64px;
+    padding: 0 40px;
+    border: 2px solid var(--black);
+    background: var(--white);
+    color: var(--black);
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.btn-primary {
+    background: var(--black);
+    color: var(--white);
+    padding: 0 64px;
+}
+
+.btn-primary:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 22px rgba(0, 0, 0, 0.32);
+}
+
+.btn-secondary:hover {
+    background: #f3f4f6;
+    transform: translateY(-3px);
+}
+
+@media (max-width: 1180px) {
+    .container {
+        padding: 0 24px;
+    }
+
+    .review-layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 34px;
+    }
+
+    .page-title {
+        font-size: clamp(34px, 5vw, 52px);
+    }
+}
+
+@media (max-width: 900px) {
+    .main {
+        padding: 32px 0 120px;
+    }
+
+    .review-layout {
+        grid-template-columns: 1fr;
+        gap: 26px;
+    }
+
+    .book-panel-sticky {
+        position: static;
+    }
+
+    .book-info-card {
+        max-width: 420px;
+    }
+
+    .book-details {
+        margin-top: 0;
+    }
+
+    .book-title {
+        font-size: 24px;
+    }
+
+    .book-quote {
+        margin-top: 14px;
+    }
+
+    .form-split {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .settings-section {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-bottom: 48px;
+    }
+
+    .visibility-wrap {
+        justify-content: flex-start;
+    }
+
+    #footer-actions {
+        padding: 0 24px;
+        bottom: 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .container {
+        padding: 0 16px;
+    }
+
+    .page-description {
+        font-size: 15px;
+    }
+
+    .form-input {
+        font-size: 24px;
+    }
+
+    .form-textarea {
+        min-height: 180px;
+        padding: 14px;
+    }
+
+    .star-btn {
+        width: 48px;
+        height: 48px;
+        font-size: 24px;
+    }
+
+    #footer-actions {
+        position: static;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        width: auto;
+        padding: 0;
+        pointer-events: auto;
+    }
+
+    .button-group {
+        flex-direction: column;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+        width: 100%;
+        min-height: 52px;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+    }
+}

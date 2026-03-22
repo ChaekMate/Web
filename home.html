@@ -3,303 +3,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChaekMate - 서점다운 서점</title>
+    <title>ChaekMate - AI 도서 추천 플랫폼</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
     <link rel="stylesheet" href="/src/styles/home.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
 </head>
 <body>
-    <!-- 상단 헤더 -->
-    <header class="main-header">
-        <div class="top-bar">
-            <div class="container">
-                <div class="top-menu">
-                    <a href="/login.html">로그인</a>
-                    <a href="/signup.html">회원가입</a>
-                    <a href="#order">주문배송</a>
-                    <a href="#customer">고객센터</a>
-                </div>
+    <!-- Header -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
             </div>
         </div>
-
-        <div class="header-main">
-            <div class="container">
-                <h1 class="logo">
-                    <a href="/home.html">ChaekMate</a>
-                </h1>
-
-                <div class="search-area">
-                    <input type="text" class="search-input" placeholder="검색어를 입력하세요">
-                    <button class="search-btn">🔍</button>
-                </div>
-
-                <div class="header-icons">
-                    <a href="#mypage" class="icon-link">
-                        <span class="icon">👤</span>
-                        <span>마이페이지</span>
-                    </a>
-                    <a href="#cart" class="icon-link">
-                        <span class="icon">🛒</span>
-                        <span>장바구니</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <nav class="main-nav">
-            <div class="container">
-                <ul class="nav-menu">
-                    <li><a href="#bestseller">베스트셀러</a></li>
-                    <li><a href="#new">신간</a></li>
-                    <li><a href="#recommend">추천</a></li>
-                    <li><a href="#sale">할인</a></li>
-                    <li><a href="#event">이벤트</a></li>
-                    <li><a href="#store">매장안내</a></li>
-                </ul>
-            </div>
-        </nav>
     </header>
 
-    <!-- 메인 배너 -->
-    <section class="main-banner">
-        <div class="banner-slide">
-            <div class="banner-item active">
-                <div class="banner-content">
-                    <h2>AI가 추천하는 맞춤 도서</h2>
-                    <p>당신의 독서 취향을 분석해 완벽한 책을 찾아드립니다</p>
-                    <a href="/ai-recommend.html" class="banner-btn">AI 추천 받기</a>
-                </div>
+    <!-- Hero Banner -->
+    <section id="hero-banner">
+        <div class="hero-text">
+            <h2 class="hero-title">
+                베타테스트, 함께 만들어 가요
+            </h2>
+            <p class="hero-description">
+                정식 출시 전, 베타 테스터 분들의 의견으로<br>
+                ChaekMate를 더 빠르게 개선하고 있습니다.
+            </p>
+            <button class="hero-cta" onclick="location.href='/beta-hub.html'">
+                베타테스트 설문 바로가기 <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+        <div class="hero-visual">
+            <div class="hero-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200"
+                     alt="Beta testers" 
+                     class="hero-image">
+            </div>
+            <div class="hero-monthly-pick">
+                <p class="monthly-pick-label">Beta Hub</p>
+                <p class="monthly-pick-title">피드백으로 완성되는<br>다음 버전</p>
             </div>
         </div>
     </section>
 
-    <!-- 카테고리 -->
-    <section class="category-section">
-        <div class="container">
-            <div class="category-grid">
-                <a href="#fiction" class="category-item">
-                    <span class="category-icon">📚</span>
-                    <span class="category-name">소설</span>
-                </a>
-                <a href="#essay" class="category-item">
-                    <span class="category-icon">✍️</span>
-                    <span class="category-name">에세이</span>
-                </a>
-                <a href="#self" class="category-item">
-                    <span class="category-icon">💡</span>
-                    <span class="category-name">자기계발</span>
-                </a>
-                <a href="#economic" class="category-item">
-                    <span class="category-icon">💰</span>
-                    <span class="category-name">경제경영</span>
-                </a>
-                <a href="#humanities" class="category-item">
-                    <span class="category-icon">🎭</span>
-                    <span class="category-name">인문</span>
-                </a>
-                <a href="#science" class="category-item">
-                    <span class="category-icon">🔬</span>
-                    <span class="category-name">과학</span>
-                </a>
-                <a href="#children" class="category-item">
-                    <span class="category-icon">👶</span>
-                    <span class="category-name">아동</span>
-                </a>
-                <a href="#comic" class="category-item">
-                    <span class="category-icon">🎨</span>
-                    <span class="category-name">만화</span>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- 베스트셀러 -->
-    <section class="bestseller-section">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">베스트셀러</h2>
-                <a href="#more" class="more-link">더보기 →</a>
-            </div>
-
-            <div class="book-list">
-                <div class="book-item">
-                    <div class="book-rank">1</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='200'%3E%3Crect fill='%23ddd' width='150' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="book-info">
-                        <h3 class="book-title">도서명 예시</h3>
-                        <p class="book-author">저자명</p>
-                        <p class="book-price">
-                            <span class="discount">10%</span>
-                            <span class="price">16,200원</span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="book-item">
-                    <div class="book-rank">2</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='200'%3E%3Crect fill='%23ddd' width='150' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="book-info">
-                        <h3 class="book-title">도서명 예시</h3>
-                        <p class="book-author">저자명</p>
-                        <p class="book-price">
-                            <span class="discount">15%</span>
-                            <span class="price">13,600원</span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="book-item">
-                    <div class="book-rank">3</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='200'%3E%3Crect fill='%23ddd' width='150' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="book-info">
-                        <h3 class="book-title">도서명 예시</h3>
-                        <p class="book-author">저자명</p>
-                        <p class="book-price">
-                            <span class="discount">20%</span>
-                            <span class="price">12,800원</span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="book-item">
-                    <div class="book-rank">4</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='200'%3E%3Crect fill='%23ddd' width='150' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="book-info">
-                        <h3 class="book-title">도서명 예시</h3>
-                        <p class="book-author">저자명</p>
-                        <p class="book-price">
-                            <span class="discount">10%</span>
-                            <span class="price">15,300원</span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="book-item">
-                    <div class="book-rank">5</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='200'%3E%3Crect fill='%23ddd' width='150' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="book-info">
-                        <h3 class="book-title">도서명 예시</h3>
-                        <p class="book-author">저자명</p>
-                        <p class="book-price">
-                            <span class="discount">12%</span>
-                            <span class="price">14,100원</span>
-                        </p>
-                    </div>
+    <!-- Main Content Grid -->
+    <main id="content-grid">
+        <!-- Sidebar -->
+        <aside id="sidebar">
+            <div class="sidebar-sticky">
+                <h3 class="sidebar-title">카테고리</h3>
+                <ul class="category-list">
+                    <li class="active"><a href="/book-list.html?id=all">전체보기</a></li>
+                    <li><a href="/book-list.html?id=novel">소설/시/희곡</a></li>
+                    <li><a href="/book-list.html?id=humanities">인문/사회/역사</a></li>
+                    <li><a href="/book-list.html?id=economics">경제/경영</a></li>
+                    <li><a href="/book-list.html?id=self-improvement">자기계발</a></li>
+                    <li><a href="/book-list.html?id=science">과학/기술</a></li>
+                    <li><a href="/book-list.html?id=art">예술/디자인</a></li>
+                    <li><a href="/book-list.html?id=essay">에세이</a></li>
+                    <li><a href="/book-list.html?id=children">아동</a></li>
+                </ul>
+                <div class="advertisement-widget">
+                    <p class="widget-label">광고 배너</p>
+                    <p class="widget-description">광고 받습니다.</p>
                 </div>
             </div>
-        </div>
-    </section>
+        </aside>
 
-    <!-- AI 추천 섹션 -->
-    <section class="ai-recommend-section">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">AI가 추천하는 책</h2>
-                <p class="section-desc">당신의 독서 취향을 분석했습니다</p>
-            </div>
-
-            <div class="recommend-grid">
-                <div class="recommend-card">
-                    <div class="recommend-badge">AI 추천</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Crect fill='%23000' width='180' height='240'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='14'%3EAI 추천도서%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="recommend-info">
-                        <h3>번아웃이 올 때 읽는 책</h3>
-                        <p class="recommend-reason">최근 자기계발서를 많이 읽으신 당신에게</p>
-                        <button class="recommend-btn">자세히 보기</button>
-                    </div>
+        <!-- Main Section -->
+        <section id="main-section">
+            <!-- Bestseller Section -->
+            <div class="section-container">
+                <div class="section-header">
+                    <h3 class="section-title">실시간 베스트셀러</h3>
                 </div>
 
-                <div class="recommend-card">
-                    <div class="recommend-badge">AI 추천</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Crect fill='%23000' width='180' height='240'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='14'%3EAI 추천도서%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="recommend-info">
-                        <h3>감성을 채우는 에세이</h3>
-                        <p class="recommend-reason">위로가 필요한 당신에게</p>
-                        <button class="recommend-btn">자세히 보기</button>
-                    </div>
-                </div>
-
-                <div class="recommend-card">
-                    <div class="recommend-badge">AI 추천</div>
-                    <div class="book-cover">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Crect fill='%23000' width='180' height='240'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='14'%3EAI 추천도서%3C/text%3E%3C/svg%3E" alt="책">
-                    </div>
-                    <div class="recommend-info">
-                        <h3>성장하는 습관 만들기</h3>
-                        <p class="recommend-reason">목표 달성을 위한 당신에게</p>
-                        <button class="recommend-btn">자세히 보기</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 이벤트 배너 -->
-    <section class="event-section">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">진행중인 이벤트</h2>
-                <a href="#more" class="more-link">더보기 →</a>
-            </div>
-
-            <div class="event-grid">
-                <a href="#event1" class="event-card">
-                    <div class="event-image">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect fill='%23000' width='400' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E신규회원 혜택%3C/text%3E%3C/svg%3E" alt="이벤트">
-                    </div>
-                    <h3>신규회원 1,000원 적립금</h3>
-                    <p>가입만 해도 즉시 적립!</p>
-                </a>
-
-                <a href="#event2" class="event-card">
-                    <div class="event-image">
-                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect fill='%23000' width='400' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20'%3E출석체크%3C/text%3E%3C/svg%3E" alt="이벤트">
-                    </div>
-                    <h3>출석체크 이벤트</h3>
-                    <p>매일 최대 150원 적립</p>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- 푸터 -->
-    <footer class="main-footer">
-        <div class="container">
-            <div class="footer-top">
-                <div class="footer-menu">
-                    <a href="#company">회사소개</a>
-                    <a href="#terms">이용약관</a>
-                    <a href="#privacy"><strong>개인정보처리방침</strong></a>
-                    <a href="#youthprotect">청소년보호정책</a>
+                <div id="book-list" class="book-grid bestseller-grid">
+                    <!-- JavaScript로 동적 생성 -->
                 </div>
             </div>
 
-            <div class="footer-info">
-                <p class="company-name">ChaekMate (주)책메이트</p>
-                <p>대표이사: 김현우 | 사업자등록번호: 123-45-67890</p>
-                <p>주소: 서울특별시 강남구 테헤란로 123</p>
-                <p>통신판매업신고: 2025-서울강남-00000</p>
-                <p>이메일: contact@chaekmate.com | 고객센터: 1544-0000</p>
+            <!-- AI Curation Section -->
+            <div id="ai-curation-section">
+                <div class="ai-curation-text">
+                    <h3 class="ai-curation-title">당신만을 위한<br>AI 큐레이션</h3>
+                    <p class="ai-curation-description">
+                        최근 읽으신 도서와 유사한 문체를 가진 도서들을 선정했습니다.
+                    </p>
+                    <button class="ai-curation-btn" onclick="location.href='/recommend.html'">전체 분석 결과 보기</button>
+                </div>
+                <div id="homeAiCurationCards" class="ai-curation-cards">
+                    <!-- JavaScript로 동적 생성 -->
+                </div>
             </div>
 
-            <div class="footer-bottom">
-                <p>COPYRIGHT © ChaekMate Inc. ALL RIGHTS RESERVED.</p>
+            <!-- Curator Picks Section -->
+            <div class="section-container">
+                <h3 class="section-title">AI 큐레이터 추천</h3>
+                <div id="curator-list" class="book-grid curator-grid">
+                    <!-- JavaScript로 동적 생성 -->
+                </div>
             </div>
-        </div>
-    </footer>
+        </section>
+    </main>
 
-    <script type="module" src="/src/scripts/home.ts"></script>
+    <!-- Quick Menu -->
+    <div id="quick-menu">
+        <button class="quick-btn quick-support" onclick="location.href='/cs.html'">
+            <i class="fa-solid fa-headset"></i>
+        </button>
+        <button class="quick-btn quick-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+            <i class="fa-solid fa-arrow-up"></i>
+        </button>
+    </div>
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/home.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
 </body>
 </html>

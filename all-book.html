@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전체 도서 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/all-book.css?v=20260228a">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="all-book-main">
+        <section class="hero-section">
+            <div class="hero-inner">
+                <div class="hero-left">
+                    <p class="hero-kicker">TOTAL COLLECTION</p>
+                    <h2 class="hero-title">ALL BOOKS<span>.</span></h2>
+                </div>
+                <p class="hero-copy">도서를 탐색하고 비교할 책을 선택하세요. 최대 3권까지 선택해 비교 페이지로 이동할 수 있습니다.</p>
+            </div>
+        </section>
+
+        <section class="selection-strip">
+            <div class="selection-strip-inner">
+                <div class="selected-list" id="selectedList"></div>
+                <div class="selection-actions">
+                    <button type="button" id="clearSelectionBtn" class="line-btn">선택 초기화</button>
+                    <button type="button" id="compareGoBtn" class="solid-btn" disabled>선택 완료</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="filter-panel">
+            <div class="filter-panel-inner">
+                <div class="keyword-wrap">
+                    <input type="text" id="keywordInput" placeholder="도서명, 저자, 출판사 검색">
+                    <button type="button" id="keywordSearchBtn">SEARCH</button>
+                </div>
+                <div class="select-wrap">
+                    <label for="themeFilter">CATEGORY</label>
+                    <select id="themeFilter">
+                        <option value="all">전체 카테고리</option>
+                        <option value="novel">소설/시/희곡</option>
+                        <option value="humanities">인문/사회/역사</option>
+                        <option value="economics">경제/경영/자기계발</option>
+                        <option value="science">과학/기술</option>
+                        <option value="art">예술/디자인</option>
+                        <option value="essay">에세이</option>
+                    </select>
+                </div>
+                <div class="select-wrap">
+                    <label for="sortFilter">SORT</label>
+                    <select id="sortFilter">
+                        <option value="recent">최신 등록순</option>
+                        <option value="popular">인기순</option>
+                        <option value="review">리뷰많은순</option>
+                        <option value="rating">평점높은순</option>
+                        <option value="price-low">낮은 가격순</option>
+                        <option value="price-high">높은 가격순</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <div class="all-book-container">
+            <section class="result-meta">
+                <span id="resultInfo">로딩 중...</span>
+            </section>
+
+            <section class="book-grid" id="bookGrid"></section>
+            <section class="pagination" id="pagination"></section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/all-book.js?v=20260228d"></script>
+</body>
+</html>

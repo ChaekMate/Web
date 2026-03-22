@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>추천 도서 - ChaekMate</title>
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/recommend.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+            <!-- header.js에서 동적으로 생성됨 -->
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="recommend-main">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-content">
+                <div class="hero-text">
+                    <h1 class="hero-title">Reading<br />Evolution<br />With AI</h1>
+                </div>
+                <div class="hero-description">
+                    <p>대담한 블랙&화이트 미니멀리즘으로 재해석된<br />AI 도서 추천 플랫폼. 당신의 취향을 넘어서는<br />새로운 독서 경험을 제안합니다.</p>
+                    <div class="hero-buttons">
+                        <button class="btn-primary banner-btn">AI 추천 받기</button>
+                        <button class="btn-secondary banner-more-btn">내 취향 더보기</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="content-wrapper">
+            <!-- AI 맞춤 추천 섹션 -->
+            <section class="ai-personalized-section" id="aiPersonalizedSection">
+                <div class="section-header-mini">
+                    <span class="section-label">PERSONALIZED</span>
+                    <h2 class="section-title-large">AI가 추천하는 맞춤도서</h2>
+                </div>
+                <div class="section-subtext">
+                    <p>사용자님의 독서 패턴과 선호 장르를 분석한<br />최적의 매칭 도서 리스트입니다.</p>
+                </div>
+                <div class="ai-books-grid">
+                    <!-- API에서 로드 (recommend.ts) -->
+                </div>
+            </section>
+
+            <!-- 테마별 추천 -->
+            <section class="theme-section">
+                <div class="theme-grid-4">
+                    <div class="theme-card-minimal" data-theme="work">
+                        <span class="theme-number">THEME 01</span>
+                        <h3 class="theme-title-large">일과<br />성장</h3>
+                        <div class="theme-footer">
+                            <i class="fa-solid fa-arrow-up-right theme-arrow"></i>
+                        </div>
+                        <button class="theme-btn" style="display:none;">더보기</button>
+                    </div>
+                    <div class="theme-card-minimal" data-theme="healing">
+                        <span class="theme-number">THEME 02</span>
+                        <h3 class="theme-title-large">힐링과<br />위로</h3>
+                        <div class="theme-footer">
+                            <i class="fa-solid fa-arrow-up-right theme-arrow"></i>
+                        </div>
+                        <button class="theme-btn" style="display:none;">더보기</button>
+                    </div>
+                    <div class="theme-card-minimal" data-theme="growth">
+                        <span class="theme-number">THEME 03</span>
+                        <h3 class="theme-title-large">자기<br />계발</h3>
+                        <div class="theme-footer">
+                            <i class="fa-solid fa-arrow-up-right theme-arrow"></i>
+                        </div>
+                        <button class="theme-btn" style="display:none;">더보기</button>
+                    </div>
+                    <div class="theme-card-minimal" data-theme="goals">
+                        <span class="theme-number">THEME 04</span>
+                        <h3 class="theme-title-large">목표<br />달성</h3>
+                        <div class="theme-footer">
+                            <i class="fa-solid fa-arrow-up-right theme-arrow"></i>
+                        </div>
+                        <button class="theme-btn" style="display:none;">더보기</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 서포터즈 추천 -->
+            <section class="supporters-section">
+                <div class="section-header-supporters">
+                    <h2 class="section-title-xl">Supporters' Choice</h2>
+                    <p class="section-desc-supporters">전문 서포터즈들이 직접 읽고 엄선한 추천 도서</p>
+                </div>
+                <div class="curator-picks">
+                    <!-- API에서 로드 (recommend.ts) -->
+                </div>
+            </section>
+
+            <!-- 연령별 추천 -->
+            <section class="age-section">
+                <div class="age-header">
+                    <h2 class="section-title-large">연령별 추천도서</h2>
+                    <div class="age-tabs">
+                        <button class="age-tab active" data-age="20s">20대</button>
+                        <button class="age-tab" data-age="30s">30대</button>
+                        <button class="age-tab" data-age="40s">40대</button>
+                        <button class="age-tab" data-age="50s">50대 이상</button>
+                    </div>
+                </div>
+                <div class="age-books" id="ageBooks">
+                    <div class="books-grid active" data-age="20s">
+                        <!-- API에서 로드 -->
+                    </div>
+                    <div class="books-grid" data-age="30s" style="display: none;">
+                        <!-- API에서 로드 -->
+                    </div>
+                    <div class="books-grid" data-age="40s" style="display: none;">
+                        <!-- API에서 로드 -->
+                    </div>
+                    <div class="books-grid" data-age="50s" style="display: none;">
+                        <!-- API에서 로드 -->
+                    </div>
+                </div>
+            </section>
+            <!-- 실시간 인기 도서 -->
+            <section class="now-reading-section">
+                <div class="content-wrapper">
+                    <div class="now-reading-header">
+                        <div>
+                            <h2 class="section-title-large white">지금 읽고 있어요</h2>
+                            <p class="section-desc-white">실시간으로 가장 많이 읽히고 있는 화제의 도서들입니다.</p>
+                        </div>
+                        <div class="live-indicator">
+                            <div class="live-dot"></div>
+                            <span>LIVE NOW</span>
+                        </div>
+                    </div>
+                    <div class="trending-books-wrapper">
+                        <div class="trending-books trending-books-left">
+                            <!-- 1-5위 API에서 로드 (recommend.ts) -->
+                        </div>
+                        <div class="trending-divider"></div>
+                        <div class="trending-books trending-books-right">
+                            <!-- 6-10위 API에서 로드 (recommend.ts) -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/recommend.js?v=20260301b"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 책토론 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/discuss.css?v=20260228c">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main">
+        <div class="container-fluid">
+            <div class="discuss-container">
+                <!-- 좌측: 도서 정보 -->
+                <aside class="book-sidebar">
+                    <div class="book-selection-area discuss-book-selection" id="discussBookSelection" style="display: none;">
+                        <div class="selection-slot empty" id="discussSelectSlot" role="button" tabindex="0" aria-label="토론할 도서 선택하기">
+                            <div class="slot-content">
+                                <i class="fa-solid fa-plus"></i>
+                                <p class="slot-title">도서 선택하기</p>
+                                <p class="slot-desc">클릭 시 전체 도서 페이지로 이동</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="book-info-card" id="bookInfoCard">
+                        <div class="book-cover">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='280'%3E%3Crect fill='%23ddd' width='200' height='280'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='14'%3E책 표지%3C/text%3E%3C/svg%3E" alt="책 표지" id="bookCover">
+                        </div>
+                        
+                        <div class="book-details">
+                            <h2 class="book-title" id="bookTitle">도서 정보를 불러오는 중...</h2>
+                            <p class="book-author" id="bookAuthor">저자 정보 로딩 중</p>
+                            <p class="book-publisher" id="bookPublisher">출판사 정보 로딩 중</p>
+                            
+                            <div class="book-meta">
+                                <div class="meta-item">
+                                    <span class="meta-label">가격</span>
+                                    <span class="meta-value" id="bookPrice">-</span>
+                                </div>
+                                <div class="meta-item">
+                                    <span class="meta-label">평점</span>
+                                    <span class="meta-value">
+                                        <span class="stars" id="bookRatingStars">☆☆☆☆☆</span>
+                                        <span id="bookRating">0.0</span>
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="book-description" id="bookDescription">
+                                도서 설명을 불러오는 중입니다.
+                            </div>
+
+                            <div class="book-select-hint" id="bookSelectHint" hidden>
+                                <p class="book-select-hint-text">도서를 선택하면 AI 토론을 시작할 수 있어요.</p>
+                                <button class="action-btn primary" id="goAllBooksBtn" type="button">전체 도서에서 선택</button>
+                            </div>
+                            
+                            <div class="book-actions">
+                                <button class="action-btn primary" id="detailBtn" type="button">상세보기</button>
+                                <button class="action-btn secondary" id="wishlistBtnDiscuss" type="button">위시리스트</button>
+                                <button class="action-btn secondary" id="compareBtnDiscuss" type="button">도서 비교</button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- 우측: 채팅 인터페이스 -->
+                <section class="chat-section">
+                    <div class="chat-header">
+                        <h1 class="chat-title">💬 AI와 책 토론하기</h1>
+                        <p class="chat-subtitle">선택한 도서에 대해 궁금한 점을 물어보세요</p>
+                        <div class="chat-session-row">
+                            <span class="session-status" id="sessionStatus">새 토론 세션</span>
+                            <div class="chat-session-actions">
+                                <button class="session-history-btn" id="discussHistoryBtn" type="button">토론 내역</button>
+                                <button class="session-reset-btn" id="resetDiscussionBtn" type="button">새 토론 시작</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <!-- 초기 메시지 -->
+                        <div class="message ai-message">
+                            <div class="message-avatar">🤖</div>
+                            <div class="message-content">
+                                <div class="message-text">
+                                    안녕하세요! 이 책에 대해 무엇이든 물어보세요. 
+                                    책의 내용, 저자의 의도, 핵심 메시지 등 다양한 주제로 토론할 수 있습니다.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 추천 질문 -->
+                        <div class="suggested-questions" id="suggestedQuestions">
+                            <p class="suggested-title">💡 이런 질문은 어때요?</p>
+                        </div>
+                    </div>
+
+                    <div class="chat-input-container">
+                        <div class="chat-input-wrapper">
+                            <textarea 
+                                class="chat-input" 
+                                id="chatInput" 
+                                placeholder="메시지를 입력하세요..."
+                                rows="1"></textarea>
+                            <button class="send-btn" id="sendBtn">
+                                <span class="send-icon">➤</span>
+                            </button>
+                        </div>
+                        <p class="chat-notice">AI가 생성한 답변이므로 부정확할 수 있습니다</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/discuss.js?v=20260301a"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>베타 허브 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/beta-program.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="beta-main">
+        <div class="beta-shell">
+            <section class="beta-hero beta-card">
+                <div class="beta-hero-copy">
+                    <p class="beta-kicker">Beta Hub</p>
+                    <h1 class="beta-title">베타 프로그램 참여 센터</h1>
+                    <p class="beta-description">
+                        베타테스트의 첫 인상과 핵심 사용 경험은 설문으로,
+                        사용 중 떠오르는 세부 의견과 제안은 자유 의견 페이지로 남길 수 있습니다.
+                        두 흐름을 분리해 더 정확하게 수집합니다.
+                    </p>
+                    <div class="beta-actions">
+                        <a class="beta-btn beta-btn--primary" href="/beta-survey.html"><i class="fa-regular fa-circle-check"></i> 객관식 설문 참여</a>
+                        <a class="beta-btn" href="/beta-feedback.html"><i class="fa-regular fa-message"></i> 자유 의견 남기기</a>
+                    </div>
+                </div>
+                <div class="beta-hero-image">
+                    <img src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1200" alt="Beta Hub">
+                </div>
+            </section>
+
+            <section class="beta-grid beta-grid--two">
+                <article class="beta-card beta-feature-card">
+                    <div class="beta-feature-icon"><i class="fa-regular fa-clipboard"></i></div>
+                    <h2>객관식 설문</h2>
+                    <p>초기 만족도, 추천 적합도, 검색 편의성, 개선 우선순위를 빠르게 수집하는 진단형 설문입니다.</p>
+                    <ul class="beta-bullet-list">
+                        <li>핵심 문항 위주 1회 작성</li>
+                        <li>전체 사용자 경험 비교에 적합</li>
+                        <li>마지막 문항에서 자유 의견 추가 가능</li>
+                    </ul>
+                    <a class="beta-inline-link" href="/beta-survey.html">설문 참여하기</a>
+                </article>
+
+                <article class="beta-card beta-feature-card">
+                    <div class="beta-feature-icon beta-feature-icon--soft"><i class="fa-regular fa-pen-to-square"></i></div>
+                    <h2>자유 의견</h2>
+                    <p>사용 중 발견한 오류, 어색한 흐름, 아쉬운 점, 새 아이디어를 필요할 때마다 추가로 남길 수 있는 의견 전용 페이지입니다.</p>
+                    <ul class="beta-bullet-list">
+                        <li>제목과 내용만 입력하는 간단한 구조</li>
+                        <li>반복 작성 가능</li>
+                        <li>운영팀이 일반 의견으로 분리 확인</li>
+                    </ul>
+                    <a class="beta-inline-link" href="/beta-feedback.html">의견 남기기</a>
+                </article>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+</body>
+</html>

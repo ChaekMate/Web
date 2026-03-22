@@ -1,515 +1,453 @@
-/* ========================================
-   ChaekMate AI Recommend Stylesheet
-   블랙&화이트 미니멀 디자인
-   ======================================== */
+@import url('/src/styles/design-kit.css');
 
+/* ===========================
+   Global Reset & Base Styles
+   =========================== */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-    line-height: 1.6;
-    color: #000;
-    background: #fff;
+html, body {
+    width: 100%;
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+    background-color: #ffffff;
+    color: #000000;
 }
 
-.container {
-    max-width: 1200px;
+/* ===========================
+   Main Layout Container
+   =========================== */
+.main {
+    width: 100%;
+    min-height: calc(100vh - 160px); /* 헤더(80px) + 푸터(80px) */
+    background-color: #f5f5f5;
+    padding: 20px;
+}
+
+.ai-recommend-container {
+    position: relative;
+    width: 100%;
+    max-width: 1680px;
+    height: calc(100vh - 180px);
+    min-height: 700px;
+    background-color: #ffffff;
+    display: flex;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    border: 2px solid #000000;
     margin: 0 auto;
-    padding: 0 20px;
 }
 
-/* ==================== 헤더 (home.html과 동일) ==================== */
-.main-header {
-    border-bottom: 2px solid #000;
-    position: sticky;
-    top: 0;
-    background: #fff;
-    z-index: 1000;
-}
-
-.top-bar {
-    background: #000;
-    color: #fff;
-    padding: 8px 0;
-}
-
-.top-menu {
-    display: flex;
-    justify-content: flex-end;
-    gap: 20px;
-    font-size: 13px;
-}
-
-.top-menu a {
-    color: #fff;
-    text-decoration: none;
-    transition: opacity 0.3s;
-}
-
-.top-menu a:hover {
-    opacity: 0.7;
-}
-
-.header-main {
-    padding: 20px 0;
-}
-
-.header-main .container {
-    display: flex;
-    align-items: center;
-    gap: 40px;
-}
-
-.logo a {
-    font-size: 32px;
-    font-weight: 900;
-    letter-spacing: -1px;
-    text-decoration: none;
-    color: #000;
-}
-
-.search-area {
+/* ===========================
+   Main Chat Interface
+   =========================== */
+#chat-interface {
     flex: 1;
-    display: flex;
-    border: 3px solid #000;
-}
-
-.search-input {
-    flex: 1;
-    padding: 12px 20px;
-    border: none;
-    font-size: 16px;
-    outline: none;
-}
-
-.search-btn {
-    padding: 12px 24px;
-    background: #000;
-    color: #fff;
-    border: none;
-    font-size: 18px;
-    cursor: pointer;
-    transition: opacity 0.3s;
-}
-
-.search-btn:hover {
-    opacity: 0.8;
-}
-
-.header-icons {
-    display: flex;
-    gap: 20px;
-}
-
-.icon-link {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-decoration: none;
-    color: #000;
-    font-size: 12px;
-    transition: opacity 0.3s;
+    height: 100%;
+    overflow: hidden;
 }
 
-.icon-link .icon {
-    font-size: 24px;
+/* AI Chat Header */
+#ai-chat-header {
+    height: 96px;
+    border-bottom: 2px solid #000000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    background-color: #ffffff;
+    flex-shrink: 0;
+}
+
+.header-content h1 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1;
     margin-bottom: 4px;
 }
 
-.icon-link:hover {
-    opacity: 0.6;
+.header-subtitle {
+    font-size: 12px;
+    font-weight: 500;
+    color: #737373;
+    line-height: 1.4;
 }
 
-/* ==================== Navigation ==================== */
-.main-nav {
-    background: #000;
-}
-
-.nav-menu {
+.header-actions {
     display: flex;
-    list-style: none;
-    justify-content: center;
+    gap: 12px;
 }
 
-.nav-menu li a {
-    display: block;
-    padding: 15px 30px;
-    color: #fff;
-    text-decoration: none;
-    font-weight: 600;
-    transition: background 0.3s;
+.btn-outline,
+.btn-filled {
+    padding: 10px 20px;
+    border: 2px solid #000000;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
-.nav-menu li a:hover,
-.nav-menu li a.active {
-    background: #333;
+.btn-outline {
+    background-color: transparent;
+    color: #000000;
 }
 
-/* ==================== 메인 컨텐츠 ==================== */
-.ai-main {
+.btn-outline:hover {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+.btn-filled {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+.btn-filled:hover {
+    background-color: #262626;
+}
+
+/* Chat Content */
+#chat-content {
     flex: 1;
-    background: #f5f5f5;
-    padding: 40px 0 60px;
+    overflow-y: auto;
+    padding: 40px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
 }
 
-.page-header {
-    text-align: center;
-    margin-bottom: 40px;
+/* Welcome Container */
+.welcome-container {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    max-width: 920px;
 }
 
-.page-title {
-    font-size: 36px;
-    font-weight: 900;
-    margin-bottom: 12px;
+.welcome-message {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
 }
 
-.page-subtitle {
-    font-size: 18px;
+.welcome-message .message-avatar {
+    width: 40px;
+    height: 40px;
+    background-color: #000000;
+    color: #ffffff;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.welcome-message .message-content {
+    flex: 1;
+}
+
+.welcome-message .message-text {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #000000;
+}
+
+/* Suggestion Cards */
+.suggestion-cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 16px;
+    max-width: 920px;
+}
+
+.suggestion-card {
+    padding: 24px;
+    border: 2px solid #000000;
+    background-color: #ffffff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    min-height: 108px;
+    height: 100%;
+}
+
+.suggestion-card:hover {
+    background-color: #000000;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.suggestion-card i {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.suggestion-card span {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.suggestion-empty {
+    font-size: 13px;
     color: #666;
 }
 
-/* ==================== 채팅 컨테이너 ==================== */
-.chat-container {
-    max-width: 900px;
-    margin: 0 auto;
-    background: #fff;
-    border: 3px solid #000;
-    display: flex;
-    flex-direction: column;
-    height: 600px;
+/* Loading Message */
+.loading-message {
+    opacity: 0.7;
 }
 
-/* ==================== 메시지 영역 ==================== */
-.chat-messages {
-    flex: 1;
-    padding: 30px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+.loading-message .fa-spinner {
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
 }
 
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Message Styles */
 .message {
     display: flex;
-    gap: 12px;
-    animation: fadeIn 0.3s ease-out;
+    gap: 20px;
+    max-width: 920px;
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .message.user-message {
+    align-self: flex-end;
     flex-direction: row-reverse;
 }
 
 .message-avatar {
     width: 40px;
     height: 40px;
-    background: #000;
-    color: #fff;
-    border-radius: 50%;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
-    flex-shrink: 0;
-}
-
-.user-message .message-avatar {
-    background: #fff;
-    border: 2px solid #000;
-}
-
-.message-content {
-    max-width: 70%;
-}
-
-.message-text {
-    background: #f5f5f5;
-    padding: 16px 20px;
-    border: 2px solid #000;
-    border-radius: 0;
-}
-
-.user-message .message-text {
-    background: #000;
-    color: #fff;
-}
-
-.message-text p {
-    margin-bottom: 8px;
-}
-
-.message-text p:last-child {
-    margin-bottom: 0;
-}
-
-/* ==================== 추천 질문 카드 ==================== */
-.suggestion-cards {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-top: 20px;
-}
-
-.suggestion-card {
-    background: #fff;
-    border: 2px solid #000;
-    padding: 16px;
-    cursor: pointer;
-    transition: all 0.3s;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-align: left;
-}
-
-.suggestion-card:hover {
-    background: #000;
-    color: #fff;
-    transform: translateY(-2px);
-}
-
-.card-emoji {
-    font-size: 24px;
-    flex-shrink: 0;
-}
-
-.card-text {
-    font-weight: 600;
+    font-weight: 700;
     font-size: 14px;
 }
 
-/* ==================== 도서 추천 카드 ==================== */
-.book-recommendation {
-    border: 2px solid #000;
-    padding: 20px;
-    margin-top: 16px;
+.ai-message .message-avatar {
+    background-color: #000000;
+    color: #ffffff;
 }
 
-.book-recommendation-title {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #ddd;
+.user-message .message-avatar {
+    border: 2px solid #000000;
+    color: #000000;
 }
 
-.recommended-books {
+.user-message .message-avatar.user-avatar {
+    padding: 0;
+    background-color: #ffffff;
+    overflow: hidden;
+}
+
+.user-avatar-image {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.message-content {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-}
-
-.recommended-book {
-    display: flex;
-    gap: 16px;
-    padding: 16px;
-    border: 2px solid #ddd;
-    transition: all 0.3s;
-}
-
-.recommended-book:hover {
-    border-color: #000;
-    background: #f9f9f9;
-}
-
-.book-cover-small {
-    width: 80px;
-    height: 110px;
-    background: #ddd;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    color: #999;
-}
-
-.book-info-small {
-    flex: 1;
-}
-
-.book-info-small h4 {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
-
-.book-info-small p {
-    font-size: 13px;
-    color: #666;
-    margin-bottom: 4px;
-}
-
-.book-detail-btn {
-    padding: 8px 16px;
-    background: #000;
-    color: #fff;
-    border: 2px solid #000;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 8px;
-    transition: all 0.3s;
-}
-
-.book-detail-btn:hover {
-    background: #fff;
-    color: #000;
-}
-
-/* ==================== 입력 영역 ==================== */
-.chat-input-container {
-    border-top: 3px solid #000;
-    background: #fff;
-}
-
-.chat-input-form {
-    display: flex;
     gap: 12px;
-    padding: 20px;
 }
 
-.chat-input {
-    flex: 1;
-    padding: 14px 16px;
-    border: 2px solid #000;
+.user-message .message-content {
+    align-items: flex-end;
+}
+
+.message-text {
     font-size: 16px;
-    font-family: inherit;
-    resize: none;
-    min-height: 50px;
-    max-height: 120px;
-    outline: none;
-    transition: box-shadow 0.3s;
+    font-weight: 500;
+    line-height: 1.6;
+    color: #000000;
 }
 
-.chat-input:focus {
-    box-shadow: 4px 4px 0 #000;
+.message-meta {
+    margin-top: -4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #666;
 }
 
-.chat-submit {
-    width: 50px;
-    height: 50px;
-    background: #000;
-    color: #fff;
-    border: 2px solid #000;
+.user-text {
+    background-color: #f5f5f5;
+    padding: 16px 20px;
+    text-align: right;
+    border: 1px solid #e5e5e5;
+}
+
+.message-timestamp {
+    font-size: 11px;
+    font-weight: 600;
+    color: #a3a3a3;
+    display: none;
+}
+
+.message-content.full-width {
+    width: 100%;
+    max-width: none;
+}
+
+/* Book Recommendations Grid */
+#recommendation-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+    width: 100%;
+    max-width: 1320px;
+}
+
+.book-card {
     cursor: pointer;
+    transition: transform 0.2s ease;
+    border: 2px solid #e5e5e5;
+    background-color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.book-card:hover {
+    transform: translateY(-4px);
+    border-color: #000000;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.book-cover {
+    aspect-ratio: 3/4;
+    background-color: #f5f5f5;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.book-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 10px;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: calc(1.3em * 2);
+}
+
+.book-author {
+    font-size: 12px;
+    font-weight: 500;
+    color: #737373;
+    margin: 0 10px 10px;
+    line-height: 1.35;
+    min-height: 1.35em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.book-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-top: 1px solid #e5e5e5;
+    margin-top: auto;
+}
+
+.book-price {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.btn-add {
+    width: 32px;
+    height: 32px;
+    border: 2px solid #000000;
+    background-color: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
-    flex-shrink: 0;
-    transition: all 0.3s;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-.chat-submit:hover {
-    background: #fff;
-    color: #000;
+.btn-add:hover:not(:disabled) {
+    background-color: #000000;
+    color: #ffffff;
 }
 
-.chat-submit:disabled {
+.btn-add:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.input-hint {
-    padding: 0 20px 16px;
-    font-size: 13px;
-    color: #666;
-    text-align: center;
-}
-
-/* ==================== 로딩 상태 ==================== */
-.loading-message {
+.book-action-menu {
+    position: fixed;
+    z-index: 9999;
+    width: 260px;
+    background: #ffffff;
+    border: 2px solid #111111;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+    padding: 10px;
     display: flex;
+    flex-direction: column;
     gap: 8px;
-    padding: 16px 20px;
+    animation: bookActionMenuIn 0.16s ease-out;
 }
 
-.loading-dot {
-    width: 8px;
-    height: 8px;
-    background: #000;
-    border-radius: 50%;
-    animation: bounce 1.4s infinite ease-in-out;
-}
-
-.loading-dot:nth-child(1) {
-    animation-delay: -0.32s;
-}
-
-.loading-dot:nth-child(2) {
-    animation-delay: -0.16s;
-}
-
-@keyframes bounce {
-    0%, 80%, 100% {
-        transform: scale(0);
-    }
-    40% {
-        transform: scale(1);
-    }
-}
-
-/* ==================== 푸터 ==================== */
-.main-footer {
-    background: #f5f5f5;
-    padding: 60px 0 30px;
-    border-top: 2px solid #000;
-}
-
-.footer-top {
-    padding-bottom: 30px;
-    border-bottom: 1px solid #ddd;
-}
-
-.footer-menu {
-    display: flex;
-    justify-content: center;
-    gap: 30px;
-}
-
-.footer-menu a {
-    color: #000;
-    text-decoration: none;
-    font-size: 14px;
-    transition: opacity 0.3s;
-}
-
-.footer-menu a:hover {
-    opacity: 0.6;
-}
-
-.footer-info {
-    padding: 30px 0;
-    text-align: center;
-    font-size: 13px;
-    color: #666;
-    line-height: 1.8;
-}
-
-.company-name {
-    font-weight: 700;
-    color: #000;
-    margin-bottom: 10px;
-}
-
-.footer-bottom {
-    text-align: center;
+.book-action-menu-title {
     font-size: 12px;
-    color: #999;
+    font-weight: 800;
+    color: #666666;
+    padding: 2px 2px 6px;
 }
 
-/* ==================== 애니메이션 ==================== */
-@keyframes fadeIn {
+@keyframes bookActionMenuIn {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(-4px);
     }
     to {
         opacity: 1;
@@ -517,72 +455,579 @@ body {
     }
 }
 
-/* ==================== 반응형 ==================== */
+.book-action-menu-item {
+    width: 100%;
+    text-align: left;
+    border: 2px solid #111111;
+    background: #f8f8f8;
+    color: #111111;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: grid;
+    grid-template-columns: 30px 1fr 14px;
+    align-items: center;
+    gap: 10px;
+}
+
+.book-action-menu-icon {
+    width: 30px;
+    height: 30px;
+    border: 2px solid #111111;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+
+.book-action-menu-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.book-action-menu-copy strong {
+    font-size: 13px;
+    line-height: 1.2;
+}
+
+.book-action-menu-copy small {
+    font-size: 11px;
+    font-weight: 600;
+    color: #666666;
+    line-height: 1.2;
+}
+
+.book-action-menu-item > .fa-angle-right {
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.book-action-menu-item:hover {
+    background: #111111;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.book-action-menu-item:hover .book-action-menu-icon {
+    background: #111111;
+    color: #ffffff;
+    border-color: #ffffff;
+}
+
+.book-action-menu-item:hover .book-action-menu-copy small {
+    color: #cfcfcf;
+}
+
 @media (max-width: 768px) {
-    .header-main .container {
-        flex-wrap: wrap;
-        gap: 15px;
+    .book-action-menu {
+        width: 232px;
     }
+}
 
-    .search-area {
-        order: 3;
-        width: 100%;
+/* Input Footer */
+#input-area {
+    height: 100px;
+    border-top: 2px solid #000000;
+    padding: 0 48px;
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    flex-shrink: 0;
+}
+
+.input-container {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.chat-input {
+    width: 100%;
+    min-height: 50px;
+    max-height: 150px;
+    border: none;
+    border-bottom: 2px solid #000000;
+    background-color: transparent;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 12px 60px 12px 0;
+    outline: none;
+    resize: none;
+    overflow-y: auto;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.chat-input::placeholder {
+    color: #d4d4d4;
+}
+
+.btn-send {
+    position: absolute;
+    right: 0;
+    width: 50px;
+    height: 50px;
+    background: none;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000000;
+    font-size: 24px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.btn-send:hover {
+    transform: scale(1.1);
+}
+
+.btn-send:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* ===========================
+   Right Sidebar - Curation Panel
+   =========================== */
+#curation-panel {
+    width: 400px;
+    border-left: 2px solid #000000;
+    display: flex;
+    flex-direction: column;
+    background-color: #fafafa;
+    overflow-y: auto;
+}
+
+.panel-section {
+    padding: 28px;
+    border-bottom: 2px solid #e5e5e5;
+}
+
+.panel-section:last-child {
+    border-bottom: none;
+}
+
+.panel-title {
+    font-size: 15px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 24px;
+    color: #000000;
+}
+
+/* Analysis Section */
+.analysis-placeholder,
+.recent-placeholder {
+    text-align: center;
+    color: #a3a3a3;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 20px 0;
+}
+
+.analysis-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.analysis-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.analysis-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background-color: #e5e5e5;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: #000000;
+    transition: width 0.5s ease;
+}
+
+/* Recent Reads Section */
+.recent-reads {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.recent-item {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px;
+    border: 1px solid #e5e5e5;
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.recent-item:hover {
+    border-color: #000000;
+    transform: translateX(-2px);
+}
+
+.recent-thumbnail {
+    width: 58px;
+    height: 82px;
+    background-color: #f5f5f5;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.recent-thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.recent-info h4 {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.recent-info p {
+    font-size: 12px;
+    font-weight: 500;
+    color: #a3a3a3;
+}
+
+/* Quick Actions Section */
+.quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.quick-action-btn {
+    width: 100%;
+    padding: 14px;
+    border: 2px solid #000000;
+    background-color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.quick-action-btn:hover {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+.quick-action-btn i {
+    font-size: 18px;
+}
+
+/* ===========================
+   Scrollbar Styling
+   =========================== */
+#chat-content::-webkit-scrollbar,
+#curation-panel::-webkit-scrollbar {
+    width: 6px;
+}
+
+#chat-content::-webkit-scrollbar-track,
+#curation-panel::-webkit-scrollbar-track {
+    background-color: #f5f5f5;
+}
+
+#chat-content::-webkit-scrollbar-thumb,
+#curation-panel::-webkit-scrollbar-thumb {
+    background-color: #d4d4d4;
+    border-radius: 3px;
+}
+
+#chat-content::-webkit-scrollbar-thumb:hover,
+#curation-panel::-webkit-scrollbar-thumb:hover {
+    background-color: #a3a3a3;
+}
+
+/* ===========================
+   Responsive Adjustments
+   =========================== */
+@media (max-width: 1200px) {
+    #curation-panel {
+        width: 340px;
     }
+}
 
-    .page-title {
-        font-size: 28px;
+@media (max-width: 1100px) {
+    #recommendation-grid {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 900px;
     }
+}
 
-    .page-subtitle {
+@media (max-width: 1024px) {
+    #curation-panel {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .main {
+        padding: 10px;
+    }
+    
+    .ai-recommend-container {
+        height: calc(100vh - 180px);
+    }
+    
+    #ai-chat-header {
+        padding: 0 20px;
+        height: 80px;
+    }
+    
+    .header-content h1 {
+        font-size: 20px;
+    }
+    
+    .header-subtitle {
+        font-size: 11px;
+    }
+    
+    .header-actions {
+        gap: 8px;
+    }
+    
+    .btn-outline,
+    .btn-filled {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+    
+    #chat-content {
+        padding: 20px;
+        gap: 32px;
+    }
+    
+    .welcome-message .message-text {
         font-size: 16px;
     }
-
-    .chat-container {
-        height: 500px;
-        border-width: 2px;
+    
+    .message-text {
+        font-size: 14px;
     }
-
-    .chat-messages {
-        padding: 20px;
-    }
-
-    .message-content {
-        max-width: 85%;
-    }
-
+    
     .suggestion-cards {
         grid-template-columns: 1fr;
     }
-
-    .recommended-book {
-        flex-direction: column;
+    
+    .suggestion-card {
+        padding: 16px;
     }
-
-    .nav-menu {
-        flex-wrap: wrap;
+    
+    #recommendation-grid {
+        grid-template-columns: 1fr;
     }
-
-    .nav-menu li a {
-        padding: 12px 15px;
+    
+    #input-area {
+        height: 80px;
+        padding: 0 20px;
+    }
+    
+    .chat-input {
         font-size: 14px;
+        min-height: 40px;
+    }
+    
+    .btn-send {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
     }
 }
 
 @media (max-width: 480px) {
-    .page-title {
-        font-size: 24px;
+    .main {
+        padding: 0;
     }
-
-    .chat-container {
-        height: 450px;
+    
+    .ai-recommend-container {
+        border: none;
+        border-radius: 0;
     }
-
-    .chat-input-form {
-        padding: 15px;
+    
+    #ai-chat-header {
+        flex-direction: column;
+        align-items: flex-start;
+        height: auto;
+        padding: 16px 20px;
+        gap: 12px;
     }
-
-    .chat-submit {
-        width: 45px;
-        height: 45px;
+    
+    .header-actions {
+        width: 100%;
+    }
+    
+    .btn-outline,
+    .btn-filled {
+        flex: 1;
     }
 }
+
+/* design-kit-final:start */
+body {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    font-family: var(--cm-font-sans);
+}
+
+.main {
+    background: var(--cm-surface-soft);
+    padding: 32px;
+}
+
+.ai-recommend-container,
+.book-sidebar,
+.ai-recommend-panel,
+.recommendation-card,
+.chat-message,
+.result-card,
+.suggestion-card {
+    border-color: var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    box-shadow: var(--cm-shadow-soft);
+    background: var(--cm-surface);
+}
+
+.ai-recommend-container {
+    box-shadow: var(--cm-shadow-panel);
+    border-width: 1px;
+}
+
+#ai-chat-header,
+.book-sidebar-header,
+.ai-recommend-sidebar-header {
+    border-bottom-color: var(--cm-border-heavy);
+    background: linear-gradient(180deg, var(--cm-surface) 0%, var(--cm-surface-soft) 100%);
+}
+
+.header-content h1,
+.sidebar-title,
+.recommendation-title,
+.result-title {
+    font-family: var(--cm-font-display);
+    letter-spacing: -0.04em;
+}
+
+.header-subtitle,
+.sidebar-subtitle,
+.recommendation-subtitle,
+.result-subtitle,
+.suggestion-empty {
+    color: var(--cm-text-muted);
+}
+
+.btn-outline,
+.btn-filled,
+.send-button,
+.reset-button,
+.sidebar-action-btn,
+.recommendation-action-btn {
+    border-radius: var(--cm-radius-pill);
+}
+
+.btn-outline {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    border-color: var(--cm-border-strong);
+}
+
+.btn-filled,
+.send-button,
+.recommendation-action-btn.primary {
+    background: var(--cm-black);
+    color: var(--cm-white);
+    border-color: var(--cm-black);
+}
+
+.btn-outline:hover,
+.btn-filled:hover,
+.send-button:hover,
+.reset-button:hover,
+.sidebar-action-btn:hover,
+.recommendation-action-btn:hover {
+    transform: translateY(-1px);
+}
+
+.suggestion-card {
+    border-width: 1px;
+}
+
+.suggestion-card:hover {
+    background: var(--cm-black);
+    color: var(--cm-white);
+    box-shadow: var(--cm-shadow-card);
+}
+
+textarea,
+input,
+select,
+.message-input,
+.sidebar-search-input {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-sm);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+}
+
+.message-avatar,
+.ai-badge,
+.result-badge {
+    border-radius: var(--cm-radius-pill);
+}
+
+.book-sidebar,
+.ai-recommend-sidebar {
+    background: var(--cm-surface-soft);
+}
+
+.input-container {
+    border: 1px solid var(--cm-border-heavy);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    padding: 0 14px;
+}
+
+.chat-input {
+    border: none;
+    border-bottom: none;
+    padding: 14px 52px 14px 2px;
+}
+
+.input-container:focus-within {
+    border-color: var(--cm-black);
+    box-shadow: 0 0 0 3px rgba(9, 9, 9, 0.08);
+}
+/* design-kit-final:end */

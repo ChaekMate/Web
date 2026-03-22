@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문장 SNS - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/sentence-sns.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                Reading is<br>Not Dead.
+            </h1>
+            <p class="hero-desc">
+                MZ 세대를 위한 문장 큐레이션 플랫폼.<br>
+                당신의 영감을 깨우는 단 하나의 문장을 발견하세요.
+            </p>
+        </div>
+        <div class="hero-feature">
+            <div class="feature-content">
+                <span class="feature-badge">Weekly Best</span>
+                <p class="feature-quote" id="featureQuote">문장을 불러오는 중...</p>
+                <p class="feature-source" id="featureSource">—</p>
+            </div>
+            <div class="feature-stats">
+                <div class="user-avatars" id="featureAvatars">
+                    <img src="/src/images/default-profile.svg" alt="user">
+                    <img src="/src/images/default-profile.svg" alt="user">
+                    <img src="/src/images/default-profile.svg" alt="user">
+                </div>
+                <span class="stats-text" id="featureStats">실시간 통계를 불러오는 중...</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-grid-container">
+        <!-- Sidebar -->
+        <aside class="sidebar-filter">
+            <div class="filter-section">
+                <h3 class="filter-title">Sort</h3>
+                <ul class="filter-list">
+                    <li class="filter-item active">
+                        <button class="filter-tab active" data-filter="latest">
+                            <span>최신순</span>
+                        </button>
+                    </li>
+                    <li class="filter-item">
+                        <button class="filter-tab" data-filter="popular">
+                            <span>인기순</span>
+                        </button>
+                    </li>
+                    <li class="filter-item">
+                        <button class="filter-tab" data-filter="saved">
+                            <span>저장순</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="category-section">
+                <h3 class="filter-title">Book Categories</h3>
+                <div class="category-tags" id="categoryTags"></div>
+            </div>
+
+            <div class="trending-section">
+                <h3 class="filter-title">Trending Tags</h3>
+                <div class="trending-tags" id="trendingTags"></div>
+            </div>
+        </aside>
+
+        <!-- Feed Grid -->
+        <section class="feed-grid" id="feedGrid"></section>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button class="fab" id="fabBtn" aria-label="새 문장 작성">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/sentence-sns.js"></script>
+</body>
+</html>

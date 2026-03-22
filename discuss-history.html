@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>토론 내역 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/discuss-history.css?v=20260301a">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container-fluid">
+            <div class="discuss-history-container">
+                <aside class="history-sidebar">
+                    <div class="history-sidebar-head">
+                        <h2>토론 내역</h2>
+                        <span class="history-count" id="historyCount">0건</span>
+                    </div>
+                    <button class="history-refresh-btn" id="refreshHistoryBtn" type="button">새로고침</button>
+                    <div class="discussion-history-list" id="discussionHistoryList">
+                        <article class="history-empty">토론 기록을 불러오는 중입니다...</article>
+                    </div>
+                </aside>
+
+                <section class="history-detail-section">
+                    <div class="history-detail-header">
+                        <h1 class="chat-title">🗂️ AI 책토론 기록</h1>
+                        <p class="chat-subtitle">기록을 확인하고 이어서 토론할 수 있어요.</p>
+                        <div class="detail-actions">
+                            <button class="session-history-btn" id="continueDiscussBtn" type="button" disabled>이어서 토론</button>
+                            <button class="session-reset-btn" id="deleteDiscussionBtn" type="button" disabled>기록 삭제</button>
+                        </div>
+                    </div>
+
+                    <div class="history-detail-empty" id="historyDetailEmpty">
+                        <p>좌측에서 토론 기록을 선택하면 대화 내용이 표시됩니다.</p>
+                    </div>
+
+                    <div class="history-detail-content" id="historyDetailContent" hidden>
+                        <section class="history-book-summary">
+                            <img id="detailBookCover" alt="도서 표지">
+                            <div class="history-book-texts">
+                                <h3 id="detailBookTitle">-</h3>
+                                <p id="detailBookAuthor">-</p>
+                                <p id="detailTopic">-</p>
+                                <p id="detailUpdatedAt">-</p>
+                            </div>
+                        </section>
+
+                        <section class="history-chat-box" id="historyChatMessages"></section>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/discuss-history.js?v=20260301a"></script>
+</body>
+</html>

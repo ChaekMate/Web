@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>마이페이지 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/mypage.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="mypage-main">
+        <div class="mypage-container">
+            <section class="profile-hero">
+                <div class="profile-left">
+                    <div class="avatar-wrap">
+                        <img src="/src/images/default-profile.svg" alt="프로필 이미지" class="avatar-img" id="profileAvatar">
+                        <input type="file" id="avatarFileInput" accept="image/*" hidden>
+                    </div>
+                    <button class="avatar-edit" type="button" aria-label="프로필 사진 수정">
+                        <i class="fa-solid fa-camera"></i>
+                    </button>
+                    <div class="profile-copy">
+                        <h2 class="profile-name" id="profileName">-</h2>
+                        <div class="profile-meta">
+                            <span class="profile-meta-item" id="profileEmail">-</span>
+                            <span class="profile-meta-item" id="profileJoined">가입일 -</span>
+                        </div>
+                        <div class="profile-stats">
+                            <div class="stat-item stat-link" data-follow-tab="followers" tabindex="0" role="button" aria-label="팔로워 목록 보기">
+                                <span class="stat-label">팔로워</span>
+                                <strong class="stat-value" id="statFollowers">0</strong>
+                            </div>
+                            <div class="stat-item stat-link" data-follow-tab="following" tabindex="0" role="button" aria-label="팔로잉 목록 보기">
+                                <span class="stat-label">팔로잉</span>
+                                <strong class="stat-value" id="statFollowing">0</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="profile-edit-btn" id="editProfileBtn" type="button">프로필 수정</button>
+            </section>
+
+            <nav class="mypage-tabs" aria-label="마이페이지 탭">
+                <button class="profile-tab active" type="button" data-tab="reviews">MY REVIEWS</button>
+                <button class="profile-tab" type="button" data-tab="records">SNS RECORDS</button>
+                <button class="profile-tab" type="button" data-tab="analysis">READING ANALYSIS</button>
+                <button class="profile-tab" type="button" data-tab="settings">SETTINGS</button>
+            </nav>
+
+            <section class="mypage-panel active" id="reviewsTab">
+                <div class="panel-grid reviews-grid" id="reviewsGrid"></div>
+                <div class="pagination-bar" id="reviewsPagination">
+                    <button type="button" class="page-btn" id="reviewsPrevBtn">PREV</button>
+                    <span class="page-info" id="reviewsPageInfo">1 / 1</span>
+                    <button type="button" class="page-btn" id="reviewsNextBtn">NEXT</button>
+                </div>
+            </section>
+
+            <section class="mypage-panel" id="recordsTab">
+                <div class="records-list" id="recordsList"></div>
+            </section>
+
+            <section class="mypage-panel" id="analysisTab">
+                <div class="analysis-card">
+                    <div class="analysis-title-row">
+                        <h3>독서 성향</h3>
+                        <button type="button" class="line-btn" id="editTasteProfileBtn">독서 성향 등록</button>
+                    </div>
+                    <div class="meter-list" id="analysisMeters"></div>
+                    <p class="analysis-note" id="analysisNote"></p>
+                </div>
+            </section>
+
+            <section class="mypage-panel" id="settingsTab">
+                <div class="settings-card">
+                    <h3>SETTINGS</h3>
+                    <label class="toggle-item"><input type="checkbox" id="emailNoticeToggle"><span>이메일 알림 받기</span></label>
+                    <label class="toggle-item"><input type="checkbox" id="smsNoticeToggle"><span>SMS 알림 받기</span></label>
+                    <label class="toggle-item"><input type="checkbox" id="marketingNoticeToggle"><span>마케팅 정보 수신</span></label>
+                    <div class="settings-actions">
+                        <button class="line-btn" type="button" id="changePasswordBtn">로그인 방식 안내</button>
+                        <button class="line-btn danger" type="button" id="deleteAccountBtn">회원 탈퇴</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/mypage.js"></script>
+</body>
+
+</html>

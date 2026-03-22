@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>테마별 추천 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/theme-recommend.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main">
+        <div class="container">
+            <!-- 브레드크럼 -->
+            <div class="breadcrumb">
+                <a href="/home.html">홈</a>
+                <span>›</span>
+                <a href="/recommend.html">추천</a>
+                <span>›</span>
+                <span id="breadcrumbTheme">테마별 추천</span>
+            </div>
+
+            <!-- 테마 헤더 -->
+            <div class="theme-header" id="themeHeader">
+                <div class="theme-icon-large" id="themeIcon">💼</div>
+                <h1 class="theme-title" id="themeTitle">직장인을 위한 필독서</h1>
+                <p class="theme-description" id="themeDescription">
+                    업무 효율을 높이고 커리어 성장을 돕는 실용적인 책들을 모았습니다.
+                    시간 관리, 생산성, 리더십, 업무 스킬 향상에 도움이 되는 베스트셀러들입니다.
+                </p>
+            </div>
+
+            <!-- 테마 네비게이션 -->
+            <div class="theme-nav">
+                <a href="?theme=work" class="theme-nav-item active" data-theme="work">
+                    <span class="nav-icon">💼</span>
+                    <span>직장인 필독서</span>
+                </a>
+                <!-- <a href="?theme=bedtime" class="theme-nav-item" data-theme="bedtime">
+                    <span class="nav-icon">🌙</span>
+                    <span>잠들기 전</span>
+                </a>
+                <a href="?theme=weekend" class="theme-nav-item" data-theme="weekend">
+                    <span class="nav-icon">☕</span>
+                    <span>주말 오후</span>
+                </a> -->
+                <a href="?theme=goals" class="theme-nav-item" data-theme="goals">
+                    <span class="nav-icon">🎯</span>
+                    <span>목표 달성</span>
+                </a>
+                <a href="?theme=healing" class="theme-nav-item" data-theme="healing">
+                    <span class="nav-icon">🌿</span>
+                    <span>힐링</span>
+                </a>
+                <a href="?theme=growth" class="theme-nav-item" data-theme="growth">
+                    <span class="nav-icon">📈</span>
+                    <span>자기계발</span>
+                </a>
+            </div>
+
+            <!-- 필터 및 정렬 -->
+            <div class="filter-section">
+                <div class="filter-info">
+                    총 <strong id="bookCount">0</strong>권
+                </div>
+                <div class="filter-controls">
+                    <select class="sort-select" id="sortSelect">
+                        <option value="popular">인기순</option>
+                        <option value="recent">최신순</option>
+                        <option value="review">리뷰많은순</option>
+                        <option value="rating">평점높은순</option>
+                        <option value="price-low">낮은가격순</option>
+                        <option value="price-high">높은가격순</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 도서 그리드 -->
+            <div class="books-grid" id="booksGrid">
+                <!-- 도서 카드들이 여기에 동적으로 추가됩니다 -->
+            </div>
+
+            <!-- 페이지네이션 -->
+            <div class="pagination">
+                <button class="page-btn prev" disabled>이전</button>
+                <button class="page-btn active">1</button>
+                <button class="page-btn">2</button>
+                <button class="page-btn">3</button>
+                <button class="page-btn next">다음</button>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>    
+    <script type="module" src="/src/scripts/theme-recommend.js"></script>
+</body>
+
+</html>

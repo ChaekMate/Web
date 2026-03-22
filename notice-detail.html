@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공지사항 상세 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/notice-detail.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main">
+        <div class="container">
+            <!-- 브레드크럼 -->
+            <div class="breadcrumb">
+                <a href="/home.html">홈</a>
+                <span>›</span>
+                <a href="/cs.html">고객센터</a>
+                <span>›</span>
+                <a href="/cs.html#notice">공지사항</a>
+                <span>›</span>
+                <span class="current">상세보기</span>
+            </div>
+
+            <!-- 공지사항 상세 컨테이너 -->
+            <div class="notice-detail-container">
+                <!-- 로딩 상태 -->
+                <div class="loading-state" id="loadingState">
+                    <div class="loading-spinner"></div>
+                    <p>공지사항을 불러오는 중...</p>
+                </div>
+
+                <!-- 에러 상태 -->
+                <div class="error-state" id="errorState" style="display: none;">
+                    <p>공지사항을 불러올 수 없습니다.</p>
+                    <button class="btn-back" onclick="window.history.back()">돌아가기</button>
+                </div>
+
+                <!-- 공지사항 내용 -->
+                <article class="notice-detail" id="noticeDetail" style="display: none;">
+                    <!-- 헤더 -->
+                    <div class="notice-header">
+                        <span class="notice-badge" id="noticeBadge"></span>
+                        <h1 class="notice-title" id="noticeTitle"></h1>
+                        <div class="notice-meta">
+                            <span class="notice-date" id="noticeDate"></span>
+                            <span class="notice-divider">|</span>
+                            <span class="notice-views">
+                                <span class="views-icon">👁️</span>
+                                <span id="noticeViews"></span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 본문 -->
+                    <div class="notice-body">
+                        <div class="notice-content" id="noticeContent"></div>
+                    </div>
+
+                    <!-- 관리자 액션 버튼 (관리자만 표시) -->
+                    <div class="admin-actions" id="adminActions" style="display: none;">
+                        <button class="btn-edit" id="btnEdit">수정하기</button>
+                        <button class="btn-delete" id="btnDelete">삭제하기</button>
+                    </div>
+
+                    <!-- 하단 네비게이션 -->
+                    <div class="notice-navigation">
+                        <!-- 이전 글 -->
+                        <div class="nav-item prev-notice" id="prevNotice" style="display: none;">
+                            <span class="nav-label">이전 글</span>
+                            <a class="nav-link" id="prevNoticeLink">
+                                <span class="nav-title" id="prevNoticeTitle"></span>
+                            </a>
+                        </div>
+
+                        <!-- 다음 글 -->
+                        <div class="nav-item next-notice" id="nextNotice" style="display: none;">
+                            <span class="nav-label">다음 글</span>
+                            <a class="nav-link" id="nextNoticeLink">
+                                <span class="nav-title" id="nextNoticeTitle"></span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- 목록으로 버튼 -->
+                    <div class="notice-actions">
+                        <button class="btn-list" onclick="location.href='/cs.html#notice'">목록으로</button>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </main>
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/notice-detail.js"></script>
+</body>
+
+</html>

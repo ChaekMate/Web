@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서 상세 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/book-detail.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main">
+        <div class="container">
+            <!-- 로딩 상태 -->
+            <div class="loading-state" id="loadingState">
+                <p style="font-size: 24px; font-weight: 700;">도서 정보를 불러오는 중...</p>
+            </div>
+
+            <!-- 책 기본 정보 (초기 숨김) -->
+            <section class="book-main" id="bookMainSection" style="display: none;">
+                <div class="book-image">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='350' height='500'%3E%3Crect fill='%23ddd' width='350' height='500'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='20'%3E책 표지%3C/text%3E%3C/svg%3E"
+                        alt="책 표지" id="bookCover">
+                    <button class="wishlist-btn" id="wishlistBtn">
+                        <span class="heart">♡</span>
+                    </button>
+                </div>
+
+                <div class="book-info">
+                    <div class="book-category" id="bookCategory">소설</div>
+                    <h1 class="book-title" id="bookTitle"></h1>
+                    <p class="book-author" id="bookAuthor"></p>
+
+                    <div class="book-rating">
+                        <div class="stars" id="ratingStars">☆☆☆☆☆</div>
+                        <span class="rating-score" id="ratingScore">0.0</span>
+                        <span class="rating-count" id="ratingCount">(0명)</span>
+                    </div>
+
+                    <div class="book-meta">
+                        <div class="meta-row">
+                            <span class="meta-label">출판사</span>
+                            <span class="meta-value" id="publisher"></span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">출간일</span>
+                            <span class="meta-value" id="publishDate"></span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">ISBN</span>
+                            <span class="meta-value" id="isbn"></span>
+                        </div>
+                    </div>
+
+                    <div class="book-price-section">
+                        <div class="price-label">정가</div>
+                        <div class="price-amount" id="finalPrice"></div>
+                    </div>
+
+                    <div class="book-fit-section is-locked" id="bookFitSection" aria-live="polite">
+                        <p class="book-fit-label">독서 성향 적합도</p>
+                        <div class="book-fit-gauge-wrap">
+                            <div class="book-fit-gauge" aria-hidden="true">
+                                <svg viewBox="0 0 120 70">
+                                    <path class="fit-gauge-track" d="M10 60 A50 50 0 0 1 110 60"></path>
+                                    <path class="fit-gauge-progress" id="bookFitGaugeProgress" d="M10 60 A50 50 0 0 1 110 60"></path>
+                                </svg>
+                            </div>
+                            <p class="book-fit-value" id="bookFitValue">--%</p>
+                        </div>
+                        <p class="book-fit-level" id="bookFitLevel">로그인 필요</p>
+                        <div class="book-fit-overlay" id="bookFitOverlay">로그인이 필요한 기능입니다</div>
+                    </div>
+
+                    <div class="book-actions">
+                        <button class="btn-purchase" id="purchaseBtn">
+                            🛒 구매하기
+                        </button>
+                        <button class="btn-wishlist-add" id="quickReviewBtn">
+                            ✍️ 리뷰 쓰기
+                        </button>
+                        <button class="btn-wishlist-add" id="sentenceRegisterBtn">
+                            📝 문장 기록
+                        </button>
+                        <div class="ai-dropdown">
+                            <button class="btn-ai-features" id="aiDropdownBtn">
+                                🤖 AI 기능
+                            </button>
+                            <div class="ai-dropdown-menu" id="aiDropdownMenu">
+                                <button class="ai-dropdown-item" id="compareBtn">
+                                    📊 도서 비교
+                                </button>
+                                <button class="ai-dropdown-item" id="discussBtn">
+                                    💬 AI 책토론
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 탭 메뉴 -->
+            <nav class="book-tabs">
+                <button class="tab-btn active" data-tab="description">핵심 정보</button>
+                <button class="tab-btn" data-tab="author">추천 포인트</button>
+                <button class="tab-btn" data-tab="reviews">독자 반응 (<span id="reviewCount">0</span>)</button>
+            </nav>
+
+            <!-- 탭 컨텐츠 -->
+            <div class="tab-content-container">
+                <!-- 한눈에 보기 -->
+                <section class="tab-content active" id="descriptionTab">
+                    <h2 class="section-title">한눈에 보기</h2>
+                    <p class="section-note" id="bookDescriptionNotice"></p>
+                    <div class="book-core-grid" id="bookCoreGrid"></div>
+                </section>
+
+                <!-- 추천 포인트 -->
+                <section class="tab-content" id="authorTab">
+                    <h2 class="section-title">추천 포인트</h2>
+                    <p class="section-note" id="authorNotice"></p>
+                    <div class="recommendation-panel">
+                        <p class="recommendation-lead">ChaekMate AI가 이 책의 결을 차분하게 정리했습니다.</p>
+                        <div class="author-bio" id="authorBio"></div>
+                    </div>
+                </section>
+
+                <!-- 독자 반응 -->
+                <section class="tab-content" id="reviewsTab">
+                    <div class="reviews-header">
+                        <h2 class="section-title">독자 반응</h2>
+                    </div>
+
+                    <div class="reviews-summary">
+                        <div class="summary-score">
+                            <div class="score-big" id="reviewSummaryScore">0.0</div>
+                            <div class="score-stars" id="reviewSummaryStars">☆☆☆☆☆</div>
+                            <div class="score-count" id="reviewSummaryCount">0명의 평가</div>
+                        </div>
+                        <div class="summary-distribution">
+                            <div class="dist-row" data-rating="5">
+                                <span class="dist-label">5점</span>
+                                <div class="dist-bar">
+                                    <div class="dist-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-count">0</span>
+                            </div>
+                            <div class="dist-row" data-rating="4">
+                                <span class="dist-label">4점</span>
+                                <div class="dist-bar">
+                                    <div class="dist-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-count">0</span>
+                            </div>
+                            <div class="dist-row" data-rating="3">
+                                <span class="dist-label">3점</span>
+                                <div class="dist-bar">
+                                    <div class="dist-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-count">0</span>
+                            </div>
+                            <div class="dist-row" data-rating="2">
+                                <span class="dist-label">2점</span>
+                                <div class="dist-bar">
+                                    <div class="dist-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-count">0</span>
+                            </div>
+                            <div class="dist-row" data-rating="1">
+                                <span class="dist-label">1점</span>
+                                <div class="dist-bar">
+                                    <div class="dist-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="dist-count">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="reviews-list" id="reviewsList">
+                        <p style="text-align: center; padding: 40px; color: #666;">아직 리뷰가 없습니다.</p>
+                    </div>
+                </section>
+
+                <!-- 추천 도서 -->
+                <section class="recommended-books">
+                    <h2 class="section-title">이 책과 함께 본 책</h2>
+                    <div class="recommended-grid">
+                        <!-- 동적 생성 -->
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <div class="bottom-action-bar" id="bottomActionBar" style="display: none;">
+        <div class="bottom-action-inner">
+            <div class="bottom-price-area">
+                <span class="bottom-price-label">정가</span>
+                <strong class="bottom-price-value" id="bottomBarPrice">0원</strong>
+            </div>
+            <div class="bottom-action-buttons">
+                <button type="button" class="bottom-action-btn" id="bottomReviewBtn">리뷰 쓰기</button>
+                <button type="button" class="bottom-action-btn" id="bottomSentenceBtn">문장 기록</button>
+                <button type="button" class="bottom-action-btn" id="bottomCompareBtn">도서 비교</button>
+                <button type="button" class="bottom-action-btn primary" id="bottomPurchaseBtn">구매하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✨ 구매 선택 모달 -->
+    <div class="purchase-modal" id="purchaseModal">
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>구매처 선택</h2>
+                <button class="modal-close" id="modalCloseBtn">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <p class="modal-description">
+                    원하시는 서점에서 도서를 구매하실 수 있습니다.<br>
+                    아래 버튼을 클릭하면 해당 서점 페이지로 이동합니다.
+                </p>
+
+                <div class="store-list">
+                    <!-- 쿠팡 -->
+                    <button class="store-item" data-store="coupang">
+                        <div class="store-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23FF5A5F' width='80' height='80' rx='8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='24' font-weight='bold'%3E쿠팡%3C/text%3E%3C/svg%3E"
+                                alt="쿠팡">
+                        </div>
+                        <div class="store-info">
+                            <h3 class="store-name">쿠팡</h3>
+                            <p class="store-desc">빠른 배송 · 로켓배송</p>
+                        </div>
+                        <div class="store-arrow">→</div>
+                    </button>
+
+                    <!-- 알라딘 -->
+                    <button class="store-item" data-store="aladin">
+                        <div class="store-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%234A90E2' width='80' height='80' rx='8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20' font-weight='bold'%3E알라딘%3C/text%3E%3C/svg%3E"
+                                alt="알라딘">
+                        </div>
+                        <div class="store-info">
+                            <h3 class="store-name">알라딘</h3>
+                            <p class="store-desc">중고도서 · 다양한 혜택</p>
+                        </div>
+                        <div class="store-arrow">→</div>
+                    </button>
+
+                    <!-- 예스24 -->
+                    <button class="store-item" data-store="yes24">
+                        <div class="store-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23FFB800' width='80' height='80' rx='8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='20' font-weight='bold'%3E예스24%3C/text%3E%3C/svg%3E"
+                                alt="예스24">
+                        </div>
+                        <div class="store-info">
+                            <h3 class="store-name">예스24</h3>
+                            <p class="store-desc">포인트 적립 · 리뷰 이벤트</p>
+                        </div>
+                        <div class="store-arrow">→</div>
+                    </button>
+
+                    <!-- 교보문고 -->
+                    <button class="store-item" data-store="kyobo">
+                        <div class="store-logo">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%2300A651' width='80' height='80' rx='8'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23fff' font-size='16' font-weight='bold'%3E교보문고%3C/text%3E%3C/svg%3E"
+                                alt="교보문고">
+                        </div>
+                        <div class="store-info">
+                            <h3 class="store-name">교보문고</h3>
+                            <p class="store-desc">매장 픽업 · 바로드림</p>
+                        </div>
+                        <div class="store-arrow">→</div>
+                    </button>
+                </div>
+
+                <div class="modal-notice">
+                    <p>
+                        💡 각 서점으로 이동하며, ChaekMate는 중개 수수료를 받습니다.<br>
+                        가격과 혜택은 서점마다 다를 수 있습니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>     
+    <script type="module" src="/src/scripts/book-detail.js"></script>
+</body>
+
+</html>

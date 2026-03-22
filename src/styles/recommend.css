@@ -1,0 +1,926 @@
+@import url('/src/styles/design-kit.css');
+
+/* recommend.css - AI:BOOK 스타일 완전 재현 */
+
+/* ==================== 기본 스타일 ==================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #000;
+    background: #fff;
+    line-height: 1.6;
+}
+
+.recommend-main {
+    width: 100%;
+}
+
+.content-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 40px;
+}
+
+/* ==================== Hero Section ==================== */
+.hero-section {
+    padding: 60px 40px 40px; 
+    border-bottom: 1px solid #000;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.hero-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 40px; 
+    align-items: end;
+}
+
+.hero-title {
+    font-size: 90px; 
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -3px;
+    text-transform: uppercase;
+}
+
+.hero-description p {
+    font-size: 16px; 
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 24px; 
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 16px;
+}
+
+.btn-primary {
+    background: #000;
+    color: #fff;
+    padding: 16px 32px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-primary:hover {
+    background: #333;
+}
+
+.btn-secondary {
+    background: #fff;
+    color: #000;
+    padding: 16px 32px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: 1px solid #000;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-secondary:hover {
+    background: #000;
+    color: #fff;
+}
+
+/* ==================== AI 맞춤 추천 ==================== */
+.ai-personalized-section {
+    padding: 80px 0; 
+    border-bottom: none;
+}
+
+.section-header-mini {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 40px;
+}
+
+.section-label {
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #999;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.section-title-large {
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+}
+
+.section-subtext {
+    text-align: right;
+    margin-top: -40px;
+    margin-bottom: 48px;
+}
+
+.section-subtext p {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.ai-personalized-message {
+    font-size: 14px;
+    color: #666;
+    font-weight: 600;
+    margin-bottom: 18px;
+    display: none;
+}
+
+.ai-books-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+}
+
+.ai-books-grid .ai-book-card {
+    cursor: pointer;
+    transition: all 0.3s;
+    min-width: 0;
+}
+
+.ai-books-grid .ai-book-card:hover {
+    transform: scale(1.05);
+}
+
+.ai-books-grid .ai-book-card .book-cover {
+    position: relative;
+}
+
+.match-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #000;
+    color: #fff;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 900;
+    z-index: 2;
+}
+
+.ai-books-grid .ai-book-card:hover .book-cover img {
+    transform: scale(1.05);
+}
+
+.ai-books-grid .ai-book-card .book-info {
+    min-width: 0;
+}
+
+.ai-books-grid .ai-book-card.is-loading {
+    pointer-events: none;
+    cursor: default;
+    transform: none;
+}
+
+.ai-books-grid .ai-book-card.is-loading .book-cover,
+.ai-books-grid .ai-book-card.is-loading .skeleton-line {
+    background: linear-gradient(90deg, rgba(245, 245, 245, 0.65) 25%, rgba(222, 222, 222, 0.85) 50%, rgba(245, 245, 245, 0.65) 75%);
+    background-size: 240% 100%;
+    animation: aiSkeletonPulse 1.2s ease-in-out infinite;
+}
+
+.ai-books-grid .ai-book-card.is-loading .book-cover {
+    border-radius: 2px;
+    margin-bottom: 16px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .book-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .skeleton-line {
+    display: block;
+    border-radius: 4px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .skeleton-title {
+    width: 82%;
+    height: 18px;
+}
+
+.ai-books-grid .ai-book-card.is-loading .skeleton-author {
+    width: 56%;
+    height: 14px;
+}
+
+@keyframes aiSkeletonPulse {
+    0% {
+        background-position: 100% 0;
+        opacity: 0.72;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        background-position: -100% 0;
+        opacity: 0.72;
+    }
+}
+
+/* ==================== 테마 섹션 ==================== */
+.theme-section {
+    padding-bottom: 40px;
+    margin-bottom: 28px;
+    border-bottom: none;
+}
+
+.theme-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.theme-card-minimal {
+    padding: 40px; 
+    border-right: 1px solid #000;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    min-height: 240px; 
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.theme-card-minimal:last-child {
+    border-right: none;
+}
+
+.theme-card-minimal:hover {
+    background: #000;
+    color: #fff;
+}
+
+.theme-number {
+    font-size: 11px;
+    font-weight: 900;
+    display: block;
+    margin-bottom: 16px;
+}
+
+.theme-title-large {
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: auto;
+}
+
+.theme-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.theme-arrow {
+    font-size: 24px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.theme-card-minimal:hover .theme-arrow {
+    opacity: 1;
+}
+
+/* ==================== 큐레이터 추천 (Supporters) ==================== */
+.supporters-section {
+    padding: 80px 0;
+    background: #fafafa;
+    margin: 0 -40px;
+    padding-left: 40px;
+    padding-right: 40px;
+    border-bottom: 1px solid #000;
+    overflow: hidden;
+}
+
+.section-header-supporters {
+    margin-bottom: 50px;
+}
+
+.section-title-xl {
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.section-desc-supporters {
+    font-size: 15px; 
+    font-weight: 500; 
+}
+
+.curator-picks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+    align-items: stretch;
+    grid-auto-rows: 1fr;
+}
+
+.supporters-auth-required {
+    grid-column: 1 / -1;
+    border: 2px solid #000;
+    background: #fff;
+    text-align: center;
+    padding: 34px 20px;
+}
+
+.supporters-auth-title {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+}
+
+.supporters-auth-desc {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 18px;
+}
+
+.supporters-auth-link {
+    display: inline-block;
+    border: 2px solid #000;
+    background: #000;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 14px;
+    transition: all 0.2s;
+}
+
+.supporters-auth-link:hover {
+    background: #fff;
+    color: #000;
+}
+
+.curator-card {
+    background: #fff;
+    border: 1px solid #000;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 420px;
+    box-sizing: border-box;
+    overflow: visible;
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+.curator-card:hover {
+    box-shadow: 6px 6px 0 #000; 
+}
+
+.curator-info {
+    display: flex;
+    align-items: center;
+    gap: 12px; 
+    margin-bottom: 20px; 
+    padding-bottom: 16px; 
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.curator-avatar {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    background: #000;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.curator-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px; 
+}
+
+.curator-name strong {
+    font-size: 13px; 
+    font-weight: 700; 
+}
+
+.curator-name span {
+    font-size: 11px;
+    color: #666;
+    font-weight: 500;
+}
+
+.curator-comment {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #666;
+    margin-bottom: 20px;
+    flex-grow: 0;
+    overflow: visible;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    display: block;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: initial;
+}
+
+.curator-book {
+    display: flex;
+    gap: 14px;
+    padding: 14px;
+    background: rgba(15, 23, 42, 0.04);
+    border: none;
+    border-radius: 14px;
+    transition: all 0.3s;
+    cursor: pointer;
+    margin-top: auto;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.curator-book:hover {
+    box-shadow: none;
+    transform: translateY(-2px);
+}
+
+.book-cover-small {
+    width: 90px; 
+    height: 126px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+    overflow: hidden;
+    background: transparent !important;
+}
+
+.book-cover-small img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    transition: all 0.5s;
+    background: transparent !important;
+}
+
+.book-info-small {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 126px;
+    overflow: hidden;
+}
+
+.book-info-small h4 {
+    font-size: 15px; 
+    font-weight: 700; 
+    margin-bottom: 6px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.book-info-small p {
+    font-size: 12px;
+    color: #666;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.book-info-small .price {
+    font-size: 16px; 
+    font-weight: 700; 
+    margin-top: auto;
+}
+
+/* ==================== 연령별 추천 ==================== */
+.age-section {
+    padding: 80px 0;
+    border-bottom: 1px solid #000;
+}
+
+.age-header {
+    display: flex;
+    align-items: baseline;
+    gap: 24px;
+    margin-bottom: 50px;
+}
+
+.age-tabs {
+    display: flex;
+    gap: 16px;
+}
+
+.age-tab {
+    font-size: 18px; 
+    font-weight: 700; 
+    color: #ccc;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent; 
+    padding-bottom: 4px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.age-tab:hover {
+    color: #000;
+}
+
+.age-tab.active {
+    color: #000;
+    border-bottom-color: #000;
+}
+
+.age-books {
+    min-height: 500px;
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 20px;
+}
+
+.book-card {
+    cursor: pointer;
+    transition: all 0.3s;
+    min-width: 0;
+}
+
+.book-card:hover {
+    transform: scale(1.05);
+}
+
+.book-cover {
+    width: 100%;
+    aspect-ratio: 3/4; 
+    min-height: 280px;
+    background: none;
+    border: none;
+    overflow: hidden;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: all 0.3s;
+}
+
+.book-card:hover .book-cover img {
+    transform: scale(1.05);
+}
+
+.book-info {
+    padding: 0;
+    min-width: 0;
+}
+
+.book-info h3 {
+    display: block;
+    width: 100%;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.book-author {
+    display: block;
+    width: 100%;
+    font-size: 13px;
+    color: #666;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==================== 실시간 인기 도서 ==================== */
+.now-reading-section {
+    padding: 80px 0;
+    background: #000;
+    color: #fff;
+}
+
+.now-reading-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 50px;
+}
+
+.section-title-large.white {
+    color: #fff;
+}
+
+.section-desc-white {
+    color: #999;
+    margin-top: 8px;
+}
+
+.live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.live-dot {
+    width: 12px;
+    height: 12px;
+    background: #ff0000;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.live-indicator span {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.trending-books-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    gap: 0;
+}
+
+.trending-books {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+}
+
+.trending-books-left {
+    padding-right: 40px;
+}
+
+.trending-books-right {
+    padding-left: 40px;
+}
+
+.trending-divider {
+    width: 1px;
+    background: #333;
+    height: 100%;
+}
+
+.trending-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0;
+    border-bottom: 1px solid #333;
+    cursor: pointer;
+    transition: all 0.3s;
+    gap: 16px;
+}
+
+.trending-item:last-child {
+    border-bottom: none;
+}
+
+.trending-item:hover {
+    background: transparent; 
+    padding-left: 8px; 
+}
+
+.trending-item > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 16px; 
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.trending-rank {
+    font-size: 32px;
+    font-weight: 900;
+    font-style: italic;
+    opacity: 0.3;
+    transition: all 0.3s;
+    width: 32px; /* 고정 너비 설정 */
+    text-align: right; /* 오른쪽 정렬로 책 제목 쪽으로 붙이기 */
+    flex-shrink: 0;
+}
+
+.trending-item:hover .trending-rank {
+    opacity: 1;
+}
+
+.trending-cover {
+    display: none;
+}
+
+.trending-info {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.trending-info h4 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.trending-info p {
+    font-size: 13px;
+    color: #666;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.trending-item > div:last-child {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 16px;
+}
+
+.trending-price {
+    font-size: 16px; /* 가격 표시 */
+    font-weight: 600;
+    white-space: nowrap;
+    min-width: 80px;
+    text-align: right;
+}
+
+.trending-readers {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.reader-avatars {
+    display: flex;
+    margin-left: -8px;
+}
+
+.reader-avatars img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #000;
+    margin-left: -8px;
+}
+
+.reader-count {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.trending-arrow {
+    font-size: 16px;
+}
+
+/* ==================== 반응형 ==================== */
+@media (max-width: 1024px) {
+    .hero-title {
+        font-size: 70px;
+    }
+    
+    .ai-books-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .theme-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .curator-picks {
+        grid-template-columns: 1fr;
+    }
+    
+    .books-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-content {
+        grid-template-columns: 1fr;
+    }
+    
+    .hero-title {
+        font-size: 50px;
+    }
+    
+    .ai-books-grid,
+    .books-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .theme-grid-4 {
+        grid-template-columns: 1fr;
+    }
+    
+    .theme-card-minimal {
+        border-right: none;
+        border-bottom: none;
+    }
+}
+
+/* design-kit-final:start */
+
+body { background: var(--cm-surface); color: var(--cm-text); font-family: var(--cm-font-sans); }
+.hero-section { border-bottom-color: var(--cm-border-heavy); }
+.hero-title, .section-title-large { font-family: var(--cm-font-display); letter-spacing: -0.05em; }
+.hero-description p, .section-subtext p { color: var(--cm-text-muted); }
+.btn-primary, .btn-secondary { border-radius: var(--cm-radius-pill); }
+.btn-primary { background: var(--cm-black); color: var(--cm-white); }
+.btn-secondary { background: var(--cm-surface); color: var(--cm-text); border-color: var(--cm-border-strong); }
+.ai-books-grid .ai-book-card, .theme-card-minimal, .supporters-card, .curator-card, .reading-now-card { border: 1px solid var(--cm-border); border-radius: var(--cm-radius-lg); box-shadow: var(--cm-shadow-soft); background: var(--cm-surface); overflow: hidden; }
+.ai-books-grid .ai-book-card .book-cover { background: var(--cm-surface-soft); }
+.ai-books-grid .ai-book-card .book-info { padding: 0 18px 18px; }
+.match-badge { border-radius: var(--cm-radius-pill); }
+
+/* design-kit-final:end */
+
+/* personalized-card-image-fit */
+.ai-books-grid .ai-book-card {
+    overflow: hidden;
+    min-height: 436px;
+}
+
+.ai-books-grid .ai-book-card .book-cover {
+    margin: 0;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--cm-surface-soft);
+}
+
+.ai-books-grid .ai-book-card .book-cover img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 0;
+}
+
+.ai-books-grid .ai-book-card .book-info {
+    padding: 16px 16px 18px;
+}
+
+
+.ai-books-grid .ai-book-card .book-info h3 {
+    margin-bottom: 8px;
+}
+
+.ai-books-grid .ai-book-card .book-author {
+    margin-top: 2px;
+}

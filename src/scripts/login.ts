@@ -1,110 +1,85 @@
-/**
- * ChaekMate Login TypeScript
- * 로그인 기능 전용
- */
+export {};
 
 console.log('🔐 ChaekMate Login 로드 완료!');
 
-// ==================== 로그인 폼 처리 ====================
-const initLoginForm = (): void => {
-  const loginForm = document.getElementById('loginForm');
-  
-  if (!loginForm) return;
+import { API_BASE_URL as LOGIN_API_BASE_URL } from './runtime-config.js';
+const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 
-  loginForm.addEventListener('submit', (e: Event) => {
-    e.preventDefault();
-    
-    const formData = new FormData(loginForm as HTMLFormElement);
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-    const remember = formData.get('remember');
+function setPostLoginRedirect(path: string): void {
+  if (!path || !path.startsWith('/') || path.startsWith('//') || path.startsWith('/login.html')) {
+    return;
+  }
+  sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, path);
+}
 
-    console.log('로그인 시도:', { email, remember: !!remember });
+function cachePostLoginRedirectOnEntry(): void {
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get('redirect');
+  if (fromQuery) {
+    setPostLoginRedirect(fromQuery);
+    return;
+  }
 
-    // TODO: 실제 API 연동
-    alert(`로그인 기능은 준비 중입니다!\n\n입력하신 이메일: ${email}`);
-    
-    // 실제로는 API 호출 후 홈으로 이동
-    // window.location.href = '/home.html';
+  const referrer = document.referrer;
+  if (!referrer) return;
+
+  try {
+    const refUrl = new URL(referrer);
+    if (refUrl.origin === window.location.origin && !refUrl.pathname.endsWith('/login.html')) {
+      setPostLoginRedirect(`${refUrl.pathname}${refUrl.search}`);
+    }
+  } catch (error) {
+    console.warn('리다이렉트 referrer 파싱 실패:', error);
+  }
+}
+
+const requestSocialAuthUrl = async (provider: 'google' | 'kakao' | 'naver'): Promise<string> => {
+  const response = await fetch(`${LOGIN_API_BASE_URL}/auth/${provider}`, {
+    credentials: 'include',
   });
+  const data = await response.json();
 
-  console.log('✅ 로그인 폼 초기화 완료');
+  if (!response.ok || !data?.success || !data?.auth_url) {
+    throw new Error(`${provider} 인증 URL을 받지 못했습니다.`);
+  }
+
+  if (provider === 'naver' && data.state) {
+    sessionStorage.setItem('naver_oauth_state', data.state);
+  }
+
+  return data.auth_url;
 };
 
-// ==================== 소셜 로그인 ====================
-const initLoginSocial = (): void => {
-  const socialButtons = document.querySelectorAll('.btn-social');
-  
-  socialButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      const socialType = button.classList.contains('btn-google') ? 'Google' :
-                        button.classList.contains('btn-kakao') ? 'Kakao' :
-                        button.classList.contains('btn-naver') ? 'Naver' : '';
-      
-      console.log(`${socialType} 로그인 시도`);
-      
-      // TODO: 실제 소셜 로그인 연동
-      alert(`${socialType} 로그인 기능은 준비 중입니다!`);
+const initSocialLogin = (): void => {
+  const buttonMap: Array<{ selector: string; provider: 'google' | 'kakao' | 'naver'; alertName: string }> = [
+    { selector: '.btn-google', provider: 'google', alertName: 'Google' },
+    { selector: '.btn-kakao', provider: 'kakao', alertName: 'Kakao' },
+    { selector: '.btn-naver', provider: 'naver', alertName: 'Naver' },
+  ];
+
+  buttonMap.forEach(({ selector, provider, alertName }) => {
+    const button = document.querySelector(selector);
+    if (!button) return;
+
+    button.addEventListener('click', async () => {
+      try {
+        const authUrl = await requestSocialAuthUrl(provider);
+        window.location.href = authUrl;
+      } catch (error) {
+        console.error(`❌ ${alertName} 로그인 오류:`, error);
+        alert(`${alertName} 로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.`);
+      }
     });
   });
 
   console.log('✅ 소셜 로그인 버튼 초기화 완료');
 };
 
-// ==================== 이메일 형식 검증 ====================
-const initLoginEmailValidation = (): void => {
-  const emailInput = document.getElementById('email') as HTMLInputElement;
-  
-  if (!emailInput) return;
-
-  emailInput.addEventListener('blur', () => {
-    const email = emailInput.value;
-    const formGroup = emailInput.closest('.form-group');
-    
-    if (email === '') {
-      formGroup?.classList.remove('error', 'success');
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    
-    if (emailRegex.test(email)) {
-      formGroup?.classList.add('success');
-      formGroup?.classList.remove('error');
-    } else {
-      formGroup?.classList.add('error');
-      formGroup?.classList.remove('success');
-    }
-  });
-
-  console.log('✅ 이메일 검증 초기화 완료');
-};
-
-// ==================== 비밀번호 찾기 ====================
-const initFindPassword = (): void => {
-  const findPasswordLink = document.querySelector('a[href="#find-password"]');
-  
-  if (!findPasswordLink) return;
-
-  findPasswordLink.addEventListener('click', (e: Event) => {
-    e.preventDefault();
-    alert('비밀번호 찾기 기능은 준비 중입니다!');
-  });
-
-  console.log('✅ 비밀번호 찾기 초기화 완료');
-};
-
-// ==================== 메인 초기화 ====================
 const initLogin = (): void => {
-  console.log('🎬 ChaekMate Login 초기화 시작...');
-  
-  initLoginForm();
-  initLoginSocial();
-  initLoginEmailValidation();
-  initFindPassword();
-  
-  console.log('✨ ChaekMate Login 초기화 완료!');
+  console.log('🎬 Login 초기화 시작...');
+  cachePostLoginRedirectOnEntry();
+  initSocialLogin();
+  console.log('✨ Login 초기화 완료!');
 };
 
-// DOMContentLoaded 이벤트에서 초기화
 document.addEventListener('DOMContentLoaded', initLogin);

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문장 상세 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/sentence-detail.css?v=20260301-7">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Detail Navigation -->
+    <nav class="detail-nav">
+        <a href="/sentence-sns.html" class="btn-back">
+            <i class="fa-solid fa-arrow-left"></i> BACK TO FEED
+        </a>
+        <div class="detail-nav-actions">
+            <button class="edit-btn" id="editPostBtn" style="display:none;">
+                <i class="fa-regular fa-pen-to-square"></i> EDIT
+            </button>
+            <button class="delete-btn" id="deletePostBtn" style="display:none;">
+                <i class="fa-regular fa-trash-can"></i> DELETE
+            </button>
+            <button class="share-btn">
+                <i class="fa-solid fa-share-nodes"></i> SHARE
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Layout -->
+    <main class="detail-container">
+        <!-- Left: Sentence & User Content -->
+        <section class="sentence-main">
+            <div class="sentence-display">
+                <span class="sentence-badge">SELECTED SENTENCE</span>
+                <h1 class="sentence-text large" data-sentence-id="" id="detailQuote">문장을 불러오는 중...</h1>
+                <div class="sentence-author">
+                    <span class="author-name" id="detailAuthorName">—</span>
+                    <span class="divider"></span>
+                    <span class="book-title" id="detailBookTitle">-</span>
+                </div>
+            </div>
+
+            <div class="user-reflection">
+                <div class="user-info">
+                    <div class="user-avatar large" id="detailAvatar">-</div>
+                    <div class="user-details">
+                        <p class="username" id="detailUsername">@user</p>
+                        <p class="post-time" id="detailPostTime">-</p>
+                    </div>
+                    <button type="button" class="follow-btn" id="followAuthorBtn">팔로우</button>
+                </div>
+                <div class="reflection-content">
+                    <div class="reflection-text">
+                        <div class="user-thoughts">
+                            <p id="detailThoughts">작성된 감상이 없습니다.</p>
+                        </div>
+                        <div class="sentence-tags" id="detailTags"></div>
+                    </div>
+                    <div class="post-image-inline" id="detailPostImageWrap" style="display:none;">
+                        <img id="detailPostImage" alt="첨부 이미지">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Stats & 독서 성향 -->
+        <aside class="post-sidebar">
+            <!-- Action Stats -->
+            <div class="stats-panel">
+                <button class="stat-btn like-btn" data-count="0">
+                    <i class="fa-regular fa-heart"></i>
+                    <span class="count" id="likeCount">0</span> LIKES
+                </button>
+                <button class="stat-btn bookmark-btn" data-count="0">
+                    <i class="fa-regular fa-bookmark"></i>
+                    <span class="count" id="bookmarkCount">0</span> SAVES
+                </button>
+            </div>
+
+            <!-- AI Insight Panel -->
+            <div class="ai-insight" id="detailAiInsight" style="display:none;">
+                <div class="ai-badge">
+                    <div class="pulse-dot"></div>
+                    <span>AI Comment</span>
+                </div>
+                <h3 id="detailAiTitle"></h3>
+                <div class="ai-chip-list" id="detailAiChips" aria-label="AI 분류 태그"></div>
+                <p class="ai-description" id="detailAiDescription"></p>
+                <div class="ai-metric" id="detailAiMetric" style="display:none;">
+                    <div class="metric-header">
+                        <span id="detailAiMetricName"></span>
+                        <span id="detailAiMetricValue"></span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-fill" id="detailAiMetricFill" style="width: 0%"></div>
+                    </div>
+                </div>
+                <i class="fa-solid fa-microchip ai-icon"></i>
+            </div>
+
+            <!-- Book Info Card -->
+            <div class="book-card">
+                <div class="book-reference" data-book-id="" id="detailBookRef">
+                    <div class="book-cover-medium">
+                        <img src="/src/images/default-profile.svg" alt="책 표지" id="detailBookCover">
+                    </div>
+                    <div class="book-info-medium">
+                        <h4 id="detailBookCardTitle">-</h4>
+                        <p class="author" id="detailBookCardAuthor">-</p>
+                        <p class="publisher" id="detailBookCardPublisher">-</p>
+                        <a href="#" class="btn-view-book" id="detailBookLink">도서 상세 보기</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments Section -->
+            <div class="comments-section-sidebar">
+                <h3 class="comments-title">COMMENTS <span class="count" id="commentCountBadge">(0)</span></h3>
+                
+                <!-- 댓글 목록 -->
+                <div class="comments-list" id="commentsList"></div>
+
+                <!-- 댓글 작성 -->
+                <form class="comment-form" id="commentForm">
+                    <div class="comment-input-wrapper">
+                        <input 
+                            type="text" 
+                            class="comment-input" 
+                            placeholder="Add a comment..." 
+                            id="commentText"
+                            maxlength="500"
+                        >
+                        <button type="submit" class="btn-submit-comment">POST</button>
+                    </div>
+                    <div class="char-count">
+                        <span id="commentCount">0</span>/500
+                    </div>
+                </form>
+                
+                <button class="btn-load-more-comments" type="button" id="loadMoreCommentsBtn">댓글 더보기</button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Related Sentences Grid -->
+    <section class="related-sentences">
+        <div class="related-header">
+            <h2 class="section-title" id="relatedHeaderTitle">RELATED SENTENCES</h2>
+            <button class="btn-view-all" type="button" id="relatedViewAllBtn">VIEW ALL</button>
+        </div>
+        <div class="related-grid" id="relatedGrid"></div>
+    </section>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/sentence-detail.js?v=20260301-7"></script>
+</body>
+</html>

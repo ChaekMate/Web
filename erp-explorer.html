@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChaekMate ERP Explorer</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/erp.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <div class="erp-shell erp-shell--explorer">
+        <aside class="erp-sidebar">
+            <div class="erp-sidebar-head">
+                <p class="erp-sidebar-label">Internal operations suite</p>
+                <h1 class="erp-logo">ERP Explorer</h1>
+                <p class="erp-sidebar-copy">운영 요약 카드에서 선택한 데이터를 목록과 인라인 상세로 탐색하는 전용 뷰</p>
+            </div>
+
+            <div class="erp-sidebar-block">
+                <p class="erp-sidebar-label">Navigation</p>
+                <nav class="erp-nav">
+                    <a href="/erp.html" class="erp-nav-btn erp-nav-link">
+                        <span><i class="fa-solid fa-table-columns"></i>ERP 메인으로</span>
+                        <small>운영 대시보드로 돌아가기</small>
+                    </a>
+                    <a href="/home.html" class="erp-nav-btn erp-nav-link">
+                        <span><i class="fa-solid fa-house"></i>홈페이지 이동</span>
+                        <small>서비스 메인 화면으로 이동</small>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="erp-sidebar-foot">
+                <span class="erp-admin-badge">Explorer</span>
+                <div class="erp-sidebar-note">
+                    <strong>탐색 기준</strong>
+                    <p>목록 카드 클릭 시 같은 카드 바로 아래에서 상세가 펼쳐집니다.</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="erp-main">
+            <section class="erp-topbar">
+                <div class="erp-topbar-copy">
+                    <p class="erp-topbar-label">ERP explorer</p>
+                    <h1 class="erp-topbar-title" id="erpExplorerTitle">상세 리스트</h1>
+                    <p class="erp-topbar-description" id="erpExplorerDescription">운영 카드 기반 세부 데이터를 목록 단위로 확인합니다.</p>
+                </div>
+                <div class="erp-topbar-actions">
+                    <a href="/erp.html" class="erp-refresh-btn">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        ERP로 돌아가기
+                    </a>
+                </div>
+            </section>
+
+            <section class="erp-section">
+                <div class="erp-section-head">
+                    <div>
+                        <p class="erp-section-kicker">Detail explorer</p>
+                        <h3 id="erpExplorerCount">0건</h3>
+                    </div>
+                    <div class="erp-controls">
+                        <input id="erpExplorerSearchInput" type="text" placeholder="이름, 이메일, 내용, 키워드 검색">
+                        <button type="button" id="erpExplorerSearchBtn" class="erp-primary-btn">조회</button>
+                    </div>
+                </div>
+
+                <article class="erp-panel">
+                    <div class="erp-panel-head">
+                        <div>
+                            <p class="erp-panel-kicker">Linked records</p>
+                            <h4>탐색 결과</h4>
+                        </div>
+                    </div>
+                    <div id="erpExplorerList" class="erp-inquiry-list"></div>
+                    <div id="erpExplorerPagination" class="erp-pagination erp-pagination--bottom"></div>
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="/src/scripts/erp-explorer.js"></script>
+</body>
+</html>

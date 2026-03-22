@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>로그인 처리중 - ChaekMate</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'IBM Plex Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            background: #ffffff;
+            color: #111111;
+        }
+        .callback-container {
+            display: none;
+            width: min(420px, 100%);
+            padding: 34px 28px 28px;
+            border: 1px solid #111111;
+            background: #ffffff;
+        }
+        body.error-state .callback-container {
+            display: block;
+        }
+        h2 {
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1.15;
+            letter-spacing: -0.04em;
+            margin-bottom: 10px;
+        }
+        p {
+            font-size: 15px;
+            color: #555555;
+            line-height: 1.7;
+            word-break: keep-all;
+        }
+        .error {
+            color: #111111;
+        }
+        .retry-btn {
+            margin-top: 24px;
+            min-width: 180px;
+            height: 46px;
+            padding: 0 26px;
+            background: #ffffff;
+            color: #111111;
+            border: 1px solid #ffffff;
+            border-radius: 0;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        .retry-btn:hover {
+            background: transparent;
+            color: #ffffff;
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 16px;
+            }
+            .callback-container {
+                padding: 28px 22px 22px;
+            }
+            h2 {
+                font-size: 24px;
+            }
+        }
+    </style>
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <div class="callback-container">
+        <h2>로그인을 완료하지 못했습니다</h2>
+        <p id="status-message">다시 시도해주세요.</p>
+        <button id="retry-btn" class="retry-btn" style="display: none;">로그인 페이지로 돌아가기</button>
+    </div>
+
+    <script type="module">
+        import { API_BASE_URL } from './src/scripts/runtime-config.js';
+
+        const statusMessage = document.getElementById('status-message');
+        const retryBtn = document.getElementById('retry-btn');
+        const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
+        const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
+        const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+        const CSRF_COOKIE_NAME = 'chaekmate_csrf';
+        const CSRF_HEADER_NAME = 'X-CSRF-Token';
+
+        function isSafeRedirectPath(path) {
+            return !!path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/login.html');
+        }
+
+        function consumeStoredRedirectPath() {
+            const stored = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+            if (!stored) return null;
+            sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+            return stored;
+        }
+
+        function resolveRedirectPath() {
+            const fromQuery = urlParams.get('redirect');
+            if (isSafeRedirectPath(fromQuery)) return fromQuery;
+            const fromStorage = consumeStoredRedirectPath();
+            if (isSafeRedirectPath(fromStorage)) return fromStorage;
+            return '/home.html';
+        }
+
+        function getCookieValue(name) {
+            const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+            return match ? decodeURIComponent(match[1]) : null;
+        }
+
+        function persistAccessToken(accessToken) {
+            if (!accessToken) return;
+            localStorage.setItem('access_token', accessToken);
+            localStorage.setItem('token', accessToken);
+            localStorage.removeItem('refresh_token');
+            localStorage.setItem('isLoggedIn', 'true');
+        }
+
+        async function bootstrapSessionFromCookie() {
+            const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+            const headers = { 'Content-Type': 'application/json' };
+            if (csrfToken) {
+                headers[CSRF_HEADER_NAME] = csrfToken;
+            }
+            const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+                method: 'POST',
+                credentials: 'include',
+                headers,
+                body: '{}',
+            });
+            if (!response.ok) {
+                throw new Error('세션 복원 실패');
+            }
+            const payload = await response.json();
+            if (!payload?.success || !payload?.access_token) {
+                throw new Error('세션 복원 실패');
+            }
+            persistAccessToken(payload.access_token);
+            return payload.access_token;
+        }
+
+        async function fetchProfile(accessToken) {
+            const response = await fetch(`${API_BASE_URL}/mypage/overview`, {
+                cache: 'no-store',
+                headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (!response.ok) {
+                throw new Error('프로필 조회 실패');
+            }
+            const data = await response.json();
+            const profile = data?.data?.profile;
+            localStorage.setItem('userInfo', JSON.stringify({
+                username: profile?.name || '사용자',
+                profileImage: profile?.profile_image || DEFAULT_PROFILE_IMAGE,
+                isPremium: false,
+            }));
+            return profile?.profile_completed === true;
+        }
+
+        async function fetchBetaAccessStatus(accessToken) {
+            const response = await fetch(`${API_BASE_URL}/beta-access/status`, {
+                cache: 'no-store',
+                headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (!response.ok) {
+                throw new Error('베타 권한 조회 실패');
+            }
+            const data = await response.json();
+            return data?.has_beta_access === true;
+        }
+
+        function showRetry(message) {
+            document.body.classList.add('error-state');
+            statusMessage.innerHTML = `<span class="error">${message}</span>`;
+            retryBtn.style.display = 'inline-block';
+            retryBtn.addEventListener('click', () => {
+                const redirectPath = resolveRedirectPath();
+                window.location.href = `/login.html?redirect=${encodeURIComponent(redirectPath)}`;
+            }, { once: true });
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const loginSucceeded = urlParams.get('login') === 'success';
+        const isNewUser = urlParams.get('is_new_user') === '1';
+        const error = urlParams.get('error');
+
+        if (error) {
+            showRetry('로그인에 실패했습니다.<br>다시 시도해주세요.');
+        } else if (!loginSucceeded) {
+            showRetry('로그인 정보를 받지 못했습니다.<br>다시 시도해주세요.');
+        } else {
+            bootstrapSessionFromCookie()
+                .then(async (accessToken) => {
+                    const profileCompleted = await fetchProfile(accessToken);
+                    const hasBetaAccess = await fetchBetaAccessStatus(accessToken);
+                    return { profileCompleted, hasBetaAccess };
+                })
+                .then(({ profileCompleted, hasBetaAccess }) => {
+                    sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
+                    const redirectPath = resolveRedirectPath();
+                    statusMessage.textContent = isNewUser || !profileCompleted
+                        ? '로그인 성공! 정보 입력 페이지로 이동합니다...'
+                        : !hasBetaAccess && redirectPath !== '/chaekmate.html'
+                            ? '로그인 성공! 베타 코드 확인 페이지로 이동합니다...'
+                        : '로그인 성공! 이전 페이지로 이동합니다...';
+                    setTimeout(() => {
+                        const nextPath = isNewUser || !profileCompleted
+                            ? `/profile-required.html?redirect=${encodeURIComponent(redirectPath)}`
+                            : !hasBetaAccess && redirectPath !== '/chaekmate.html'
+                                ? '/chaekmate.html?beta_required=1'
+                            : redirectPath;
+                        window.location.replace(nextPath);
+                    }, 10);
+                })
+                .catch(() => {
+                    showRetry('로그인 세션을 복원하지 못했습니다.<br>다시 시도해주세요.');
+                });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문장 공유하기 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/sentence-write.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="write-main">
+        <form id="sentenceForm" class="write-form">
+            <!-- Left Sidebar: 도서 선택 -->
+            <section class="sidebar-left">
+                <div class="step-header">
+                    <h2 class="step-label">STEP 01</h2>
+                    <h3 class="step-title">영감을 준 책을<br>선택하세요</h3>
+                </div>
+
+                <div class="book-search-wrapper">
+                    <div class="search-input-wrapper">
+                        <input 
+                            type="text" 
+                            placeholder="책 제목 또는 저자 검색" 
+                            class="book-search-input"
+                            id="bookSearch"
+                        >
+                        <i class="fa-solid fa-search"></i>
+                    </div>
+                    <button type="button" class="btn-search-book">
+                        <i class="fa-solid fa-magnifying-glass"></i> 검색
+                    </button>
+                    <div id="bookSearchResults" class="book-search-results"></div>
+                </div>
+
+                <div class="selected-book-card" id="selectedBook">
+                    <div class="book-placeholder">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <p>검색 결과에서 도서를 선택해 주세요</p>
+                        <span class="book-placeholder-guide">위 검색창에 책 제목 또는 저자를 입력하면 이 영역에 선택한 도서가 표시됩니다.</span>
+                    </div>
+                    <div class="book-info-display" style="display: none;">
+                        <div class="book-cover-display">
+                            <img id="selectedBookCover" src="/src/images/default-profile.svg" alt="선택 도서 표지">
+                        </div>
+                        <div class="book-details">
+                            <h4 id="selectedBookTitle">선택된 책</h4>
+                            <p id="selectedBookAuthor">저자</p>
+                        </div>
+                        <button type="button" class="btn-remove-book">
+                            <i class="fa-solid fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Center: 문장 작성 -->
+            <section class="editor-main">
+                <div class="editor-header">
+                    <div class="step-header">
+                        <h2 class="step-label">STEP 02</h2>
+                        <h3 class="step-title">문장을 기록하세요</h3>
+                    </div>
+                    <div class="alignment-controls">
+                        <button type="button" class="align-btn" data-align="left">
+                            <i class="fa-solid fa-align-left"></i>
+                        </button>
+                        <button type="button" class="align-btn active" data-align="center">
+                            <i class="fa-solid fa-align-center"></i>
+                        </button>
+                        <button type="button" class="align-btn" data-align="right">
+                            <i class="fa-solid fa-align-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="editor-content">
+                    <textarea 
+                        class="sentence-editor" 
+                        placeholder="이곳에 당신을 움직인 문장을 적어보세요.&#10;ex) 도망친 곳에 낙원은 없다."
+                        id="sentenceText"
+                        maxlength="500"
+                        required
+                    ></textarea>
+
+                    <div class="editor-footer">
+                        <div class="hashtag-display" id="hashtagList">
+                            <!-- 해시태그가 여기에 표시됩니다 -->
+                        </div>
+                        <div class="editor-meta">
+                            <div class="char-count">
+                                <span id="sentenceCount">0</span> / 500
+                            </div>
+                            <div class="date-display">
+                                <i class="fa-regular fa-calendar"></i>
+                                <span id="currentDate">2025.02.12</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Sidebar: 추가 옵션 -->
+            <section class="sidebar-right">
+                <div class="sidebar-section">
+                    <div class="step-header">
+                        <h2 class="step-label">STEP 03</h2>
+                        <h3 class="step-title">추가 정보</h3>
+                    </div>
+
+                    <!-- 페이지 번호 -->
+                    <div class="form-group">
+                        <label class="form-label">페이지 번호</label>
+                        <input 
+                            type="number" 
+                            class="form-input" 
+                            placeholder="42"
+                            id="pageNumber"
+                            min="1"
+                        >
+                    </div>
+
+                    <div class="option-panel">
+                        <p class="option-panel-title">감상 기록</p>
+                        <!-- 나의 감상 -->
+                        <div class="form-group">
+                            <label class="form-label">나의 감상 <span class="optional">(선택)</span></label>
+                            <textarea 
+                                class="form-textarea" 
+                                placeholder="이 문장이 내게 남긴 울림을 작성해주세요"
+                                id="myThoughts"
+                                maxlength="300"
+                                rows="4"
+                            ></textarea>
+                            <div class="char-count-small">
+                                <span id="thoughtsCount">0</span> / 300
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="option-panel">
+                        <p class="option-panel-title">첨부</p>
+                        <!-- 첨부 이미지 -->
+                        <div class="form-group">
+                            <label class="form-label">사진 첨부 <span class="optional">(선택)</span></label>
+                            <input type="file" id="postImageInput" class="form-input" accept="image/*">
+                            <div class="post-image-preview-wrap" id="postImagePreviewWrap" style="display:none;">
+                                <img id="postImagePreview" alt="첨부 이미지 미리보기">
+                                <button type="button" class="btn-remove-post-image" id="removePostImageBtn">
+                                    <i class="fa-solid fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="option-panel">
+                        <p class="option-panel-title">키워드</p>
+                        <!-- 해시태그 입력 -->
+                        <div class="form-group">
+                            <label class="form-label">해시태그 <span class="optional">(최대 5개)</span></label>
+                            <div class="hashtag-input-wrapper">
+                                <input 
+                                    type="text" 
+                                    class="form-input" 
+                                    placeholder="#인생문장"
+                                    id="hashtagInput"
+                                >
+                                <button type="button" class="btn-add-tag">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="hashtag-suggestions">
+                                <span class="suggestion-tag">#인생문장</span>
+                                <span class="suggestion-tag">#오늘의기록</span>
+                                <span class="suggestion-tag">#위로</span>
+                                <span class="suggestion-tag">#감동</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 공개 설정 -->
+                    <div class="form-group">
+                        <label class="form-label">공개 설정</label>
+                        <div class="visibility-options">
+                            <label class="visibility-option">
+                                <input type="radio" name="visibility" value="public" checked>
+                                <span><i class="fa-solid fa-globe"></i> 전체 공개</span>
+                            </label>
+                            <label class="visibility-option">
+                                <input type="radio" name="visibility" value="followers">
+                                <span><i class="fa-solid fa-user-group"></i> 팔로워</span>
+                            </label>
+                            <label class="visibility-option">
+                                <input type="radio" name="visibility" value="private">
+                                <span><i class="fa-solid fa-lock"></i> 비공개</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI 분석 & 버튼 -->
+                <div class="sidebar-footer">
+                    <div class="ai-analysis">
+                        <div class="ai-badge">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>AI Comment</span>
+                        </div>
+                        <div class="ai-chip-list" id="aiCommentChips" aria-label="AI 분류 태그"></div>
+                        <p class="ai-result" id="aiAnalysisText">문장을 입력하면 감정/주제 AI 코멘트가 표시됩니다.</p>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button type="button" class="btn-cancel" id="cancelBtn">
+                            <i class="fa-solid fa-times"></i> 취소
+                        </button>
+                        <button type="submit" class="btn-submit" id="submitBtn">
+                            공유하기
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </form>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/sentence-write.js"></script>
+</body>
+</html>

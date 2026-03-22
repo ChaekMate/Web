@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>리뷰 작성 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 페이지별 CSS -->
+    <link rel="stylesheet" href="/src/styles/review-write.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main">
+        <div class="container">
+            <div class="review-layout">
+                <aside class="book-panel">
+                    <div class="book-panel-sticky">
+                        <div class="book-info-card" id="bookInfo">
+                            <div class="book-cover-frame">
+                                <div class="book-cover-small">
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='320'%3E%3Crect fill='%23e5e7eb' width='240' height='320'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%236b7280' font-size='15'%3EBOOK COVER%3C/text%3E%3C/svg%3E" alt="책 표지" id="bookCover">
+                                </div>
+                            </div>
+                            <div class="book-details">
+                                <h2 class="book-title" id="bookTitle">채식주의자</h2>
+                                <p class="book-author" id="bookAuthor">한강</p>
+                                <p class="book-publisher" id="bookPublisher">창비</p>
+                                <div class="book-rating-row">
+                                    <span class="book-rating-stars" id="bookRatingStars">☆☆☆☆☆</span>
+                                    <span class="book-rating-score" id="bookRatingScore">0.0</span>
+                                    <span class="book-rating-count" id="bookRatingCount">(0명)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="book-quote">
+                            <p>당신의 리뷰 한 줄이 다음 독자의 선택을 바꿉니다.</p>
+                        </div>
+                    </div>
+                </aside>
+
+                <section class="review-panel">
+                    <div class="page-header">
+                        <h1 class="page-title" id="pageTitle">리뷰 작성</h1>
+                        <p class="page-description">당신의 통찰을 공유하고 더 좋은 추천이 만들어지게 도와주세요.</p>
+                    </div>
+
+                    <form class="review-form" id="reviewForm">
+                        <div class="form-section rating-section">
+                            <label class="form-label">
+                                별점 선택 <span class="required">*</span>
+                            </label>
+                            <div class="rating-input">
+                                <button type="button" class="star-btn" data-rating="1">☆</button>
+                                <button type="button" class="star-btn" data-rating="2">☆</button>
+                                <button type="button" class="star-btn" data-rating="3">☆</button>
+                                <button type="button" class="star-btn" data-rating="4">☆</button>
+                                <button type="button" class="star-btn" data-rating="5">☆</button>
+                                <span class="rating-text" id="ratingText">별점을 선택해주세요</span>
+                            </div>
+                            <input type="hidden" id="rating" name="rating" value="0">
+                        </div>
+
+                        <div class="form-section title-section">
+                            <label class="form-label" for="reviewTitle">
+                                리뷰 제목 <span class="required">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="reviewTitle"
+                                name="reviewTitle"
+                                class="form-input"
+                                placeholder="한 문장으로 리뷰를 요약해주세요"
+                                maxlength="50"
+                                required
+                            >
+                            <div class="char-count">
+                                <span id="titleCount">0</span> / 50
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <label class="form-label" for="reviewContent">
+                                리뷰 내용 <span class="required">*</span>
+                            </label>
+                            <textarea
+                                id="reviewContent"
+                                name="reviewContent"
+                                class="form-textarea"
+                                placeholder="이 책에 대한 당신의 솔직한 생각을 자유롭게 작성해주세요."
+                                maxlength="2000"
+                                rows="10"
+                                required
+                            ></textarea>
+                            <div class="char-count">
+                                <span id="contentCount">0</span> / 2000
+                                <span class="min-text" id="minText">(최소 20자)</span>
+                            </div>
+                        </div>
+
+                        <div class="form-split">
+                            <div class="form-section pros-section">
+                                <label class="form-label" for="reviewPros">
+                                    좋았던 점 <span class="optional">(선택)</span>
+                                </label>
+                                <textarea
+                                    id="reviewPros"
+                                    name="reviewPros"
+                                    class="form-textarea short"
+                                    placeholder="어떤 부분이 인상 깊었나요?"
+                                    maxlength="500"
+                                    rows="4"
+                                ></textarea>
+                            </div>
+
+                            <div class="form-section cons-section">
+                                <label class="form-label" for="reviewCons">
+                                    아쉬웠던 점 <span class="optional">(선택)</span>
+                                </label>
+                                <textarea
+                                    id="reviewCons"
+                                    name="reviewCons"
+                                    class="form-textarea short"
+                                    placeholder="부족하거나 아쉬운 점이 있었나요?"
+                                    maxlength="500"
+                                    rows="4"
+                                ></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <label class="form-label">
+                                추천 대상 <span class="optional">(선택, 중복 선택 가능)</span>
+                            </label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="recommend" value="beginner">
+                                    <span>입문자</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="recommend" value="student">
+                                    <span>학생</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="recommend" value="worker">
+                                    <span>직장인</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="recommend" value="professional">
+                                    <span>전문가</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="recommend" value="general">
+                                    <span>일반 독자</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <div class="spoiler-wrap">
+                                <label class="spoiler-check" for="hasSpoiler">
+                                    <input type="checkbox" id="hasSpoiler" name="hasSpoiler">
+                                    <span class="spoiler-check-box"><i class="fa-solid fa-check"></i></span>
+                                    <span class="spoiler-check-text">이 리뷰에는 스포일러가 포함되어 있습니다.</span>
+                                </label>
+                            </div>
+
+                            <div class="visibility-wrap">
+                                <span class="visibility-label">공개 설정</span>
+                                <select id="visibilitySelect" name="visibility" class="visibility-select">
+                                    <option value="public">전체 공개</option>
+                                    <option value="friends">친구만 공개</option>
+                                    <option value="private">나만 보기</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer id="footer-actions">
+        <div class="button-group">
+            <button type="button" class="btn-secondary" id="cancelBtn">취소</button>
+            <button type="submit" class="btn-primary" id="submitBtn" form="reviewForm">등록하기</button>
+        </div>
+    </footer>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/review-write.js"></script>
+</body>
+</html>

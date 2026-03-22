@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>팔로우 정보 - ChaekMate</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/src/styles/follow-info.css">
+    <link rel="stylesheet" href="/src/styles/header.css">
+    <link rel="stylesheet" href="/src/styles/footer.css">
+    <script src="/src/scripts/global-config.js"></script>
+</head>
+<body>
+    <header id="main-header">
+        <div class="header-left">
+            <h1 id="logo"><a href="/home.html">ChaekMate</a></h1>
+            <nav id="top-nav">
+                <a href="/bestseller.html">베스트</a>
+                <a href="/new-books.html">신간</a>
+                <a href="/recommend.html">추천</a>
+                <a href="/sentence-sns.html">문장 SNS</a>
+                <a href="/compare.html">도서 비교</a>
+                <a href="/discuss.html">토론</a>
+                <a href="/event.html">이벤트</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="search-bar">
+                <input type="text" placeholder="당신의 다음 영감을 검색하세요" id="searchInput">
+                <button id="searchBtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="follow-main">
+        <div class="follow-page">
+            <aside class="follow-sidebar">
+                <section class="sidebar-card profile-card">
+                    <div class="profile-avatar-wrap">
+                        <img id="targetAvatar" src="/src/images/default-profile.svg" alt="프로필">
+                    </div>
+                    <h1 class="profile-name" id="targetName">팔로우 계정</h1>
+                    <p class="profile-handle" id="targetHandle">@reader</p>
+
+                    <div class="profile-stats">
+                        <button type="button" class="stat-item stat-link" id="followingStatBtn">
+                            <span>팔로잉</span>
+                            <strong id="followingCount">0</strong>
+                        </button>
+                        <button type="button" class="stat-item stat-link" id="followerStatBtn">
+                            <span>팔로워</span>
+                            <strong id="followerCount">0</strong>
+                        </button>
+                        <div class="stat-item">
+                            <span>활동 글</span>
+                            <strong id="activityCount">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>완독 도서</span>
+                            <strong id="completedCount">0</strong>
+                        </div>
+                    </div>
+
+                    <button type="button" class="follow-toggle-btn" id="followToggleBtn">팔로우</button>
+                    <p class="follow-hint" id="followHint">팔로우 상태를 불러오는 중입니다.</p>
+                </section>
+
+                <section class="sidebar-card followed-list-card">
+                    <div class="section-head">
+                        <h2>내 팔로우 계정</h2>
+                    </div>
+                    <ul class="followed-account-list" id="followedAccountList">
+                        <li class="empty">아직 팔로우한 계정이 없습니다.</li>
+                    </ul>
+                </section>
+            </aside>
+
+            <section class="follow-content">
+                <section class="content-card">
+                    <div class="section-head">
+                        <h2>팔로우 계정의 SNS 활동 내역</h2>
+                    </div>
+                    <div class="activity-list" id="activityList">
+                        <p class="empty">활동 내역을 불러오는 중입니다.</p>
+                    </div>
+                </section>
+
+                <section class="content-card">
+                    <div class="section-head">
+                        <h2>완독 도서</h2>
+                    </div>
+                    <div class="completed-grid" id="completedBooks">
+                        <p class="empty">완독 도서 정보를 불러오는 중입니다.</p>
+                    </div>
+                </section>
+
+                <section class="content-card">
+                    <div class="section-head">
+                        <h2>독서 성향</h2>
+                    </div>
+                    <div class="ai-analysis">
+                        <div class="ai-badge">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>독서 성향</span>
+                        </div>
+                        <p class="ai-result" id="readingTendencyText">독서 성향 분석 정보를 준비 중입니다.</p>
+                        <div class="tendency-bars" id="tendencyBars"></div>
+                    </div>
+                </section>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/scripts/header.js"></script>
+    <script type="module" src="/src/scripts/footer.js"></script>
+    <script type="module" src="/src/scripts/follow-info.js"></script>
+</body>
+</html>

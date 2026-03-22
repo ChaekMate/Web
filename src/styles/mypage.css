@@ -1,0 +1,918 @@
+@import url('/src/styles/design-kit.css');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* ==================== Design Kit Final ==================== */
+body {
+    font-family: var(--cm-font-sans);
+    color: var(--cm-text);
+    background: var(--cm-surface);
+}
+
+.mypage-main {
+    background: linear-gradient(180deg, var(--cm-surface-soft) 0%, var(--cm-surface) 38%);
+}
+
+.profile-hero {
+    padding: 28px 32px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-xl);
+    background: transparent;
+    box-shadow: var(--cm-shadow-soft);
+    position: relative;
+}
+
+.avatar-wrap {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.avatar-edit,
+.profile-meta-item {
+    border-color: var(--cm-border-strong);
+    background: var(--cm-surface);
+    color: var(--cm-text-muted);
+    border-radius: var(--cm-radius-pill);
+}
+
+.profile-name {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.04em;
+}
+
+.profile-edit-btn {
+    border: 1px solid var(--cm-accent);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-accent);
+    color: var(--cm-accent-contrast);
+    position: absolute;
+    top: 28px;
+    right: 56px;
+    z-index: 2;
+}
+
+.mypage-tabs {
+    gap: 20px;
+    border-bottom: 1px solid var(--cm-border-strong);
+}
+
+.profile-tab {
+    color: var(--cm-text-subtle);
+    text-transform: none;
+    letter-spacing: -0.02em;
+}
+
+.profile-tab.active {
+    color: var(--cm-text);
+    border-bottom-color: var(--cm-text);
+}
+
+.review-card {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.review-card:hover {
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    transform: translateY(-4px);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.review-date,
+.review-foot,
+.review-book img {
+    border-color: var(--cm-border-strong);
+}
+
+/* ==================== Design Kit Final: Hash Panels ==================== */
+.mypage-panel {
+    padding-top: 4px;
+}
+
+.pagination-bar {
+    margin-top: 24px;
+    gap: 12px;
+}
+
+.page-btn {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.page-info {
+    color: var(--cm-text-muted);
+}
+
+.records-list {
+    gap: 16px;
+    border-right: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.record-card {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.record-card:hover {
+    background: var(--cm-surface-soft);
+    box-shadow: var(--cm-shadow-card);
+}
+
+.record-card-date {
+    color: var(--cm-text-subtle);
+}
+
+.record-card-badge {
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+}
+
+.record-card-quote,
+.record-card-content {
+    color: var(--cm-text);
+}
+
+.analysis-card,
+.settings-card,
+.sns-card {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-xl);
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.analysis-card h3,
+.settings-card h3,
+.sns-head h3 {
+    font-family: var(--cm-font-display);
+    color: var(--cm-text-strong);
+    letter-spacing: -0.03em;
+    text-transform: none;
+}
+
+.analysis-note {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface-soft);
+    color: var(--cm-text-muted);
+}
+
+.meter-track {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface-soft);
+    overflow: hidden;
+}
+
+.meter-fill {
+    background: var(--cm-accent);
+}
+
+.line-btn {
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-pill);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    box-shadow: var(--cm-shadow-soft);
+}
+
+.line-btn.danger {
+    color: var(--cm-danger);
+    border-color: rgba(159, 47, 47, 0.28);
+}
+
+.toggle-item {
+    border: none;
+    border-radius: var(--cm-radius-lg);
+    background: transparent;
+}
+
+.toggle-item span {
+    color: var(--cm-text);
+}
+
+.settings-actions {
+    gap: 12px;
+}
+
+.sns-card {
+    color: var(--cm-text);
+}
+
+.sns-desc,
+.sns-item {
+    color: var(--cm-text);
+}
+
+.sns-item {
+    border-bottom-color: var(--cm-border);
+}
+
+.sns-item.connected em,
+.sns-item button,
+.sns-manage {
+    border-radius: var(--cm-radius-pill);
+}
+
+.sns-item button {
+    border-color: var(--cm-border-strong);
+    color: var(--cm-text);
+}
+
+.sns-manage {
+    border: 1px solid var(--cm-border-strong);
+    color: var(--cm-text);
+    background: var(--cm-surface-soft);
+}
+
+body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #000;
+    background: #fff;
+}
+
+button {
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.mypage-main {
+    padding: 44px 0 64px;
+}
+
+.mypage-container {
+    width: min(1280px, calc(100% - 72px));
+    margin: 0 auto;
+}
+
+.profile-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+    margin-bottom: 48px;
+}
+
+.profile-left {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    position: relative;
+    --avatar-size: 140px;
+    padding-bottom: 20px;
+}
+
+.avatar-wrap {
+    position: relative;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    border: 3px solid #000;
+    border-radius: var(--cm-radius-lg);
+    background: #000;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    border-radius: inherit;
+}
+
+.avatar-edit {
+    position: absolute;
+    left: calc(var(--avatar-size) - 27px);
+    top: calc(var(--avatar-size) - 17px);
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    border: 1px solid #d0d0d0;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.avatar-edit:hover {
+    border-color: #000;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.profile-name {
+    font-size: clamp(30px, 4.2vw, 56px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 0.95;
+    margin-bottom: 10px;
+}
+
+.profile-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.profile-meta-item {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid #d8d8d8;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    background: #fafafa;
+}
+
+.profile-stats {
+    display: flex;
+    gap: 22px;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stat-link {
+    cursor: pointer;
+}
+
+.stat-link:hover .stat-label,
+.stat-link:hover .stat-value {
+    color: var(--cm-text-strong);
+}
+
+.stat-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #9a9a9a;
+    letter-spacing: 1.4px;
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 900;
+}
+
+.profile-edit-btn {
+    padding: 12px 24px;
+    background: #000;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+}
+
+.mypage-tabs {
+    display: flex;
+    gap: 18px;
+    border-bottom: 3px solid #000;
+    margin-bottom: 28px;
+}
+
+.profile-tab {
+    padding: 0 0 12px;
+    margin-bottom: -3px;
+    font-size: clamp(16px, 1.4vw, 22px);
+    font-weight: 800;
+    color: #b0b0b0;
+    border-bottom: 6px solid transparent;
+    text-transform: uppercase;
+}
+
+.profile-tab.active {
+    color: #000;
+    border-bottom-color: #000;
+}
+
+.mypage-panel {
+    display: none;
+}
+
+.mypage-panel.active {
+    display: block;
+}
+
+.panel-grid {
+    display: grid;
+    gap: 18px;
+}
+
+.reviews-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.review-card {
+    border: 2px solid #000;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.review-card.is-clickable {
+    cursor: pointer;
+}
+
+.review-card:hover {
+    background: #000;
+    color: #fff;
+}
+
+.review-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.review-date {
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border: 2px solid #000;
+}
+
+.review-card:hover .review-date {
+    border-color: #fff;
+}
+
+.review-stars {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.review-book {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.review-book img {
+    width: 76px;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 1px solid #000;
+    flex-shrink: 0;
+}
+
+.review-card:hover .review-book img {
+    border-color: #fff;
+}
+
+.review-book h3 {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 6px;
+}
+
+.review-book p {
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.7;
+}
+
+.review-body {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.55;
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.review-foot {
+    border-top: 2px solid #000;
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.review-card:hover .review-foot {
+    border-color: #fff;
+}
+
+.icon-row {
+    display: flex;
+    gap: 14px;
+}
+
+.link-btn {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sns-card {
+    background: #000;
+    color: #fff;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 420px;
+}
+
+.sns-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.sns-head h3 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -1px;
+}
+
+.sns-head i {
+    font-size: 28px;
+}
+
+.sns-desc {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 24px;
+}
+
+.sns-list {
+    display: grid;
+    gap: 10px;
+}
+
+.sns-item {
+    border-bottom: 1px solid #555;
+    padding-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sns-item.connected em {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 900;
+    background: #fff;
+    color: #000;
+    padding: 3px 8px;
+}
+
+.sns-item button {
+    border: 1px solid #fff;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 8px;
+}
+
+.sns-manage {
+    margin-top: 22px;
+    border: 2px solid #fff;
+    color: #fff;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+}
+
+.pagination-bar {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.page-btn {
+    border: 2px solid #000;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 7px 12px;
+}
+
+.page-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.page-info {
+    min-width: 72px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #444;
+}
+
+.analysis-card,
+.settings-card {
+    border: 2px solid #000;
+    padding: 24px;
+    background: #fafafa;
+}
+
+.analysis-card h3,
+.settings-card h3 {
+    font-size: 20px;
+    font-weight: 900;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+}
+
+.analysis-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.analysis-title-row h3 {
+    margin-bottom: 0;
+}
+
+.meter-list {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.meter-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+.meter-track {
+    height: 14px;
+    border: 2px solid #000;
+    background: #fff;
+}
+
+.meter-fill {
+    height: 100%;
+    background: #000;
+}
+
+.analysis-note {
+    border: 2px solid #000;
+    background: #fff;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.records-list {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-right: 2px solid #000;
+}
+
+.record-card {
+    border: 1px solid #d9d9d9;
+    padding: 24px 20px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 220px;
+    transition: background-color 0.2s ease;
+}
+
+.record-card.is-clickable {
+    cursor: pointer;
+}
+
+.record-card:hover {
+    background: #f5f5f5;
+}
+
+.record-card.is-clickable:focus-visible {
+    outline: 3px solid #111;
+    outline-offset: -3px;
+}
+
+.record-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.record-card-date {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #666;
+}
+
+.record-card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid #000;
+    padding: 3px 8px;
+    white-space: nowrap;
+}
+
+.record-card-badge.like {
+    border-color: #ff496f;
+    color: #ff496f;
+}
+
+.record-card-badge.bookmark {
+    border-color: #3b82f6;
+    color: #3b82f6;
+}
+
+.record-card-badge.comment {
+    border-color: #7c3aed;
+    color: #7c3aed;
+}
+
+.record-card-badge.post {
+    border-color: #111827;
+    color: #111827;
+}
+
+.record-card-quote {
+    font-size: 16px;
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1.45;
+    color: #222;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+}
+
+.record-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px solid #e5e5e5;
+}
+
+.record-card-author {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.record-card-author-name {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.record-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.record-card-action {
+    font-size: 13px;
+    color: #111;
+}
+
+.empty-state {
+    border: 2px dashed #bbb;
+    padding: 24px;
+    text-align: center;
+    color: #666;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.toggle-item input {
+    width: 18px;
+    height: 18px;
+}
+
+.settings-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.line-btn {
+    border: 2px solid #000;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    background: #fff;
+}
+
+.line-btn.danger {
+    border-color: #c00;
+    color: #c00;
+}
+
+@media (max-width: 1200px) {
+    .reviews-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .records-list {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 900px) {
+    .mypage-container {
+        width: min(1280px, calc(100% - 32px));
+    }
+
+    .profile-hero {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .profile-left {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .mypage-tabs {
+        overflow-x: auto;
+        white-space: nowrap;
+        gap: 14px;
+    }
+
+    .profile-tab {
+        font-size: 18px;
+    }
+
+    .reviews-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .records-list {
+        grid-template-columns: 1fr;
+    }
+
+    .analysis-title-row {
+        flex-wrap: wrap;
+    }
+}

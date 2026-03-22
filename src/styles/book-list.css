@@ -1,0 +1,268 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    line-height: 1.6;
+    color: #000;
+    background-color: #fff;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+}
+
+/* 컨테이너 */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 30px;
+}
+
+/* ==================== 카테고리 헤더 ==================== */
+.category-header {
+    padding: 60px 0 40px;
+    border-bottom: 2px solid #000;
+}
+
+.category-title {
+    font-size: 48px;
+    font-weight: 900;
+    margin-bottom: 12px;
+}
+
+.category-description {
+    font-size: 18px;
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.filter-section {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.filter-select {
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    border: 2px solid #000;
+    background-color: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.filter-select:hover {
+    background-color: #000;
+    color: #fff;
+}
+
+.filter-select:focus {
+    outline: none;
+}
+
+/* ==================== 도서 목록 섹션 ==================== */
+.book-list-section {
+    padding: 60px 0 80px;
+}
+
+/* ==================== 도서 그리드 ==================== */
+.book-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 40px;
+    margin-bottom: 60px;
+}
+
+/* ==================== 도서 카드 ==================== */
+.book-card {
+    cursor: pointer;
+    transition: transform 0.3s;
+}
+
+.book-card:hover {
+    transform: translateY(-5px);
+}
+
+.book-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9/13;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 2px solid #000;
+}
+
+.book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.book-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.book-card:hover .book-overlay {
+    opacity: 1;
+}
+
+.quick-view-btn {
+    padding: 12px 24px;
+    background-color: #fff;
+    color: #000;
+    font-weight: 700;
+    font-size: 14px;
+    border: 2px solid #fff;
+    transition: all 0.2s;
+}
+
+.quick-view-btn:hover {
+    background-color: #000;
+    color: #fff;
+}
+
+.book-info {
+    padding: 0 4px;
+}
+
+.book-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.book-author {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 4px;
+}
+
+.book-publisher {
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 12px;
+}
+
+.book-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.stars {
+    color: #000;
+    font-size: 14px;
+}
+
+.rating-score {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.book-price {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* ==================== 더보기 버튼 ==================== */
+.load-more-container {
+    display: flex;
+    justify-content: center;
+}
+
+.load-more-btn {
+    padding: 16px 48px;
+    background-color: #fff;
+    color: #000;
+    font-weight: 700;
+    font-size: 16px;
+    border: 3px solid #000;
+    transition: all 0.2s;
+}
+
+.load-more-btn:hover {
+    background-color: #000;
+    color: #fff;
+}
+
+/* ==================== 반응형 디자인 ==================== */
+@media (max-width: 1024px) {
+    .book-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 30px;
+    }
+
+    .footer-content {
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+    }
+}
+
+@media (max-width: 768px) {
+    .category-header {
+        padding: 40px 0 30px;
+    }
+
+    .category-title {
+        font-size: 36px;
+    }
+
+    .category-description {
+        font-size: 16px;
+    }
+
+    .book-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+
+    .book-title {
+        font-size: 16px;
+    }
+
+    .footer-content {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 0 20px;
+    }
+
+    .category-title {
+        font-size: 28px;
+    }
+
+    .book-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+}
