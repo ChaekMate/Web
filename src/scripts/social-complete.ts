@@ -1,6 +1,6 @@
 export {};
 
-const SOCIAL_COMPLETE_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as SOCIAL_COMPLETE_API_BASE_URL } from './runtime-config.js';
 const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
 const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
 const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';

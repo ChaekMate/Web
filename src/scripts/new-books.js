@@ -1,5 +1,5 @@
 console.log('📚 ChaekMate New Books 로드 완료!');
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL } from './runtime-config.js';
 const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 // 현재 필터 상태
 let currentFilters = {

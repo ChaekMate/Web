@@ -1,5 +1,5 @@
 console.log('🎨 ChaekMate Theme Recommend 로드 완료!');
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL } from './runtime-config.js';
 // 테마 데이터
 const themes = {
     work: {

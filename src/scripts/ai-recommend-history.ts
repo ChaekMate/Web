@@ -2,7 +2,7 @@ export {};
 
 console.log('AI Recommend History Start');
 
-const HISTORY_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as HISTORY_API_BASE_URL } from './runtime-config.js';
 const ACCESS_TOKEN_KEY = 'access_token';
 const TOKEN_FALLBACK_KEY = 'token';
 const AI_RECOMMEND_RESTORE_HISTORY_KEY = 'ai_recommend_restore_history';

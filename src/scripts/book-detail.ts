@@ -3,7 +3,7 @@ import { applyLoginBlurGuard } from './auth-guard.js';
 
 console.log('📖 ChaekMate Book Detail 로드 완료!');
 
-const BOOK_DETAIL_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as BOOK_DETAIL_API_BASE_URL } from './runtime-config.js';
 const BOOK_DETAIL_WISHLIST_CACHE_KEY = 'wishlist_book_ids';
 
 interface BookData {

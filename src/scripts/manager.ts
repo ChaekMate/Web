@@ -1,4 +1,4 @@
-const MANAGER_API_BASE_URL = 'http://localhost:8000';
+import { API_ORIGIN as MANAGER_API_BASE_URL } from './runtime-config.js';
 const MANAGER_PAGE_SIZE = 10;
 const MANAGER_PAGE_GROUP_SIZE = 5;
 const MANAGER_EVENT_KEY = 'manager_inquiry_events';

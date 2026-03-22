@@ -4,7 +4,7 @@
  */
 console.log('📄 ChaekMate Notice Detail 로드 완료!');
 // ==================== API 설정 ====================
-const API_BASE_URL = 'http://localhost:8000';
+import { API_ORIGIN as API_BASE_URL } from './runtime-config.js';
 // JWT 토큰 가져오기
 function getToken() {
     return localStorage.getItem('access_token');

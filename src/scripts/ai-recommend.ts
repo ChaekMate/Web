@@ -3,7 +3,7 @@ import { applyLoginBlurGuard } from './auth-guard.js';
 
 console.log('AI Recommend Start');
 
-const AI_RECOMMEND_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as AI_RECOMMEND_API_BASE_URL } from './runtime-config.js';
 const ACCESS_TOKEN_KEY = 'access_token';
 const TOKEN_FALLBACK_KEY = 'token';
 const AI_RECOMMEND_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';

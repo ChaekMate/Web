@@ -1,6 +1,6 @@
 console.log('📖 ChaekMate Recommend 로드 완료!');
 // ==================== API 설정 ====================
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL } from './runtime-config.js';
 const CURATOR_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const PERSONALIZED_CACHE_TTL_MS = 20 * 60 * 1000;
 const PERSONALIZED_CACHE_STALE_TTL_MS = 6 * 60 * 60 * 1000;

@@ -1,6 +1,6 @@
 export {};
 
-const TASTE_API_BASE_URL = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as TASTE_API_BASE_URL } from './runtime-config.js';
 const TASTE_PAGE_SIZE = 20;
 const TASTE_MAX_SELECT_COUNT = 30;
 
