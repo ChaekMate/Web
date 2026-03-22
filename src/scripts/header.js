@@ -41,12 +41,25 @@ let notificationOutsideHandler = null;
 function getCurrentPathWithQuery() {
     return `${window.location.pathname}${window.location.search}`;
 }
+function getPathAliases(path) {
+    const aliases = new Set([path]);
+    if (path.endsWith('.html')) {
+        aliases.add(path.slice(0, -5));
+    }
+    return aliases;
+}
+function pathMatches(path, targetPath) {
+    return getPathAliases(targetPath).has(path);
+}
 function getLoginRedirectUrl() {
     return `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
 }
 function cacheCurrentPageForPostLogin() {
     const path = window.location.pathname;
-    if (path === '/login.html' || path === '/auth-callback.html' || path === PROFILE_REQUIRED_PATH || path === MARKETING_CONSENT_PATH)
+    if (pathMatches(path, '/login.html')
+        || pathMatches(path, '/auth-callback.html')
+        || pathMatches(path, PROFILE_REQUIRED_PATH)
+        || pathMatches(path, MARKETING_CONSENT_PATH))
         return;
     sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, getCurrentPathWithQuery());
 }
@@ -354,25 +367,25 @@ function isAuthenticated() {
     return localStorage.getItem('isLoggedIn') === 'true' || Boolean(getValidAccessToken());
 }
 function isConsentGateExemptPath(path = window.location.pathname) {
-    return CONSENT_GATE_EXEMPT_PATHS.has(path);
+    return Array.from(CONSENT_GATE_EXEMPT_PATHS).some((targetPath) => pathMatches(path, targetPath));
 }
 function isBetaGateExemptPath(path = window.location.pathname) {
-    return BETA_GATE_EXEMPT_PATHS.has(path);
+    return Array.from(BETA_GATE_EXEMPT_PATHS).some((targetPath) => pathMatches(path, targetPath));
 }
 function redirectToMarketingConsentPage() {
-    if (window.location.pathname === MARKETING_CONSENT_PATH)
+    if (pathMatches(window.location.pathname, MARKETING_CONSENT_PATH))
         return;
     const redirect = encodeURIComponent(getCurrentPathWithQuery());
     window.location.href = `${MARKETING_CONSENT_PATH}?redirect=${redirect}`;
 }
 function redirectToRequiredProfilePage() {
-    if (window.location.pathname === PROFILE_REQUIRED_PATH)
+    if (pathMatches(window.location.pathname, PROFILE_REQUIRED_PATH))
         return;
     const redirect = encodeURIComponent(getCurrentPathWithQuery());
     window.location.href = `${PROFILE_REQUIRED_PATH}?redirect=${redirect}`;
 }
 function redirectToBetaEntryPage() {
-    if (window.location.pathname === BETA_ENTRY_PATH)
+    if (pathMatches(window.location.pathname, BETA_ENTRY_PATH))
         return;
     window.location.replace(`${BETA_ENTRY_PATH}?beta_required=1`);
 }

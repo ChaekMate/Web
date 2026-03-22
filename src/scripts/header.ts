@@ -80,13 +80,30 @@ function getCurrentPathWithQuery(): string {
   return `${window.location.pathname}${window.location.search}`;
 }
 
+function getPathAliases(path: string): Set<string> {
+  const aliases = new Set<string>([path]);
+  if (path.endsWith('.html')) {
+    aliases.add(path.slice(0, -5));
+  }
+  return aliases;
+}
+
+function pathMatches(path: string, targetPath: string): boolean {
+  return getPathAliases(targetPath).has(path);
+}
+
 function getLoginRedirectUrl(): string {
   return `/login.html?redirect=${encodeURIComponent(getCurrentPathWithQuery())}`;
 }
 
 function cacheCurrentPageForPostLogin(): void {
   const path = window.location.pathname;
-  if (path === '/login.html' || path === '/auth-callback.html' || path === PROFILE_REQUIRED_PATH || path === MARKETING_CONSENT_PATH) return;
+  if (
+    pathMatches(path, '/login.html')
+    || pathMatches(path, '/auth-callback.html')
+    || pathMatches(path, PROFILE_REQUIRED_PATH)
+    || pathMatches(path, MARKETING_CONSENT_PATH)
+  ) return;
   sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, getCurrentPathWithQuery());
 }
 
@@ -414,27 +431,27 @@ function isAuthenticated(): boolean {
 }
 
 function isConsentGateExemptPath(path: string = window.location.pathname): boolean {
-  return CONSENT_GATE_EXEMPT_PATHS.has(path);
+  return Array.from(CONSENT_GATE_EXEMPT_PATHS).some((targetPath) => pathMatches(path, targetPath));
 }
 
 function isBetaGateExemptPath(path: string = window.location.pathname): boolean {
-  return BETA_GATE_EXEMPT_PATHS.has(path);
+  return Array.from(BETA_GATE_EXEMPT_PATHS).some((targetPath) => pathMatches(path, targetPath));
 }
 
 function redirectToMarketingConsentPage(): void {
-  if (window.location.pathname === MARKETING_CONSENT_PATH) return;
+  if (pathMatches(window.location.pathname, MARKETING_CONSENT_PATH)) return;
   const redirect = encodeURIComponent(getCurrentPathWithQuery());
   window.location.href = `${MARKETING_CONSENT_PATH}?redirect=${redirect}`;
 }
 
 function redirectToRequiredProfilePage(): void {
-  if (window.location.pathname === PROFILE_REQUIRED_PATH) return;
+  if (pathMatches(window.location.pathname, PROFILE_REQUIRED_PATH)) return;
   const redirect = encodeURIComponent(getCurrentPathWithQuery());
   window.location.href = `${PROFILE_REQUIRED_PATH}?redirect=${redirect}`;
 }
 
 function redirectToBetaEntryPage(): void {
-  if (window.location.pathname === BETA_ENTRY_PATH) return;
+  if (pathMatches(window.location.pathname, BETA_ENTRY_PATH)) return;
   window.location.replace(`${BETA_ENTRY_PATH}?beta_required=1`);
 }
 
