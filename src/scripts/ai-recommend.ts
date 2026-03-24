@@ -331,6 +331,49 @@ const KOREAN_KEYWORD_MAP: Record<string, string> = {
 };
 
 const ALLOWED_GAUGE_KEYWORDS = Array.from(new Set(Object.values(KOREAN_KEYWORD_MAP)));
+const ANALYSIS_SIMILAR_KEYWORD_FAMILY: Record<string, string> = {
+  성장: 'growth',
+  자기계발: 'growth',
+  목표: 'growth',
+  일: 'work',
+  경영: 'work',
+  경제: 'work',
+  문학: 'literature',
+  소설: 'literature',
+  시: 'literature',
+  에세이: 'literature',
+  고전: 'literature',
+};
+const ANALYSIS_FALLBACK_KEYWORDS = ['성장', '인문', '심리', '과학', '역사', '힐링', '철학', '예술'];
+const ANALYSIS_KEYWORD_ALIAS_MAP: Record<string, string> = {
+  삶: '인문',
+  인생: '인문',
+  인간: '인문',
+  마음: '심리',
+  감정: '심리',
+  기술: '기술',
+  미래: '과학',
+};
+const ANALYSIS_KEYWORD_STOPWORDS = new Set([
+  '출간',
+  '위해',
+  '것이다',
+  '동시에',
+  '받은',
+  '자신의',
+  '타인의',
+  '스스로',
+  '때문이다',
+  '지금',
+  '당신이',
+  '다시',
+  '한국',
+  '최고의',
+  '만드는',
+  '힘을',
+  '맞춰',
+  '30만',
+]);
 
 function normalizeKoreanKeyword(raw: string | undefined | null, fallback = '일반'): string {
   const input = String(raw || '').trim();
@@ -353,6 +396,73 @@ function normalizeGaugeKeyword(raw: string | undefined | null, fallback = '문�
 
   if (ALLOWED_GAUGE_KEYWORDS.includes(fallback)) return fallback;
   return '문학';
+}
+
+function getAnalysisKeywordFamily(keyword: string): string {
+  const normalized = normalizeGaugeKeyword(keyword, '문학');
+  return ANALYSIS_SIMILAR_KEYWORD_FAMILY[normalized] || normalized;
+}
+
+function normalizeAnalysisDisplayKeyword(raw: string | undefined | null): string | null {
+  const normalizedInput = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!normalizedInput) return null;
+
+  const stripped = normalizedInput.replace(/(을|를|이|가|은|는|와|과|의)$/u, '').trim();
+  if (!stripped || ANALYSIS_KEYWORD_STOPWORDS.has(stripped)) return null;
+
+  const direct = normalizeKoreanKeyword(stripped, '');
+  if (direct && ALLOWED_GAUGE_KEYWORDS.includes(direct)) return direct;
+
+  const compact = stripped.toLowerCase().replace(/\s+/g, '').replace(/_/g, '-');
+  if (ANALYSIS_KEYWORD_ALIAS_MAP[stripped]) return ANALYSIS_KEYWORD_ALIAS_MAP[stripped];
+  if (ANALYSIS_KEYWORD_ALIAS_MAP[compact]) return ANALYSIS_KEYWORD_ALIAS_MAP[compact];
+
+  const matched = ALLOWED_GAUGE_KEYWORDS.find((keyword) => stripped.includes(keyword));
+  return matched || null;
+}
+
+function buildUniqueAnalysisRows(
+  candidates: Array<{ keyword: string; percent: number }>,
+  desiredCount = 4,
+): ClassifiedAnalysisRow[] {
+  const rows: ClassifiedAnalysisRow[] = [];
+  const seenKeywords = new Set<string>();
+  const seenFamilies = new Set<string>();
+
+  candidates.forEach((candidate) => {
+    const normalizedKeyword = normalizeAnalysisDisplayKeyword(candidate.keyword);
+    if (!normalizedKeyword) return;
+    const family = getAnalysisKeywordFamily(normalizedKeyword);
+    if (seenKeywords.has(normalizedKeyword) || seenFamilies.has(family)) return;
+
+    rows.push({
+      keyword: normalizedKeyword,
+      percent: clampPercent(candidate.percent),
+    });
+    seenKeywords.add(normalizedKeyword);
+    seenFamilies.add(family);
+  });
+
+  let fallbackPercent = rows.length
+    ? Math.max(10, Math.min(40, rows[rows.length - 1].percent - 8))
+    : 28;
+
+  for (const fallbackKeyword of ANALYSIS_FALLBACK_KEYWORDS) {
+    if (rows.length >= desiredCount) break;
+
+    const family = getAnalysisKeywordFamily(fallbackKeyword);
+    if (seenKeywords.has(fallbackKeyword) || seenFamilies.has(family)) continue;
+
+    rows.push({
+      keyword: fallbackKeyword,
+      percent: fallbackPercent,
+    });
+    seenKeywords.add(fallbackKeyword);
+    seenFamilies.add(family);
+    fallbackPercent = Math.max(10, fallbackPercent - 6);
+  }
+
+  return rows.slice(0, desiredCount);
 }
 
 function toPreferenceRows(source: WeightedPreference[], maxItems = 3): Array<{ name: string; percent: number }> {
@@ -417,58 +527,52 @@ const updateUserAnalysisFromProfile = (profile: TasteProfileResponse | null): vo
     return;
   }
 
-  const theme = toPreferenceRows(profile.preferred_themes || [])[0];
-  const category = toPreferenceRows(profile.preferred_categories || [])[0];
-  const keyword = toPreferenceRows(profile.preferred_keywords || [])[0];
-  const avoid = toPreferenceRows([
-    ...((profile.avoided_categories || []).slice(0, 1)),
-    ...((profile.avoided_themes || []).slice(0, 1)),
-  ])[0];
-
-  const rows: ClassifiedAnalysisRow[] = [
-    {
-      keyword: normalizeGaugeKeyword(theme?.name, '힐링'),
-      percent: theme?.percent ?? 0,
-    },
-    {
-      keyword: normalizeGaugeKeyword(category?.name, '인문'),
-      percent: category?.percent ?? 0,
-    },
-    {
-      keyword: normalizeGaugeKeyword(keyword?.name, '성장'),
-      percent: keyword?.percent ?? 0,
-    },
-    {
-      keyword: normalizeGaugeKeyword(avoid?.name, '문학'),
-      percent: avoid?.percent ?? 10,
-    },
+  const candidates = [
+    ...toPreferenceRows(profile.preferred_categories || [], 2).map((item) => ({
+      keyword: item.name,
+      percent: item.percent,
+    })),
+    ...toPreferenceRows(profile.preferred_themes || [], 2).map((item) => ({
+      keyword: item.name,
+      percent: item.percent,
+    })),
+    ...toPreferenceRows(profile.preferred_keywords || [], 2).map((item) => ({
+      keyword: item.name,
+      percent: item.percent,
+    })),
+    ...toPreferenceRows([
+      ...((profile.avoided_categories || []).slice(0, 1)),
+      ...((profile.avoided_themes || []).slice(0, 1)),
+    ], 1).map((item) => ({
+      keyword: item.name,
+      percent: item.percent,
+    })),
   ];
+
+  const rows = buildUniqueAnalysisRows(candidates, 4);
 
   renderAnalysisRows(rows);
 };
 
 const updateUserAnalysisFromBooks = (books: Book[]): void => {
-  const themeRows = toThemeRowsFromBooks(books, 2);
-  const primary = themeRows[0];
-  const secondary = themeRows[1];
-  const rows: ClassifiedAnalysisRow[] = [
+  const themeRows = toThemeRowsFromBooks(books, 3);
+  const candidates = [
+    ...themeRows.map((item) => ({
+      keyword: item.name,
+      percent: item.percent,
+    })),
     {
-      keyword: normalizeGaugeKeyword(primary?.name, '힐링'),
-      percent: primary?.percent ?? 0,
+      keyword: themeRows[0]?.name || '성장',
+      percent: Math.max(0, (themeRows[0]?.percent ?? 0) - 12),
     },
     {
-      keyword: normalizeGaugeKeyword(secondary?.name || primary?.name, '인문'),
-      percent: secondary?.percent ?? Math.max(0, (primary?.percent ?? 0) - 20),
-    },
-    {
-      keyword: normalizeGaugeKeyword(primary?.name, '성장'),
-      percent: primary?.percent ?? 0,
-    },
-    {
-      keyword: '문학',
-      percent: 10,
+      keyword: themeRows[1]?.name || '인문',
+      percent: Math.max(0, (themeRows[1]?.percent ?? themeRows[0]?.percent ?? 0) - 18),
     },
   ];
+
+  const rows = buildUniqueAnalysisRows(candidates, 4);
+
   renderAnalysisRows(rows);
 };
 
@@ -641,6 +745,14 @@ function buildDynamicStarterQuestions(
   histories: RecommendationHistoryItem[],
   popularBooks: PopularBookItem[],
 ): string[] {
+  const sanitizePromptKeyword = (value: string, fallback: string): string => {
+    const normalized = String(value || '').trim().replace(/\s+/g, ' ');
+    if (!normalized) return fallback;
+
+    const stripped = normalized.replace(/(을|를|이|가|은|는|와|과)$/u, '').trim();
+    return stripped || fallback;
+  };
+
   const candidates: string[] = [];
   void histories;
   void popularBooks;
@@ -664,20 +776,21 @@ function buildDynamicStarterQuestions(
   const categoryPhrase = profileCategory === '책' ? '책' : `${profileCategory} 책`;
 
   if (profile) {
+    const normalizedProfileKeyword = sanitizePromptKeyword(profileKeyword, '몰입');
     candidates.push(
-      `${profileTheme} 분위기 좋아하는 내 성향에 맞는 책 추천해줘`,
-      `${profileKeyword} 키워드가 잘 살아있는 ${categoryPhrase} 추천해줘`,
-      `지금 내 독서 성향에 가장 잘 맞는 책 1권만 골라줘`,
-      `${profileAvoid} 느낌은 덜하고 편하게 읽히는 책 추천해줘`,
+      `${profileTheme} 분위기를 좋아하는데, 요즘 읽기 좋은 책 추천해줘`,
+      `${normalizedProfileKeyword}에 관심이 많은데, 읽기 좋은 ${categoryPhrase} 추천해줘`,
+      `지금 내 취향에 가장 잘 맞는 책을 한 권만 골라서 이유까지 알려줘`,
+      `${profileAvoid} 분위기는 덜하고 술술 읽히는 책 추천해줘`,
     );
     return uniqueStrings(candidates).slice(0, 4);
   }
 
   return [
-    '내 독서 성향에 맞는 입문용 책 한 권 추천해줘',
-    '요즘 인기 있는 책 중 가볍게 읽기 좋은 책 추천해줘',
-    '집중해서 읽기 좋은 책 추천해줘',
-    '마음이 편해지는 책 추천해줘',
+    '요즘 반응 좋은 책 중에서 지금 읽기 좋은 책 추천해줘',
+    '가볍게 몰입해서 읽을 수 있는 책 추천해줘',
+    '읽고 나서 생각할 거리가 남는 책 추천해줘',
+    '퇴근 후 편하게 읽기 좋은 책 추천해줘',
   ];
 }
 

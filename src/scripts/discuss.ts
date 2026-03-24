@@ -561,26 +561,34 @@ function extractDiscussKeywords(description: string): string[] {
 }
 
 function buildDynamicDiscussQuestions(book: Book): string[] {
+    const sanitizeDiscussTopic = (value: string): string => (
+        String(value || '')
+            .trim()
+            .replace(/\s+/g, ' ')
+            .replace(/(을|를|이|가|은|는|와|과)$/u, '')
+            .trim()
+    );
+
     const title = book.title || '이 책';
     const author = toDisplayAuthor(book.author);
     const keywords = extractDiscussKeywords(book.description || '');
-    const topicA = keywords[0];
-    const topicB = keywords[1];
+    const topicA = sanitizeDiscussTopic(keywords[0]);
+    const topicB = sanitizeDiscussTopic(keywords[1]);
 
     const questions: string[] = [
-        `${title}의 핵심 메시지를 3줄로 정리해줘`,
-        `${author}가 이 책에서 가장 강조한 관점은 뭐야?`,
+        `${title}를 처음 읽는 사람 기준으로 핵심 내용을 쉽게 설명해줘`,
+        `${author}가 이 책에서 가장 중요하게 말하는 지점이 뭐야?`,
     ];
 
     if (topicA) {
-        questions.push(`${topicA} 관점에서 이 책의 장단점을 설명해줘`);
+        questions.push(`이 책을 읽을 때 ${topicA} 관점에서 보면 어떤 점이 흥미로울지 알려줘`);
     }
     if (topicB) {
-        questions.push(`${topicB}를 내 일상에 적용하려면 어떻게 하면 좋을까?`);
+        questions.push(`이 책을 읽고 ${topicB}에 대해 어떤 생각을 더 해볼 수 있을까?`);
     }
 
     if (questions.length < 4) {
-        questions.push(`${title}가 특히 잘 맞는 독자 유형을 이유와 함께 알려줘`);
+        questions.push(`${title}를 특히 재미있게 읽을 만한 독자 유형을 알려줘`);
     }
 
     return questions.slice(0, 4);
