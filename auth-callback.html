@@ -91,10 +91,13 @@
         const retryBtn = document.getElementById('retry-btn');
         const POST_LOGIN_REDIRECT_KEY = 'post_login_redirect';
         const TASTE_PROMPT_AFTER_LOGIN_KEY = 'chaekmate_taste_prompt_after_login';
+        const BETA_PENDING_CODE_STORAGE_KEY = 'chaekmate_pending_beta_code';
         const DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
         const CSRF_COOKIE_NAME = 'chaekmate_csrf';
         const CSRF_HEADER_NAME = 'X-CSRF-Token';
         const REFRESH_TOKEN_KEY = 'refresh_token';
+        const BETA_ACCESS_REQUIRED_REDIRECT = 'BETA_ACCESS_REQUIRED_REDIRECT';
+        const PENDING_BETA_CLAIM_REDIRECT = 'PENDING_BETA_CLAIM_REDIRECT';
         const DISALLOWED_REDIRECT_PREFIXES = [
             '/login.html',
             '/auth-callback',
@@ -148,6 +151,31 @@
                 localStorage.removeItem(REFRESH_TOKEN_KEY);
             }
             localStorage.setItem('isLoggedIn', 'true');
+        }
+
+        function clearAuthStorage() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('userInfo');
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('token');
+            localStorage.removeItem(REFRESH_TOKEN_KEY);
+        }
+
+        function hasPendingBetaCode() {
+            try {
+                return Boolean(sessionStorage.getItem(BETA_PENDING_CODE_STORAGE_KEY));
+            } catch {
+                return false;
+            }
+        }
+
+        function redirectToChaekmate({ requireLoginError = false } = {}) {
+            const redirectUrl = new URL('/chaekmate.html', window.location.origin);
+            redirectUrl.searchParams.set('beta_required', '1');
+            if (requireLoginError) {
+                redirectUrl.searchParams.set('login_error', 'beta_access_required');
+            }
+            window.location.replace(redirectUrl.toString());
         }
 
         async function bootstrapSessionFromCookie() {
@@ -250,16 +278,34 @@
         } else {
             bootstrapSessionFromCookie()
                 .then(async (accessToken) => {
+                    const hasBetaAccess = await fetchBetaAccessStatus(accessToken);
+                    if (!hasBetaAccess) {
+                        if (hasPendingBetaCode()) {
+                            redirectToChaekmate({ requireLoginError: false });
+                            throw new Error(PENDING_BETA_CLAIM_REDIRECT);
+                        }
+                        clearAuthStorage();
+                        redirectToChaekmate({ requireLoginError: true });
+                        throw new Error(BETA_ACCESS_REQUIRED_REDIRECT);
+                    }
                     await fetchProfile(accessToken);
+                    return accessToken;
                 })
-                .then(() => {
+                .then((accessToken) => {
+                    if (!accessToken) return;
                     sessionStorage.setItem(TASTE_PROMPT_AFTER_LOGIN_KEY, '1');
                     statusMessage.textContent = '로그인 성공! 홈으로 이동합니다...';
                     setTimeout(() => {
                         window.location.replace('/home.html');
                     }, 10);
                 })
-                .catch(() => {
+                .catch((error) => {
+                    if (error instanceof Error && (
+                        error.message === BETA_ACCESS_REQUIRED_REDIRECT
+                        || error.message === PENDING_BETA_CLAIM_REDIRECT
+                    )) {
+                        return;
+                    }
                     showRetry('로그인 세션을 복원하지 못했습니다.<br>다시 시도해주세요.');
                 });
         }

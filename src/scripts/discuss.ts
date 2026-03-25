@@ -8,6 +8,41 @@ const LOCAL_REVIEW_STORAGE_KEY = 'chaekmate_local_reviews';
 const DISCUSS_DEFAULT_MAX_CONTEXT_CHUNKS = 6;
 const DISCUSS_DEFAULT_INCLUDE_WEB_CONTEXT = true;
 const DISCUSS_DEFAULT_PROFILE_IMAGE = '/src/images/default-profile.svg';
+const DISCUSS_KEYWORD_STOPWORDS = new Set([
+    '지금',
+    '대한',
+    '대해',
+    '위한',
+    '위해',
+    '통해',
+    '관련',
+    '핵심',
+    '요약',
+    '정리',
+    '설명',
+    '의미',
+    '생각',
+    '질문',
+    '내용',
+    '사람',
+    '독자',
+    '저자',
+    '대표',
+    '모두',
+    '이야기',
+    '가장',
+    '여러',
+    '우리',
+    '자신',
+    '한국',
+    '사회',
+    '시대',
+    '도서',
+    '책',
+    '부분',
+    '지점',
+    '중심',
+]);
 
 interface Book {
     id: number;
@@ -97,6 +132,7 @@ const messages: Message[] = [];
 let currentBook: Book | null = null;
 let discussionId: string | null = null;
 let discussionTopic: string = '';
+let isHistoryDiscussion = false;
 let isSending = false;
 const MESSAGE_COLLAPSE_THRESHOLD = 380;
 
@@ -135,6 +171,12 @@ function getDiscussionIdFromUrl(): string | null {
     return value || null;
 }
 
+function getHistorySourceFromUrl(): boolean {
+    const urlParams = new URLSearchParams(window.location.search);
+    const value = (urlParams.get('from_history') || '').trim().toLowerCase();
+    return value === '1' || value === 'true';
+}
+
 function getTopicFromUrl(): string {
     const urlParams = new URLSearchParams(window.location.search);
     return (urlParams.get('topic') || '').trim();
@@ -146,6 +188,12 @@ function syncDiscussionIdToUrl(nextDiscussionId: string | null): void {
         url.searchParams.set('discussion_id', nextDiscussionId);
     } else {
         url.searchParams.delete('discussion_id');
+    }
+
+    if (nextDiscussionId && isHistoryDiscussion) {
+        url.searchParams.set('from_history', '1');
+    } else {
+        url.searchParams.delete('from_history');
     }
 
     const query = url.searchParams.toString();
@@ -244,13 +292,16 @@ function syncSessionStatus(): void {
         return;
     }
 
-    if (discussionId) {
+    if (discussionId && isHistoryDiscussion) {
         statusEl.textContent = '이전 토론 이어지는 중';
         statusEl.classList.add('connected');
         return;
     }
 
-    statusEl.textContent = '새 토론 세션';
+    statusEl.textContent = '새로운 토론 중';
+    if (discussionId) {
+        statusEl.classList.add('connected');
+    }
 }
 
 function getBookFromUrl(): Book | null {
@@ -549,7 +600,9 @@ function extractDiscussKeywords(description: string): string[] {
         .replace(/[^0-9a-zA-Z가-힣\s]/g, ' ')
         .split(/\s+/)
         .map((token) => token.trim())
-        .filter((token) => token.length >= 2);
+        .map((token) => token.replace(/(으로|로|에서|에게|부터|까지|처럼|보다|만|도)$/u, '').trim())
+        .filter((token) => token.length >= 2)
+        .filter((token) => !DISCUSS_KEYWORD_STOPWORDS.has(token));
 
     const unique: string[] = [];
     for (const token of tokens) {
@@ -561,37 +614,13 @@ function extractDiscussKeywords(description: string): string[] {
 }
 
 function buildDynamicDiscussQuestions(book: Book): string[] {
-    const sanitizeDiscussTopic = (value: string): string => (
-        String(value || '')
-            .trim()
-            .replace(/\s+/g, ' ')
-            .replace(/(을|를|이|가|은|는|와|과)$/u, '')
-            .trim()
-    );
-
     const title = book.title || '이 책';
-    const author = toDisplayAuthor(book.author);
-    const keywords = extractDiscussKeywords(book.description || '');
-    const topicA = sanitizeDiscussTopic(keywords[0]);
-    const topicB = sanitizeDiscussTopic(keywords[1]);
-
-    const questions: string[] = [
+    return [
         `${title}를 처음 읽는 사람 기준으로 핵심 내용을 쉽게 설명해줘`,
-        `${author}가 이 책에서 가장 중요하게 말하는 지점이 뭐야?`,
+        `저자가 이 책에서 가장 중요하게 말하는 내용이 뭐야?`,
+        `이 책을 읽고 내가 더 생각해볼 만한 지점은 뭐가 있을까?`,
+        `이 책에서 특히 눈여겨보면 좋을 부분은 뭐야?`,
     ];
-
-    if (topicA) {
-        questions.push(`이 책을 읽을 때 ${topicA} 관점에서 보면 어떤 점이 흥미로울지 알려줘`);
-    }
-    if (topicB) {
-        questions.push(`이 책을 읽고 ${topicB}에 대해 어떤 생각을 더 해볼 수 있을까?`);
-    }
-
-    if (questions.length < 4) {
-        questions.push(`${title}를 특히 재미있게 읽을 만한 독자 유형을 알려줘`);
-    }
-
-    return questions.slice(0, 4);
 }
 
 function renderDynamicSuggestedQuestions(book: Book): void {
@@ -836,6 +865,7 @@ async function hydrateDiscussionFromHistory(): Promise<void> {
     } catch (error) {
         if (error instanceof Error && error.message === 'DISCUSSION_NOT_FOUND') {
             discussionId = null;
+            isHistoryDiscussion = false;
             syncDiscussionIdToUrl(null);
             syncSessionStatus();
             return;
@@ -934,7 +964,7 @@ function resolveDiscussErrorMessage(error: unknown): string {
         return '로그인이 필요합니다. 로그인 후 다시 토론을 진행해주세요.';
     }
     if (error.message === 'BOOK_REQUIRED') {
-        return '토론할 도서를 먼저 선택해주세요. 도서 상세 페이지에서 AI 토론으로 진입하면 됩니다.';
+        return '토론할 도서를 먼저 선택해주세요.';
     }
     if (error.message === 'NETWORK_ERROR') {
         return '서버에 연결하지 못했습니다. 백엔드 서버 실행 상태를 확인해주세요.';
@@ -947,7 +977,7 @@ async function sendMessage(text: string): Promise<void> {
     if (isSending) return;
     if (!text.trim()) return;
     if (!currentBook?.id) {
-        addMessage('ai', '토론할 도서를 먼저 선택해주세요. 도서 상세 페이지에서 AI 토론으로 진입하면 됩니다.');
+        addMessage('ai', '토론할 도서를 먼저 선택해주세요.');
         return;
     }
 
@@ -994,6 +1024,25 @@ async function sendMessage(text: string): Promise<void> {
     }
 }
 
+function submitSuggestedQuestion(question: string): void {
+    const normalized = String(question || '').trim();
+    if (!normalized) return;
+
+    const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement | null;
+    const sendBtn = document.getElementById('sendBtn') as HTMLButtonElement | null;
+
+    if (!chatInput || !sendBtn) {
+        sendMessage(normalized);
+        return;
+    }
+
+    chatInput.value = normalized;
+    chatInput.style.height = 'auto';
+    chatInput.style.height = `${chatInput.scrollHeight}px`;
+    chatInput.focus();
+    sendBtn.click();
+}
+
 // ==================== 입력 이벤트 ====================
 function initChatInput(): void {
     const chatInput = document.getElementById('chatInput') as HTMLTextAreaElement;
@@ -1028,9 +1077,14 @@ function initSuggestedQuestions(): void {
     const questionBtns = document.querySelectorAll('.question-btn');
 
     questionBtns.forEach(btn => {
+        if ((btn as HTMLButtonElement).dataset.bound === 'true') {
+            return;
+        }
+
+        (btn as HTMLButtonElement).dataset.bound = 'true';
         btn.addEventListener('click', () => {
             const question = btn.textContent || '';
-            sendMessage(question);
+            submitSuggestedQuestion(question);
         });
     });
 
@@ -1147,6 +1201,7 @@ function initSessionControls(): void {
 
     resetBtn?.addEventListener('click', () => {
         discussionId = null;
+        isHistoryDiscussion = false;
         syncDiscussionIdToUrl(null);
         syncSessionStatus();
 
@@ -1171,6 +1226,7 @@ async function initDiscuss(): Promise<void> {
     console.log('🎬 ChaekMate Discuss 초기화 시작...');
     discussionId = getDiscussionIdFromUrl();
     discussionTopic = getTopicFromUrl();
+    isHistoryDiscussion = getHistorySourceFromUrl();
 
     initSearch();
 

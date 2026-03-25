@@ -389,6 +389,7 @@ function openSelectedDiscussion() {
     const topic = detail?.data?.topic || '';
     const params = new URLSearchParams();
     params.set('discussion_id', selectedDiscussionId);
+    params.set('from_history', '1');
     if (bookId)
         params.set('book_id', String(bookId));
     if (topic)

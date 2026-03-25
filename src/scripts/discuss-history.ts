@@ -452,6 +452,7 @@ function openSelectedDiscussion(): void {
 
   const params = new URLSearchParams();
   params.set('discussion_id', selectedDiscussionId);
+  params.set('from_history', '1');
   if (bookId) params.set('book_id', String(bookId));
   if (topic) params.set('topic', topic);
 

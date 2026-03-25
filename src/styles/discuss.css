@@ -134,9 +134,39 @@ button {
 }
 
 .book-info-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 20px;
+    padding: 24px 22px 26px;
+}
+
+.book-remove-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111;
+    z-index: 2;
+    transition: background-color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.book-remove-btn:hover {
+    background: #111;
+    border-color: #111;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.book-remove-btn[hidden] {
+    display: none;
 }
 
 .book-cover {
@@ -177,8 +207,8 @@ button {
 .book-meta {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px 0;
+    gap: 10px;
+    padding: 14px 4px;
     border-top: 1px solid #e0e0e0;
     border-bottom: 1px solid #e0e0e0;
 }
@@ -187,6 +217,7 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 18px;
 }
 
 .meta-label {
@@ -319,17 +350,17 @@ button {
 .session-status {
     font-size: 12px;
     font-weight: 700;
-    color: #444;
+    color: #2563eb;
     padding: 5px 10px;
     border-radius: 999px;
-    border: 1px solid #ddd;
-    background: #fff;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
 }
 
 .session-status.connected {
     color: #1d4ed8;
-    border-color: #bfdbfe;
-    background: #eff6ff;
+    border-color: #93c5fd;
+    background: #dbeafe;
 }
 
 .session-reset-btn {

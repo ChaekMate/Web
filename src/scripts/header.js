@@ -225,18 +225,20 @@ async function maybeRefreshSession(reason, force = false) {
 function applyClosedPageAutoLogoutPolicy() {
     const refreshToken = getRefreshToken();
     if (!refreshToken)
-        return;
+        return false;
     const closedAtRaw = localStorage.getItem(SESSION_LAST_CLOSED_AT_KEY);
     if (!closedAtRaw)
-        return;
+        return false;
     const closedAt = Number(closedAtRaw);
     localStorage.removeItem(SESSION_LAST_CLOSED_AT_KEY);
     if (!Number.isFinite(closedAt))
-        return;
+        return false;
     const idleAfterCloseMs = Date.now() - closedAt;
     if (idleAfterCloseMs > CLOSED_AUTO_LOGOUT_MS) {
         clearAuthStorage();
+        return true;
     }
+    return false;
 }
 function setupActivityListeners() {
     const onActivity = () => touchActivity(false);
@@ -257,6 +259,11 @@ function setupCloseTimestampTracking() {
     };
     window.addEventListener('beforeunload', markClosed);
     window.addEventListener('pagehide', markClosed);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            markClosed();
+        }
+    });
 }
 function startSessionMonitor() {
     if (sessionMonitorTimer !== null) {
@@ -267,7 +274,11 @@ function startSessionMonitor() {
     }, SESSION_MONITOR_INTERVAL_MS);
 }
 async function bootstrapSession() {
-    applyClosedPageAutoLogoutPolicy();
+    const wasAutoLoggedOut = applyClosedPageAutoLogoutPolicy();
+    if (wasAutoLoggedOut) {
+        window.location.replace(getCurrentPathWithQuery());
+        return;
+    }
     touchActivity(true);
     await maybeRefreshSession('bootstrap', true);
     setupActivityListeners();
@@ -306,6 +317,14 @@ function getStoredUserInfo() {
     catch {
         return null;
     }
+}
+function getFallbackHeaderUserInfo() {
+    return {
+        username: '사용자',
+        profileImage: HEADER_DEFAULT_PROFILE_IMAGE,
+        isPremium: false,
+        isAdmin: false,
+    };
 }
 async function hydrateUserInfoFromServer() {
     let token = getValidAccessToken();
@@ -948,8 +967,13 @@ const updateHeader = async () => {
     const serverInfo = await hydrateUserInfoFromServer();
     const storedInfo = getStoredUserInfo();
     const userInfo = serverInfo || storedInfo;
+    const activeAccessToken = getValidAccessToken() || localStorage.getItem('access_token');
     if (userInfo) {
         renderLoggedInHeader(headerRight, userInfo);
+        return;
+    }
+    if (activeAccessToken) {
+        renderLoggedInHeader(headerRight, getFallbackHeaderUserInfo());
         return;
     }
     clearAuthStorage();

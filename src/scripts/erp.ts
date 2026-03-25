@@ -1027,9 +1027,12 @@ function renderUserList(): void {
   listEl.innerHTML = erpState.users.length
     ? erpState.users.map((user) => `
         <article class="erp-user-item ${user.id === erpState.selectedUserId ? 'active' : ''}" data-user-id="${user.id}">
-          <div class="erp-item-top">
+          <div class="erp-item-top erp-item-top--user">
             <h5 class="erp-item-title">${escapeHtml(user.nickname || user.name)}</h5>
-            <span class="erp-chip ${user.is_active ? 'ok' : 'danger'}">${user.is_active ? '활성' : '비활성'}</span>
+            <div class="erp-user-item-actions">
+              <span class="erp-chip ${user.is_active ? 'ok' : 'danger'}">${user.is_active ? '활성' : '비활성'}</span>
+              <button type="button" class="erp-user-delete-btn" data-user-delete="${user.id}" aria-label="계정 삭제">×</button>
+            </div>
           </div>
           <div class="erp-fact-row">
             ${renderFact('이름', user.name || '-')}
@@ -1061,6 +1064,16 @@ function renderUserList(): void {
       erpState.selectedUserId = id;
       renderUserList();
       void loadUserDetail(id);
+    });
+  });
+
+  listEl.querySelectorAll('[data-user-delete]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const userId = Number((button as HTMLElement).dataset.userDelete);
+      if (!userId) return;
+      void deleteUserAccount(userId);
     });
   });
 }
@@ -1218,6 +1231,61 @@ async function loadUserDetail(userId: number, append = false): Promise<void> {
   erpState.selectedUserBetaSurveys = data.beta_surveys;
   erpState.selectedUserActivities = append ? [...erpState.selectedUserActivities, ...data.activities] : data.activities;
   renderUserDetail();
+}
+
+async function deleteUserAccount(userId: number): Promise<void> {
+  const targetUser = erpState.users.find((user) => user.id === userId) || erpState.selectedUserDetail;
+  if (!targetUser) return;
+
+  const userLabel = targetUser.nickname || targetUser.name || `사용자 ${userId}`;
+  const confirmed = window.confirm(`"${userLabel}" 계정과 귀속된 베타코드를 삭제할까요?\n이 작업은 되돌릴 수 없습니다.`);
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(`${ERP_API_BASE_URL}/api/v1/admin/erp/users/${userId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    const payload = await response.json().catch(() => null) as { detail?: string; deleted_beta_access_codes?: number } | null;
+    if (!response.ok) {
+      throw new Error(payload?.detail || '사용자 삭제에 실패했습니다.');
+    }
+
+    erpState.users = erpState.users.filter((user) => user.id !== userId);
+    erpState.userTotal = Math.max(0, erpState.userTotal - 1);
+
+    if (erpState.users.length === 1 && erpState.userPage > 1) {
+      erpState.userPage -= 1;
+    }
+
+    if (erpState.selectedUserId === userId) {
+      erpState.selectedUserId = erpState.users[0]?.id ?? null;
+      erpState.selectedUserDetail = null;
+      erpState.selectedUserActivities = [];
+      erpState.selectedUserActivityTotal = 0;
+      erpState.selectedUserRecentInquiries = [];
+      erpState.selectedUserBetaSurveys = [];
+    }
+
+    renderUserList();
+    renderUserPagination();
+    if (erpState.selectedUserId) {
+      void loadUserDetail(erpState.selectedUserId);
+    } else {
+      const detailEl = document.getElementById('erpUserDetail');
+      if (detailEl) detailEl.innerHTML = '<div class="erp-empty-state">조회된 사용자가 없습니다.</div>';
+    }
+
+    await Promise.all([loadSummary(), loadUsers()]);
+    const deletedCodeCount = Number(payload?.deleted_beta_access_codes || 0);
+    setStatus(
+      deletedCodeCount > 0
+        ? `계정과 귀속 베타코드 ${deletedCodeCount}건을 삭제했습니다.`
+        : '계정을 삭제했습니다.',
+    );
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : '사용자 삭제에 실패했습니다.', true);
+  }
 }
 
 async function loadInquiries(panel: InquiryPanelKey = 'general'): Promise<void> {

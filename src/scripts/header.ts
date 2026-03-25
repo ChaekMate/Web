@@ -274,21 +274,23 @@ async function maybeRefreshSession(reason: string, force = false): Promise<void>
   await refreshSessionTokens(reason);
 }
 
-function applyClosedPageAutoLogoutPolicy(): void {
+function applyClosedPageAutoLogoutPolicy(): boolean {
   const refreshToken = getRefreshToken();
-  if (!refreshToken) return;
+  if (!refreshToken) return false;
 
   const closedAtRaw = localStorage.getItem(SESSION_LAST_CLOSED_AT_KEY);
-  if (!closedAtRaw) return;
+  if (!closedAtRaw) return false;
 
   const closedAt = Number(closedAtRaw);
   localStorage.removeItem(SESSION_LAST_CLOSED_AT_KEY);
-  if (!Number.isFinite(closedAt)) return;
+  if (!Number.isFinite(closedAt)) return false;
 
   const idleAfterCloseMs = Date.now() - closedAt;
   if (idleAfterCloseMs > CLOSED_AUTO_LOGOUT_MS) {
     clearAuthStorage();
+    return true;
   }
+  return false;
 }
 
 function setupActivityListeners(): void {
@@ -312,6 +314,11 @@ function setupCloseTimestampTracking(): void {
   };
   window.addEventListener('beforeunload', markClosed);
   window.addEventListener('pagehide', markClosed);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      markClosed();
+    }
+  });
 }
 
 function startSessionMonitor(): void {
@@ -324,7 +331,11 @@ function startSessionMonitor(): void {
 }
 
 async function bootstrapSession(): Promise<void> {
-  applyClosedPageAutoLogoutPolicy();
+  const wasAutoLoggedOut = applyClosedPageAutoLogoutPolicy();
+  if (wasAutoLoggedOut) {
+    window.location.replace(getCurrentPathWithQuery());
+    return;
+  }
   touchActivity(true);
   await maybeRefreshSession('bootstrap', true);
   setupActivityListeners();
@@ -366,6 +377,15 @@ function getStoredUserInfo(): UserInfo | null {
   } catch {
     return null;
   }
+}
+
+function getFallbackHeaderUserInfo(): UserInfo {
+  return {
+    username: '사용자',
+    profileImage: HEADER_DEFAULT_PROFILE_IMAGE,
+    isPremium: false,
+    isAdmin: false,
+  };
 }
 
 async function hydrateUserInfoFromServer(): Promise<UserInfo | null> {
@@ -1065,9 +1085,15 @@ const updateHeader = async (): Promise<void> => {
   const serverInfo = await hydrateUserInfoFromServer();
   const storedInfo = getStoredUserInfo();
   const userInfo = serverInfo || storedInfo;
+  const activeAccessToken = getValidAccessToken() || localStorage.getItem('access_token');
 
   if (userInfo) {
     renderLoggedInHeader(headerRight, userInfo);
+    return;
+  }
+
+  if (activeAccessToken) {
+    renderLoggedInHeader(headerRight, getFallbackHeaderUserInfo());
     return;
   }
 

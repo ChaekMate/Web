@@ -243,11 +243,15 @@ function renderHistoryFeed(items) {
     }
     feedEl.innerHTML = items
         .map((item) => {
+        const themeChip = item.theme
+            ? `<span class="history-chip theme">${escapeHtml(String(item.theme))}</span>`
+            : '';
         return `
         <article class="history-record" data-history-id="${item.id}">
           <div class="history-record-head">
             <div class="history-record-meta">
               <span class="history-chip">${escapeHtml(formatDate(item.created_at))}</span>
+              ${themeChip}
             </div>
             <div class="history-record-actions">
               <button class="history-expand-btn" data-history-id="${item.id}" type="button">추천 도서 보기</button>

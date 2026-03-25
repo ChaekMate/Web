@@ -635,4 +635,35 @@ body.personalization-consent-open {
     }
 }
 
+html.cm-desktop-layout-lock #main-header {
+    min-width: var(--cm-desktop-layout-width);
+    flex-wrap: nowrap;
+    gap: 24px;
+}
+
+html.cm-desktop-layout-lock .header-left,
+html.cm-desktop-layout-lock .header-right,
+html.cm-desktop-layout-lock #top-nav,
+html.cm-desktop-layout-lock #user-action-area {
+    flex-wrap: nowrap;
+}
+
+html.cm-desktop-layout-lock #logo,
+html.cm-desktop-layout-lock #search-bar,
+html.cm-desktop-layout-lock #top-nav a,
+html.cm-desktop-layout-lock #user-action-area,
+html.cm-desktop-layout-lock .header-left,
+html.cm-desktop-layout-lock .header-right {
+    flex-shrink: 0;
+}
+
+html.cm-desktop-layout-lock #logo a,
+html.cm-desktop-layout-lock #top-nav a {
+    white-space: nowrap;
+}
+
+html.cm-desktop-layout-lock #search-bar {
+    min-width: 250px;
+}
+
 /* home.css 기준 배율/레이아웃 유지: 고정 min-width 강제 제거 */

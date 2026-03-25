@@ -60,6 +60,13 @@ interface RecommendationHistoryListResponse {
   data: RecommendationHistoryItem[];
 }
 
+interface RecommendationHistoryDetailResponse {
+  success: boolean;
+  data?: {
+    books?: RestorableHistoryBook[];
+  };
+}
+
 interface PopularBookItem {
   id: number;
   title: string;
@@ -240,13 +247,14 @@ const addAIMessage = (text: string): void => {
 // 최근 읽은 책 업데이트
 const updateRecentReads = (books: Book[]): void => {
   const recentReadsContainer = document.getElementById('recentReadsContainer');
-  if (!recentReadsContainer || !books || books.length === 0) return;
+  if (!recentReadsContainer) return;
 
-  // 플레이스홀더 제거
-  const placeholder = recentReadsContainer.querySelector('.recent-placeholder');
-  if (placeholder) {
-    placeholder.remove();
+  if (!books || books.length === 0) {
+    recentReadsContainer.innerHTML = '<p class="recent-placeholder">아직 추천받은 책이 없습니다</p>';
+    return;
   }
+
+  recentReadsContainer.innerHTML = '';
 
   // 최대 5개까지만 표시
   const recentBooks = books.slice(0, 5);
@@ -272,10 +280,6 @@ const updateRecentReads = (books: Book[]): void => {
     recentReadsContainer.appendChild(recentItem);
   });
 
-  // 5개 이상이면 오래된 항목 제거
-  while (recentReadsContainer.children.length > 5) {
-    recentReadsContainer.removeChild(recentReadsContainer.lastChild!);
-  }
 };
 
 interface ClassifiedAnalysisRow {
@@ -716,6 +720,29 @@ const fetchRecommendationHistories = async (token: string): Promise<Recommendati
   }
 };
 
+const fetchLatestHistoryBooks = async (token: string, historyId?: number | null): Promise<Book[]> => {
+  if (!historyId) return [];
+
+  try {
+    const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/recommendations/history/${historyId}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) return [];
+    const payload = await response.json() as RecommendationHistoryDetailResponse;
+    const books = Array.isArray(payload?.data?.books) ? payload.data.books : [];
+    return books
+      .map((book) => mapRestoredBookToBook(book))
+      .filter((book) => book.id > 0);
+  } catch (error) {
+    console.warn('최신 추천 도서 조회 실패:', error);
+    return [];
+  }
+};
+
 const fetchPopularBooks = async (): Promise<PopularBookItem[]> => {
   try {
     const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/books/popular?limit=12`);
@@ -837,6 +864,7 @@ const loadDynamicAIContext = async (): Promise<void> => {
     fetchTasteProfile(token),
     fetchRecommendationHistories(token),
   ]);
+  const latestHistoryBooks = await fetchLatestHistoryBooks(token, histories[0]?.id);
 
   cachedTasteProfile = profile;
   if (cachedTasteProfile) {
@@ -853,6 +881,8 @@ const loadDynamicAIContext = async (): Promise<void> => {
       reason: '',
     })));
   }
+
+  updateRecentReads(latestHistoryBooks);
 
   const questions = buildDynamicStarterQuestions(cachedTasteProfile, histories, popularBooks);
   renderDynamicSuggestionCards(questions);
@@ -875,6 +905,30 @@ const hideWelcomeMessage = (): void => {
   }
 };
 
+const extractRequestedBookCount = (message: string): number | undefined => {
+  const text = String(message || '').trim().toLowerCase();
+  if (!text) return undefined;
+
+  const digitMatch = text.match(/(\d+)\s*(권|개)/);
+  if (digitMatch) {
+    return Math.max(1, Math.min(5, Number(digitMatch[1])));
+  }
+
+  const wordMap: Array<[RegExp, number]> = [
+    [/(한\s*권|한권|하나만|하나\s*(추천|골라|뽑))/i, 1],
+    [/(두\s*권|두권|둘만|둘\s*(추천|골라|뽑))/i, 2],
+    [/(세\s*권|세권|셋만|셋\s*(추천|골라|뽑))/i, 3],
+    [/(네\s*권|네권|넷만|넷\s*(추천|골라|뽑))/i, 4],
+    [/(다섯\s*권|다섯권|다섯만|다섯\s*(추천|골라|뽑))/i, 5],
+  ];
+
+  for (const [pattern, count] of wordMap) {
+    if (pattern.test(text)) return count;
+  }
+
+  return undefined;
+};
+
 // AI 추천 API 호출
 const getRecommendation = async (message: string): Promise<RecommendFetchResult> => {
   const token = getAccessToken();
@@ -895,7 +949,10 @@ const getRecommendation = async (message: string): Promise<RecommendFetchResult>
     const response = await fetch(`${AI_RECOMMEND_API_BASE_URL}/recommendations/chat`, {
       method: 'POST',
       headers: headers,
-      body: JSON.stringify({ message })
+      body: JSON.stringify({
+        message,
+        book_count: extractRequestedBookCount(message),
+      })
     });
 
     if (response.status === 401) {

@@ -390,7 +390,15 @@ const initBetaAccessGate = (): void => {
         updateLoginLinks();
 
         const token = getAuthToken();
-        if (!token) return;
+        const betaRequiredFromLoginError = urlParams.get('login_error') === 'beta_access_required';
+        if (!token) {
+            if (betaRequiredFromLoginError) {
+                message.textContent = '베타 코드 미입력 계정은 로그인이 불가합니다.';
+                message.classList.remove('is-success');
+                openModal();
+            }
+            return;
+        }
 
         const pendingCode = consumePendingCode();
         if (pendingCode) {
@@ -413,8 +421,10 @@ const initBetaAccessGate = (): void => {
             });
             const payload = await response.json().catch(() => null) as { has_beta_access?: boolean } | null;
             if (!response.ok || !payload?.has_beta_access) {
-                if (token && urlParams.get('beta_required') === '1') {
-                    message.textContent = '베타 코드를 입력한 사용자만 서비스에 접근할 수 있습니다.';
+                if (token && (urlParams.get('beta_required') === '1' || betaRequiredFromLoginError)) {
+                    message.textContent = betaRequiredFromLoginError
+                        ? '베타 코드 미입력 계정은 로그인이 불가합니다.'
+                        : '베타 코드를 입력한 사용자만 서비스에 접근할 수 있습니다.';
                     message.classList.remove('is-success');
                     openModal();
                 }
